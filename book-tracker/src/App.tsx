@@ -16,14 +16,11 @@ import {
 } from './components/ArchiveComputerModal';
 import { BookDetailModal } from './components/BookDetailModal';
 import { ConflictResolutionModal } from './components/ConflictResolutionModal';
-import {
-  FirstPersonLibraryRoom,
-  type RoomCameraViewpoint,
-} from './components/FirstPersonLibraryRoom';
+import { BedroomHomeScene } from './components/Bedroom/BedroomHomeScene';
 import { PhysicalBookshelfView } from './components/PhysicalBookshelfView';
 import { PWAInstallPrompt } from './components/PWAInstallBanner';
-import type { EnrichedBookRecord } from './hooks/useLibraryData';
 import type { Selected3DBookState } from './scene/MidnightArchive3DCanvas';
+import type { RoomCameraViewpoint } from './components/FirstPersonLibraryRoom';
 import { db } from './db/dexie';
 import { useLibrarySnapshot } from './hooks/useLibraryData';
 import { I18nProvider, useI18n } from './i18n/useI18n';
@@ -129,7 +126,6 @@ function AppShell({
   const [libraryViewMode, setLibraryViewMode] = useState<'shelves' | 'catalog'>('shelves');
   const [selectedShelfKey, setSelectedShelfKey] =
     useState<ShelfBucketKey>('__all__');
-  const [lanternWarmth, setLanternWarmth] = useState(true);
 
   const [addOpen, setAddOpen] = useState(false);
   const [addModalMode, setAddModalMode] = useState<'single' | 'batch'>('single');
@@ -257,10 +253,6 @@ function AppShell({
     [computerTab, pushArchiveHistory]
   );
 
-  const handleCompleteFloatingPlacement = useCallback(() => {
-    setFloatingPlacement(null);
-  }, []);
-
   if (!settings) {
     return (
       <div className="midnight-archive-shell archive-backdrop flex min-h-screen items-center justify-center text-sm text-[#AEB9C9]">
@@ -287,23 +279,7 @@ function AppShell({
 
   const handleSelectBookshelf = (pos: BookshelfPosition) => {
     setInspectShelf(pos);
-    navigateViewpoint(shelfPositionToViewpoint(pos), { shelf: pos });
-  };
-
-  const handleInspect3DBook = (
-    book: EnrichedBookRecord,
-    shelf: BookshelfPosition,
-    worldPos: [number, number, number]
-  ) => {
-    setInspectShelf(shelf);
-    setSelected3DBook({ book, shelf, worldPos });
-    setSelectedWorkId(book.work.id);
-    setViewpoint('inspect_book');
-    pushArchiveHistory({
-      viewpoint: 'inspect_book',
-      computerTab,
-      workId: book.work.id,
-    });
+    setFallbackShelfPos(pos);
   };
 
   const handleOpenBook = (workId: string) => {
@@ -485,34 +461,23 @@ function AppShell({
           </div>
         )}
 
-        {/* Real Three.js / R3F First-Person 3D Library Room */}
-        <FirstPersonLibraryRoom
+        {/* Interactive 3D Bedroom Home inside Book Tracker */}
+        <BedroomHomeScene
           books={snapshot.books}
           shelves={snapshot.shelves}
-          viewpoint={viewpoint}
-          inspectShelf={inspectShelf}
-          selected3DBook={selected3DBook}
-          lanternWarmth={lanternWarmth}
           activeTheme={activeTheme}
           customThemeConfig={customThemeConfig}
           rainIntensity={rainIntensity}
-          onToggleLantern={() => setLanternWarmth((v) => !v)}
-          onSelectBookshelf={handleSelectBookshelf}
-          onReturnToLibrary={() => navigateViewpoint('room')}
-          onOpenComputer={() => navigateViewpoint('computer')}
+          isOnline={isOnline}
+          syncing={syncing}
+          onOpenComputer={(tab) => navigateViewpoint('computer', { computerTab: tab ?? 'library' })}
+          onInspectShelfView={(pos) => handleSelectBookshelf(pos)}
+          onOpenBook={handleOpenBook}
           onQuickAddBook={(mode, shelf) => openAddBook(mode, shelf)}
-          onInspect3DBook={handleInspect3DBook}
-          onOpenBookFolio={handleOpenBook}
-          floatingPlacement={floatingPlacement}
-          onCompleteFloatingPlacement={handleCompleteFloatingPlacement}
-          onInspectShelfAfterPlacement={(pos) => {
-            setFloatingPlacement(null);
-            handleSelectBookshelf(pos);
-          }}
-          useFallbackShelfModal={(pos) => setFallbackShelfPos(pos)}
+          onTriggerSync={() => void handleTriggerSync()}
         />
 
-        {/* Lightweight 2D Bookshelf Modal ONLY When WebGL Is Unavailable / Context Lost */}
+        {/* 2D Physical Bookshelf View when inspecting a shelf or using Shelf View */}
         {fallbackShelfPos && (
           <div className="fixed inset-0 top-[52px] z-30 overflow-y-auto bg-[#060912]/88 p-3 sm:p-6">
             <PhysicalBookshelfView

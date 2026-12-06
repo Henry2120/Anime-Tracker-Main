@@ -32,12 +32,10 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
 }) => {
   const { invalidate } = useThree();
 
-  // Floor & Rug textures
   const floorTex = useMemo(() => createHardwoodFloorTexture(), []);
   const rugTex = useMemo(() => createFabricTexture('#DDD6CB', '#BEB4A5'), []);
   const trimWoodTex = useMemo(() => createFurnitureWoodTexture('#8E6240', '#6E492D'), []);
 
-  // Exterior Sky CanvasTexture updated when atmosphere changes
   const skyBundle = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -62,13 +60,12 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
     };
   }, [floorTex, rugTex, trimWoodTex, skyBundle]);
 
-  // Weather particle system outside the window
   const weatherCount = 72;
   const weatherPositions = useMemo(() => {
     const arr = new Float32Array(weatherCount * 3);
     for (let i = 0; i < weatherCount; i++) {
-      arr[i * 3 + 0] = ((i * 37) % 100) / 100 * 2.1 - 1.05;
-      arr[i * 3 + 1] = ((i * 53) % 100) / 100 * 1.32 + 0.90;
+      arr[i * 3 + 0] = (((i * 37) % 100) / 100) * 2.1 - 1.05;
+      arr[i * 3 + 1] = (((i * 53) % 100) / 100) * 1.32 + 0.90;
       arr[i * 3 + 2] = -2.515 - (i % 3) * 0.012;
     }
     return arr;
@@ -174,12 +171,12 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
       </mesh>
 
       {/* WOVEN AREA RUG */}
-      <mesh position={[0.14, 0.008, 0.28]} receiveShadow>
-        <boxGeometry args={[2.16, 0.016, 1.66]} />
+      <mesh position={[-0.08, 0.008, 0.25]} receiveShadow>
+        <boxGeometry args={[1.92, 0.016, 1.56]} />
         <meshStandardMaterial map={rugTex} roughness={0.94} metalness={0.0} />
       </mesh>
-      <mesh position={[0.14, 0.017, 0.28]} receiveShadow>
-        <boxGeometry args={[1.98, 0.003, 1.48]} />
+      <mesh position={[-0.08, 0.017, 0.25]} receiveShadow>
+        <boxGeometry args={[1.74, 0.003, 1.38]} />
         <meshStandardMaterial color={atmosphere.isNight ? '#3B364A' : '#CFC7BC'} roughness={0.95} />
       </mesh>
 
@@ -201,29 +198,25 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
         <meshStandardMaterial color={atmosphere.ceilingTint} roughness={0.92} />
       </mesh>
 
-      {/* BACK WALL SPLIT AROUND LARGE WINDOW OPENING (z = -halfD) */}
-      {/* Lower section beneath window */}
+      {/* BACK WALL SPLIT AROUND LARGE WINDOW OPENING */}
       <mesh position={[0, winBottom / 2, -halfD]} receiveShadow>
         <planeGeometry args={[width, winBottom]} />
         <meshStandardMaterial color={atmosphere.wallColor} roughness={0.88} />
       </mesh>
-      {/* Upper header above window */}
       <mesh position={[0, winTop + (height - winTop) / 2, -halfD]} receiveShadow>
         <planeGeometry args={[width, height - winTop]} />
         <meshStandardMaterial color={atmosphere.wallColor} roughness={0.88} />
       </mesh>
-      {/* Left pier beside window */}
       <mesh position={[(-halfW + winLeft) / 2, win.y, -halfD]} receiveShadow>
         <planeGeometry args={[winLeft - -halfW, win.height]} />
         <meshStandardMaterial color={atmosphere.wallColor} roughness={0.88} />
       </mesh>
-      {/* Right pier beside window */}
       <mesh position={[(winRight + halfW) / 2, win.y, -halfD]} receiveShadow>
         <planeGeometry args={[halfW - winRight, win.height]} />
         <meshStandardMaterial color={atmosphere.wallColor} roughness={0.88} />
       </mesh>
 
-      {/* BASEBOARD TRIM (Left around door/shelves, Back, Right) */}
+      {/* BASEBOARD TRIM */}
       <mesh position={[0, 0.055, -halfD + 0.012]} receiveShadow>
         <boxGeometry args={[width, 0.11, 0.024]} />
         <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.62} />
@@ -239,13 +232,11 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
 
       {/* LARGE BACK WALL WINDOW (ENVIRONMENTAL) */}
       <group name="back-wall-window" position={[win.x, win.y, -halfD]}>
-        {/* Exterior Sky Backdrop */}
         <mesh position={[0, 0, -0.09]}>
           <planeGeometry args={[win.width + 0.18, win.height + 0.14]} />
           <meshBasicMaterial map={skyBundle.texture} toneMapped={false} />
         </mesh>
 
-        {/* Window Glass Pane */}
         <mesh position={[0, 0, -0.015]}>
           <planeGeometry args={[win.width - 0.08, win.height - 0.08]} />
           <meshPhysicalMaterial
@@ -258,28 +249,22 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
           />
         </mesh>
 
-        {/* Outer Window Frame */}
-        {/* Top casing */}
         <mesh position={[0, win.height / 2 + 0.02, 0.02]} castShadow>
           <boxGeometry args={[win.width + 0.12, 0.07, 0.08]} />
           <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
         </mesh>
-        {/* Deep window sill */}
         <mesh position={[0, -win.height / 2 - 0.022, 0.05]} castShadow receiveShadow>
           <boxGeometry args={[win.width + 0.16, 0.05, 0.14]} />
           <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.52} />
         </mesh>
-        {/* Left jamb */}
         <mesh position={[-win.width / 2 - 0.025, 0, 0.02]} castShadow>
           <boxGeometry args={[0.06, win.height, 0.08]} />
           <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
         </mesh>
-        {/* Right jamb */}
         <mesh position={[win.width / 2 + 0.025, 0, 0.02]} castShadow>
           <boxGeometry args={[0.06, win.height, 0.08]} />
           <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
         </mesh>
-        {/* Center & Side Mullions */}
         <mesh position={[0, 0, 0.008]}>
           <boxGeometry args={[0.036, win.height - 0.02, 0.04]} />
           <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
@@ -289,7 +274,6 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
           <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
         </mesh>
 
-        {/* Curtain Rod & Tied-Back Side Curtains (Clean Framing) */}
         <mesh position={[0, win.height / 2 + 0.12, 0.075]} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.012, 0.012, win.width + 0.56, 12]} />
           <meshStandardMaterial color="#4B4854" metalness={0.6} roughness={0.35} />
@@ -308,10 +292,7 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
       {atmosphere.weatherKind !== 'none' && (
         <points ref={weatherPointsRef}>
           <bufferGeometry>
-            <bufferAttribute
-              attach="attributes-position"
-              args={[weatherPositions, 3]}
-            />
+            <bufferAttribute attach="attributes-position" args={[weatherPositions, 3]} />
           </bufferGeometry>
           <pointsMaterial
             color={weatherColor}
@@ -333,7 +314,6 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
         onPointerOut={handleDoorPointerOut}
         onClick={handleDoorClick}
       >
-        {/* Timber Door Frame */}
         <mesh position={[-ROOM_LAYOUT.door.width / 2 - 0.03, ROOM_LAYOUT.door.height / 2, 0.02]} castShadow>
           <boxGeometry args={[0.06, ROOM_LAYOUT.door.height + 0.04, 0.07]} />
           <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
@@ -347,7 +327,6 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
           <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
         </mesh>
 
-        {/* Door Leaf */}
         <mesh position={[0, ROOM_LAYOUT.door.height / 2, 0.015]} castShadow receiveShadow>
           <boxGeometry args={[ROOM_LAYOUT.door.width, ROOM_LAYOUT.door.height, 0.04]} />
           <meshStandardMaterial
@@ -359,7 +338,6 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
           />
         </mesh>
 
-        {/* Recessed Door Panels */}
         <mesh position={[0, 1.48, 0.037]}>
           <boxGeometry args={[0.58, 0.68, 0.008]} />
           <meshStandardMaterial color="#B58E68" roughness={0.68} />
@@ -369,7 +347,6 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
           <meshStandardMaterial color="#B58E68" roughness={0.68} />
         </mesh>
 
-        {/* Door Lever Handle */}
         <mesh position={[0.32, 1.02, 0.048]} castShadow>
           <boxGeometry args={[0.045, 0.12, 0.016]} />
           <meshStandardMaterial color="#C8C4BC" metalness={0.82} roughness={0.26} />

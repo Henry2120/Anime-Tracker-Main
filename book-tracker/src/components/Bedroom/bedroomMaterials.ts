@@ -26,7 +26,6 @@ export function createHardwoodFloorTexture(): THREE.CanvasTexture {
     ctx.fillStyle = tones[i % tones.length];
     ctx.fillRect(x, 0, plankW, 512);
 
-    // Subtle wood grain fibers
     for (let g = 0; g < 26; g++) {
       const gx = x + ((g * 19 + i * 7) % (plankW - 4)) + 2;
       ctx.strokeStyle = g % 3 === 0 ? 'rgba(95, 62, 34, 0.14)' : 'rgba(245, 224, 198, 0.10)';
@@ -37,12 +36,10 @@ export function createHardwoodFloorTexture(): THREE.CanvasTexture {
       ctx.stroke();
     }
 
-    // Horizontal board joint staggered per column
     const jointY = ((i * 173 + 96) % 420) + 46;
     ctx.fillStyle = 'rgba(72, 46, 25, 0.42)';
     ctx.fillRect(x, jointY, plankW, 2);
 
-    // Vertical seam
     ctx.fillStyle = 'rgba(65, 42, 22, 0.36)';
     ctx.fillRect(x, 0, 1.5, 512);
   }
@@ -122,7 +119,6 @@ export function drawWindowSkyCanvas(
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle stars at night
   if (atmosphere.isNight) {
     for (let i = 0; i < 64; i++) {
       const sx = ((i * 97 + 23) % (w - 16)) + 8;
@@ -135,7 +131,6 @@ export function drawWindowSkyCanvas(
     }
   }
 
-  // Sun or Moon glow
   if (atmosphere.celestialMode !== 'none') {
     const cx = w * 0.72;
     const cy = h * 0.28;
@@ -154,7 +149,6 @@ export function drawWindowSkyCanvas(
     ctx.fill();
   }
 
-  // Distant serene neighborhood/hill silhouette at bottom edge for realism
   ctx.fillStyle = atmosphere.isNight ? 'rgba(9, 14, 28, 0.76)' : 'rgba(116, 134, 156, 0.34)';
   ctx.beginPath();
   ctx.moveTo(0, h);
@@ -165,7 +159,6 @@ export function drawWindowSkyCanvas(
   ctx.closePath();
   ctx.fill();
 
-  // Subtle distant rooftop silhouettes
   ctx.fillStyle = atmosphere.isNight ? 'rgba(7, 11, 22, 0.88)' : 'rgba(92, 108, 128, 0.28)';
   const roofs = [
     [0.06, 0.82, 0.16, 0.18],
@@ -178,31 +171,27 @@ export function drawWindowSkyCanvas(
   }
 }
 
-export interface MonitorScreenPayload {
-  username: string;
-  watchingCount: number;
+export interface BookMonitorScreenPayload {
+  totalBooks: number;
+  readingCount: number;
   completedCount: number;
-  totalCount: number;
-  seasonLabel: string;
+  wishlistCount: number;
   accentHex: string;
-  isNight: boolean;
-  topWatchingTitles: string[];
+  recentTitles: string[];
 }
 
-export function drawMonitorScreenCanvas(
+export function drawBookMonitorScreenCanvas(
   canvas: HTMLCanvasElement,
-  data: MonitorScreenPayload
+  data: BookMonitorScreenPayload
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const w = canvas.width;
   const h = canvas.height;
 
-  // Screen backdrop
   ctx.fillStyle = '#141522';
   ctx.fillRect(0, 0, w, h);
 
-  // Header bar
   ctx.fillStyle = '#1E2033';
   ctx.fillRect(0, 0, w, 52);
 
@@ -213,17 +202,16 @@ export function drawMonitorScreenCanvas(
 
   ctx.fillStyle = '#F3F4FA';
   ctx.font = '700 18px system-ui, -apple-system, sans-serif';
-  ctx.fillText('AniVerse', 46, 32);
+  ctx.fillText('Book Tracker', 46, 32);
 
   ctx.fillStyle = '#9BA1BA';
   ctx.font = '600 13px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`${data.seasonLabel} · ${data.username}`, 148, 31);
+  ctx.fillText(`Personal Library · ${data.totalBooks} Volumes`, 188, 31);
 
-  // Metric cards (3 across)
   const cards = [
-    { label: 'WATCHING', value: String(data.watchingCount), color: '#6D9B7C' },
-    { label: 'COMPLETED', value: String(data.completedCount), color: data.accentHex },
-    { label: 'LIBRARY', value: String(data.totalCount), color: '#E5B869' },
+    { label: 'READING', value: String(data.readingCount), color: '#6D9B7C' },
+    { label: 'FINISHED', value: String(data.completedCount), color: data.accentHex },
+    { label: 'WISHLIST', value: String(data.wishlistCount), color: '#E5B869' },
   ];
   const cardW = 148;
   const gap = 14;
@@ -247,7 +235,6 @@ export function drawMonitorScreenCanvas(
     ctx.fillText(c.label, cx + 14, 138);
   });
 
-  // Active list rows
   ctx.fillStyle = '#1E2033';
   ctx.beginPath();
   ctx.roundRect(24, 164, w - 48, 130, 12);
@@ -255,12 +242,12 @@ export function drawMonitorScreenCanvas(
 
   ctx.fillStyle = '#C6CBE0';
   ctx.font = '700 12px system-ui, -apple-system, sans-serif';
-  ctx.fillText('ACTIVE ANIME', 40, 188);
+  ctx.fillText('LIBRARY SHELVES', 40, 188);
 
   const titles =
-    data.topWatchingTitles.length > 0
-      ? data.topWatchingTitles.slice(0, 3)
-      : ['Click monitor to launch Anime Tracker'];
+    data.recentTitles.length > 0
+      ? data.recentTitles.slice(0, 3)
+      : ['Click monitor to open Book Archive Terminal'];
   titles.forEach((title, idx) => {
     const rowY = 204 + idx * 28;
     ctx.fillStyle = '#282B42';

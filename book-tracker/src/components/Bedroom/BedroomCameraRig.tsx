@@ -18,19 +18,17 @@ export const BedroomCameraRig: React.FC<BedroomCameraRigProps> = ({
 }) => {
   const { camera, size, gl, invalidate } = useThree();
   const initializedRef = useRef(false);
-  const currentLookAtRef = useRef(new THREE.Vector3(-0.14, 0.94, -0.34));
+  const currentLookAtRef = useRef(new THREE.Vector3(-0.06, 0.92, -0.14));
   const pointerOffsetRef = useRef({ x: 0, y: 0 });
   const targetPointerRef = useRef({ x: 0, y: 0 });
 
   const isPortrait = size.width < 768 || size.width / Math.max(size.height, 1) < 0.95;
 
-  // Resolve target pose
   const desiredPose =
     focusTarget === 'overview' && isPortrait
       ? MOBILE_OVERVIEW_POSE
       : DESKTOP_CAMERA_POSES[focusTarget];
 
-  // Subtle pointer parallax in overview mode on desktop
   useEffect(() => {
     const dom = gl.domElement;
     const handlePointerMove = (e: PointerEvent) => {
@@ -56,7 +54,6 @@ export const BedroomCameraRig: React.FC<BedroomCameraRigProps> = ({
     };
   }, [gl.domElement, focusTarget, reducedMotion, invalidate]);
 
-  // Wake frameloop whenever target changes
   useEffect(() => {
     if (focusTarget !== 'overview') {
       targetPointerRef.current.x = 0;

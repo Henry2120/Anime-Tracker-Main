@@ -1,42 +1,36 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { Monitor, Library, Sun, BarChart3, DoorOpen } from 'lucide-react';
-import type { MalListItem, MalUser } from '../../types';
-import type { AppTheme, CustomThemeConfig, RainIntensityLevel } from '../../types/theme';
-import type { AppMode } from '../WorldSwitcher';
+import { BarChart3, BookOpen, DoorOpen, Library, Monitor } from 'lucide-react';
+import type { EnrichedBookRecord } from '../../hooks/useLibraryData';
+import type { BookshelfPosition, Shelf } from '../../types/domain';
+import type { ComputerTab } from '../ArchiveComputerModal';
+import type {
+  AppTheme,
+  CustomThemeConfig,
+  RainIntensityLevel,
+} from '../../../../src/types/theme';
 import { resolveBedroomAtmosphere } from './bedroomAtmosphere';
 import type { BedroomFocusTarget } from './bedroomTypes';
 import { BedroomCameraRig } from './BedroomCameraRig';
 import { BedroomLighting } from './BedroomLighting';
 import { BedroomArchitecture } from './BedroomArchitecture';
 import { BedroomFurniture } from './BedroomFurniture';
-import {
-  BedroomInteractionManager,
-  SeasonKey,
-  TrackerTabKey,
-} from './BedroomInteractionManager';
+import { BedroomInteractionManager } from './BedroomInteractionManager';
 
 export interface BedroomHomeSceneProps {
-  malUser: MalUser;
-  malList: MalListItem[];
-  watchingItems: MalListItem[];
-  completedItems: MalListItem[];
-  selectedSeason: SeasonKey;
-  seasonLabel: string;
-  seasonItemCount: number;
-  theme: AppTheme;
+  books: EnrichedBookRecord[];
+  shelves: Shelf[];
+  activeTheme: AppTheme;
   customThemeConfig: CustomThemeConfig;
   rainIntensity: RainIntensityLevel;
-  isLiveWeather: boolean;
-  onNavigateTab: (tab: TrackerTabKey) => void;
-  onOpenLibraryFilter: (status: string) => void;
-  onSelectSeasonAndOpen: (season: SeasonKey, openTab?: boolean) => void;
-  onOpenDetailModal: (item: MalListItem) => void;
-  onOpenEditModal: (item: MalListItem) => void;
-  onQuickIncrement: (item: MalListItem) => void;
-  onOpenExcelExport: () => void;
-  onSelectWorld: (mode: AppMode) => void;
+  isOnline: boolean;
+  syncing: boolean;
+  onOpenComputer: (tab?: ComputerTab) => void;
+  onInspectShelfView: (pos: BookshelfPosition) => void;
+  onOpenBook: (workId: string) => void;
+  onQuickAddBook: (mode: 'single' | 'batch', shelf?: BookshelfPosition) => void;
+  onTriggerSync: () => void;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -55,25 +49,18 @@ function detectSoftwareWebGL(): boolean {
 }
 
 export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
-  malUser,
-  malList,
-  watchingItems,
-  completedItems,
-  selectedSeason,
-  seasonLabel,
-  seasonItemCount,
-  theme,
+  books,
+  shelves,
+  activeTheme,
   customThemeConfig,
   rainIntensity,
-  isLiveWeather,
-  onNavigateTab,
-  onOpenLibraryFilter,
-  onSelectSeasonAndOpen,
-  onOpenDetailModal,
-  onOpenEditModal,
-  onQuickIncrement,
-  onOpenExcelExport,
-  onSelectWorld,
+  isOnline,
+  syncing,
+  onOpenComputer,
+  onInspectShelfView,
+  onOpenBook,
+  onQuickAddBook,
+  onTriggerSync,
 }) => {
   const [focusTarget, setFocusTarget] = useState<BedroomFocusTarget>('overview');
   const [hoveredTarget, setHoveredTarget] = useState<BedroomFocusTarget | null>(null);
@@ -94,7 +81,6 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Esc key returns camera to full-room overview
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && focusTarget !== 'overview') {
@@ -106,35 +92,30 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
   }, [focusTarget]);
 
   const atmosphere = useMemo(
-    () => resolveBedroomAtmosphere(theme, rainIntensity, customThemeConfig, isLiveWeather),
-    [theme, rainIntensity, customThemeConfig, isLiveWeather]
+    () => resolveBedroomAtmosphere(activeTheme, rainIntensity, customThemeConfig),
+    [activeTheme, rainIntensity, customThemeConfig]
   );
 
   const monitorData = useMemo(() => {
-    const topWatchingTitles = malList
-      .filter((item) => item.list_status?.status === 'watching')
-      .slice(0, 3)
-      .map((item) => item.node.title);
-
+    let readingCount = 0;
+    let completedCount = 0;
+    let wishlistCount = 0;
+    for (const b of books) {
+      const s = b.activeCycle?.status;
+      if (s === 'currently_reading') readingCount++;
+      else if (s === 'finished') completedCount++;
+      else if (s === 'want_to_read' || b.wishlistCopiesCount > 0) wishlistCount++;
+    }
+    const recentTitles = books.slice(0, 3).map((b) => b.work.title);
     return {
-      username: malUser.name,
-      watchingCount: watchingItems.length,
-      completedCount: completedItems.length,
-      totalCount: malList.length,
-      seasonLabel,
+      totalBooks: books.length,
+      readingCount,
+      completedCount,
+      wishlistCount,
       accentHex: atmosphere.accentHex,
-      isNight: atmosphere.isNight,
-      topWatchingTitles,
+      recentTitles,
     };
-  }, [
-    malUser.name,
-    watchingItems.length,
-    completedItems.length,
-    malList,
-    seasonLabel,
-    atmosphere.accentHex,
-    atmosphere.isNight,
-  ]);
+  }, [books, atmosphere.accentHex]);
 
   const handleCreated = useCallback(
     ({ gl }: { gl: THREE.WebGLRenderer }) => {
@@ -155,59 +136,55 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
     [atmosphere.isNight]
   );
 
-  const handleSelectTarget = useCallback((target: BedroomFocusTarget) => {
-    setFocusTarget(target);
-  }, []);
-
   if (webglUnavailable) {
     return (
-      <section className="w-full rounded-2xl border border-[#E7E3DF] dark:border-[#2E2C37] bg-white dark:bg-[#1E1D24] p-6 sm:p-8 shadow-sm space-y-5">
+      <section className="mx-auto my-6 w-full max-w-5xl rounded-2xl border border-[#E7E3DF]/20 bg-[#141A29] p-6 sm:p-8 text-[#F4EFE6] shadow-sm space-y-5">
         <div>
-          <h2 className="text-xl font-bold">{malUser.name}&apos;s Room</h2>
-          <p className="text-xs text-[#77747D] dark:text-[#9E9AA6] mt-1">
-            3D WebGL view is unavailable in this browser. Quick room shortcuts remain ready below.
+          <h2 className="text-xl font-bold">Personal Book Archive</h2>
+          <p className="text-xs text-[#AEB9C9] mt-1">
+            3D WebGL view is unavailable in this browser. Quick bedroom archive shortcuts remain active below.
           </p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <button
             type="button"
-            onClick={() => onNavigateTab('season')}
-            className="p-3 rounded-xl border border-[#E7E3DF] dark:border-[#2E2C37] text-xs font-bold flex items-center gap-2 cursor-pointer"
+            onClick={() => onOpenComputer('library')}
+            className="p-3 rounded-xl border border-[#B49A67]/30 bg-[#1B2336] text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <Monitor className="h-4 w-4 text-[#7567C7]" />
-            <span>Computer · Tracker</span>
+            <Monitor className="h-4 w-4 text-[#D6BD8A]" />
+            <span>Computer · Archive</span>
           </button>
           <button
             type="button"
-            onClick={() => onOpenLibraryFilter('all')}
-            className="p-3 rounded-xl border border-[#E7E3DF] dark:border-[#2E2C37] text-xs font-bold flex items-center gap-2 cursor-pointer"
+            onClick={() => onInspectShelfView('left')}
+            className="p-3 rounded-xl border border-[#B49A67]/30 bg-[#1B2336] text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <Library className="h-4 w-4 text-[#7567C7]" />
-            <span>Left Shelf · Library</span>
+            <Library className="h-4 w-4 text-[#D6BD8A]" />
+            <span>Left Shelf</span>
           </button>
           <button
             type="button"
-            onClick={() => onSelectSeasonAndOpen(selectedSeason, true)}
-            className="p-3 rounded-xl border border-[#E7E3DF] dark:border-[#2E2C37] text-xs font-bold flex items-center gap-2 cursor-pointer"
+            onClick={() => onInspectShelfView('right')}
+            className="p-3 rounded-xl border border-[#B49A67]/30 bg-[#1B2336] text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <Sun className="h-4 w-4 text-[#C69A55]" />
-            <span>Right Shelf · Season</span>
+            <BookOpen className="h-4 w-4 text-[#D6BD8A]" />
+            <span>Right Shelf</span>
           </button>
           <button
             type="button"
-            onClick={() => onNavigateTab('status')}
-            className="p-3 rounded-xl border border-[#E7E3DF] dark:border-[#2E2C37] text-xs font-bold flex items-center gap-2 cursor-pointer"
+            onClick={() => onOpenComputer('stats')}
+            className="p-3 rounded-xl border border-[#B49A67]/30 bg-[#1B2336] text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <BarChart3 className="h-4 w-4 text-[#6D9B7C]" />
+            <BarChart3 className="h-4 w-4 text-[#D6BD8A]" />
             <span>Drawers · Stats</span>
           </button>
           <button
             type="button"
-            onClick={() => onNavigateTab('calendar')}
-            className="p-3 rounded-xl border border-[#E7E3DF] dark:border-[#2E2C37] text-xs font-bold flex items-center gap-2 cursor-pointer"
+            onClick={() => onQuickAddBook('single', 'middle')}
+            className="p-3 rounded-xl border border-[#B49A67]/30 bg-[#1B2336] text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <DoorOpen className="h-4 w-4 text-[#7567C7]" />
-            <span>Door · Calendar</span>
+            <DoorOpen className="h-4 w-4 text-[#D6BD8A]" />
+            <span>Add Book</span>
           </button>
         </div>
       </section>
@@ -216,15 +193,15 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
 
   return (
     <section
-      id="bedroom-home-environment"
-      aria-label="Interactive 3D Bedroom Home"
-      className="relative w-full h-[calc(100vh-118px)] min-h-[540px] max-h-[860px] rounded-2xl overflow-hidden border border-[#E7E3DF] dark:border-[#2E2C37] shadow-lg bg-[#14131D]"
+      id="book-bedroom-environment"
+      aria-label="Interactive 3D Book Tracker Bedroom"
+      className="relative w-full h-[calc(100vh-52px)] min-h-[540px] overflow-hidden bg-[#14131D]"
     >
       <Canvas
         frameloop="demand"
         dpr={isSoftwareGl ? 1 : [1, 1.75]}
         shadows={!isSoftwareGl}
-        camera={{ position: [0.22, 3.12, 4.68], fov: 46, near: 0.1, far: 45 }}
+        camera={{ position: [0.20, 3.16, 4.74], fov: 46, near: 0.1, far: 45 }}
         gl={{
           antialias: !isSoftwareGl,
           powerPreference: 'high-performance',
@@ -253,7 +230,7 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
           reducedMotion={reducedMotion}
           isSoftwareGl={isSoftwareGl}
           onHoverTarget={setHoveredTarget}
-          onSelectTarget={handleSelectTarget}
+          onSelectTarget={setFocusTarget}
         />
         <BedroomFurniture
           atmosphere={atmosphere}
@@ -261,7 +238,7 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
           hoveredTarget={hoveredTarget}
           focusTarget={focusTarget}
           onHoverTarget={setHoveredTarget}
-          onSelectTarget={handleSelectTarget}
+          onSelectTarget={setFocusTarget}
         />
       </Canvas>
 
@@ -273,24 +250,18 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
 
       <BedroomInteractionManager
         atmosphere={atmosphere}
-        malUser={malUser}
-        malList={malList}
-        watchingItems={watchingItems}
-        completedItems={completedItems}
-        selectedSeason={selectedSeason}
-        seasonLabel={seasonLabel}
-        seasonItemCount={seasonItemCount}
+        books={books}
+        shelves={shelves}
         hoveredTarget={hoveredTarget}
         focusTarget={focusTarget}
-        onSelectTarget={handleSelectTarget}
-        onNavigateTab={onNavigateTab}
-        onOpenLibraryFilter={onOpenLibraryFilter}
-        onSelectSeasonAndOpen={onSelectSeasonAndOpen}
-        onOpenDetailModal={onOpenDetailModal}
-        onOpenEditModal={onOpenEditModal}
-        onQuickIncrement={onQuickIncrement}
-        onOpenExcelExport={onOpenExcelExport}
-        onSelectWorld={onSelectWorld}
+        syncing={syncing}
+        isOnline={isOnline}
+        onSelectTarget={setFocusTarget}
+        onOpenComputer={onOpenComputer}
+        onInspectShelfView={onInspectShelfView}
+        onOpenBook={onOpenBook}
+        onQuickAddBook={onQuickAddBook}
+        onTriggerSync={onTriggerSync}
       />
     </section>
   );

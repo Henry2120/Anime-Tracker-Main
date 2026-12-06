@@ -1,8 +1,8 @@
 export type BedroomFocusTarget =
   | 'overview'
   | 'monitor'
-  | 'bookshelf_library'
-  | 'bookshelf_season'
+  | 'bookshelf_left'
+  | 'bookshelf_right'
   | 'drawer_left_upper'
   | 'drawer_left_lower'
   | 'drawer_right_upper'
@@ -21,61 +21,61 @@ export const BEDROOM_OBJECTS: Record<Exclude<BedroomFocusTarget, 'overview'>, Be
   monitor: {
     id: 'monitor',
     label: 'Desk Computer',
-    subtitle: 'Anime Tracker Hub',
-    hint: 'Open My Season, My List & quick episode tracker',
+    subtitle: 'Book Tracker Archive Terminal',
+    hint: 'Open Library, Search, ISBN Scanner & Catalog',
   },
-  bookshelf_library: {
-    id: 'bookshelf_library',
-    label: 'Left Bookshelf',
-    subtitle: 'Anime Collection (6 Compartments)',
-    hint: 'Browse & filter your MyAnimeList library',
+  bookshelf_left: {
+    id: 'bookshelf_left',
+    label: 'Left Wall Bookshelf',
+    subtitle: 'Wall-Mounted · 6 Compartments (3×2)',
+    hint: 'Inspect your Left & Middle shelf volumes or register books',
   },
-  bookshelf_season: {
-    id: 'bookshelf_season',
-    label: 'Right Bookshelf',
-    subtitle: 'Seasonal Catalogue (6 Compartments)',
-    hint: 'Switch Spring / Summer / Fall 2026 seasons',
+  bookshelf_right: {
+    id: 'bookshelf_right',
+    label: 'Right Wall Bookshelf',
+    subtitle: 'Wall-Mounted · 6 Compartments (3×2)',
+    hint: 'Inspect your Right & Featured volumes or add new editions',
   },
   drawer_left_upper: {
     id: 'drawer_left_upper',
     label: 'Left Cabinet · Upper Drawer',
-    subtitle: 'Statistics & Analytics',
-    hint: 'Open score curves & watch-time charts',
+    subtitle: 'Reading Statistics',
+    hint: 'Open reading progress, velocity & collection analytics',
   },
   drawer_left_lower: {
     id: 'drawer_left_lower',
     label: 'Left Cabinet · Lower Drawer',
-    subtitle: 'Release Calendar',
-    hint: 'Check weekly broadcast schedules',
+    subtitle: 'Reading History',
+    hint: 'Browse completed books & past reading cycles',
   },
   drawer_right_upper: {
     id: 'drawer_right_upper',
     label: 'Right Cabinet · Upper Drawer',
-    subtitle: 'Season Review',
-    hint: 'Open seasonal yearbook & awards podium',
+    subtitle: 'Reading Journal',
+    hint: 'Open personal notes, quotes & reflections',
   },
   drawer_right_lower: {
     id: 'drawer_right_lower',
     label: 'Right Cabinet · Lower Drawer',
-    subtitle: 'AI Insights & Export',
-    hint: 'Open Gemini insights or Excel (.xlsx) export',
+    subtitle: 'Want to Read Wishlist',
+    hint: 'Manage upcoming books you plan to acquire or read',
   },
   bed: {
     id: 'bed',
     label: 'Bed',
-    subtitle: 'Currently Watching',
-    hint: 'Quick-update active episodes from your resting spot',
+    subtitle: 'Currently Reading',
+    hint: 'Resume active reading sessions from your bedside',
   },
   door: {
     id: 'door',
     label: 'Bedroom Door',
-    subtitle: 'AniVerse Navigation',
-    hint: 'Jump to any tracker section or switch worlds',
+    subtitle: 'Archive Actions & Sync',
+    hint: 'Add books, scan ISBN, sync database, or open Settings',
   },
 };
 
 /**
- * Physical room dimensions & layout constants (meters, Y-up).
+ * Physical Book Tracker Bedroom dimensions & coordinates (meters, Y-up).
  * Back wall is at -Z, front (camera side) is +Z, left wall is -X, right wall is +X.
  */
 export const ROOM_LAYOUT = {
@@ -85,7 +85,7 @@ export const ROOM_LAYOUT = {
   halfW: 2.7,
   halfD: 2.5,
 
-  // Back wall (z = -2.5): Window centered above Desk + Monitor
+  // Back wall (z = -2.5): Large window centered directly above Desk + Monitor
   window: {
     x: 0,
     y: 1.56,
@@ -112,34 +112,37 @@ export const ROOM_LAYOUT = {
     z: -2.16,
   },
 
-  // Left wall (x = -2.7): Door at upper-left + 2 separate tall 6-compartment bookshelves
+  // Left wall (x = -2.7): Upper-left door + TWO separate WALL-MOUNTED landscape bookshelves
   door: {
     x: -2.68,
     z: -1.84,
     width: 0.86,
     height: 2.12,
   },
+  // Horizontal landscape wall bookshelves (width 1.14m > height 0.78m), mounted at y = 1.34m (bottom = 0.95m off floor)
   bookshelfLeft: {
-    x: -2.44,
-    z: 0.62,
-    width: 0.92, // along Z (0.28m clear physical wall gap from right bookshelf)
-    depth: 0.36, // along X
-    height: 1.72,
+    x: -2.54,
+    y: 1.34,
+    z: 0.72,
+    width: 1.14, // horizontal span along Z (> height)
+    height: 0.78,
+    depth: 0.30, // projection from left wall along X
   },
   bookshelfRight: {
-    x: -2.44,
-    z: -0.58,
-    width: 0.92, // along Z
-    depth: 0.36,
-    height: 1.72,
+    x: -2.54,
+    y: 1.34,
+    z: -0.64, // 0.22m physical wall gap from left shelf, clear of door casing at -1.36
+    width: 1.14, // horizontal span along Z (> height)
+    height: 0.78,
+    depth: 0.30,
   },
 
-  // Lower-right area: Large Bed (well framed inside overview)
+  // Lower-right area: Large Bed with FEET facing Desk (-Z) and HEADBOARD + PILLOWS furthest from Desk (+Z)
   bed: {
-    x: 1.48,
-    z: 0.94,
-    length: 2.02, // along X (headboard against right wall x ~ 2.49)
-    width: 1.48, // along Z
+    x: 1.50,
+    z: 1.08,
+    widthX: 1.44, // sideways width along X
+    lengthZ: 2.02, // length along Z: foot at z=+0.07 (toward desk), head/pillows at z=+2.09 (furthest from desk)
   },
 } as const;
 
@@ -151,8 +154,8 @@ export interface CameraPose {
 
 export const DESKTOP_CAMERA_POSES: Record<BedroomFocusTarget, CameraPose> = {
   overview: {
-    position: [0.22, 3.12, 4.68],
-    target: [-0.06, 0.90, -0.18],
+    position: [0.20, 3.16, 4.74],
+    target: [-0.06, 0.92, -0.14],
     fov: 46,
   },
   monitor: {
@@ -160,15 +163,15 @@ export const DESKTOP_CAMERA_POSES: Record<BedroomFocusTarget, CameraPose> = {
     target: [0, 1.03, -2.14],
     fov: 39,
   },
-  bookshelf_library: {
-    position: [-0.32, 1.04, 0.62],
-    target: [-2.42, 0.88, 0.62],
-    fov: 44,
+  bookshelf_left: {
+    position: [-0.26, 1.36, 0.72],
+    target: [-2.54, 1.32, 0.72],
+    fov: 40,
   },
-  bookshelf_season: {
-    position: [-0.32, 1.04, -0.58],
-    target: [-2.42, 0.88, -0.58],
-    fov: 44,
+  bookshelf_right: {
+    position: [-0.26, 1.36, -0.64],
+    target: [-2.54, 1.32, -0.64],
+    fov: 40,
   },
   drawer_left_upper: {
     position: [-0.62, 0.72, -0.78],
@@ -191,9 +194,9 @@ export const DESKTOP_CAMERA_POSES: Record<BedroomFocusTarget, CameraPose> = {
     fov: 38,
   },
   bed: {
-    position: [-0.28, 1.56, 1.72],
-    target: [1.46, 0.52, 0.94],
-    fov: 42,
+    position: [-0.22, 1.62, 0.42],
+    target: [1.50, 0.52, 1.18],
+    fov: 44,
   },
   door: {
     position: [-0.82, 1.28, -1.42],
@@ -203,7 +206,7 @@ export const DESKTOP_CAMERA_POSES: Record<BedroomFocusTarget, CameraPose> = {
 };
 
 export const MOBILE_OVERVIEW_POSE: CameraPose = {
-  position: [0.16, 3.44, 5.42],
-  target: [-0.06, 0.88, -0.14],
+  position: [0.16, 3.46, 5.46],
+  target: [-0.06, 0.90, -0.12],
   fov: 54,
 };

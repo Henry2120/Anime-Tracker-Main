@@ -15,7 +15,6 @@ export const BedroomLighting: React.FC<BedroomLightingProps> = ({
 }) => {
   const { gl, scene, invalidate } = useThree();
 
-  // Studio-grade PBR indirect environment reflections via RoomEnvironment
   useEffect(() => {
     const pmrem = new THREE.PMREMGenerator(gl);
     const roomEnv = new RoomEnvironment();
@@ -39,14 +38,12 @@ export const BedroomLighting: React.FC<BedroomLightingProps> = ({
       <color attach="background" args={[atmosphere.fogColor]} />
       <fog attach="fog" args={[atmosphere.fogColor, 7.5, 16.5]} />
 
-      {/* Natural room bounce */}
       <hemisphereLight
         color={atmosphere.hemiSky}
         groundColor={atmosphere.hemiGround}
         intensity={atmosphere.hemiIntensity}
       />
 
-      {/* Sunlight / Moonlight entering through back wall window */}
       <directionalLight
         position={[0.35, 2.45, -3.35]}
         intensity={atmosphere.windowLightIntensity}
@@ -62,7 +59,6 @@ export const BedroomLighting: React.FC<BedroomLightingProps> = ({
         shadow-bias={-0.0005}
       />
 
-      {/* Warm desk lamp & cozy bedroom fill light */}
       <pointLight
         position={[-0.65, 1.48, -1.65]}
         color={atmosphere.interiorFillColor}

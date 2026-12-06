@@ -1,4 +1,8 @@
-import type { AppTheme, CustomThemeConfig, RainIntensityLevel } from '../../types/theme';
+import type {
+  AppTheme,
+  CustomThemeConfig,
+  RainIntensityLevel,
+} from '../../../../src/types/theme';
 
 export type WindowWeatherKind = 'none' | 'rain' | 'petals' | 'snow' | 'leaves' | 'stars';
 
@@ -33,11 +37,8 @@ export interface BedroomAtmosphereProfile {
 export function resolveBedroomAtmosphere(
   theme: AppTheme,
   rainIntensity: RainIntensityLevel,
-  customTheme?: CustomThemeConfig,
-  isLiveWeather?: boolean
+  customTheme?: CustomThemeConfig
 ): BedroomAtmosphereProfile {
-  const weatherSourceNote = isLiveWeather ? ' · Live Weather' : '';
-
   switch (theme) {
     case 'dark':
       return {
@@ -65,7 +66,7 @@ export function resolveBedroomAtmosphere(
         glassOpacity: 0.16,
         weatherKind: rainIntensity > 0 ? 'rain' : 'stars',
         weatherIntensity: Math.max(rainIntensity, 1),
-        weatherLabel: `Sumi Night${weatherSourceNote}`,
+        weatherLabel: 'Sumi Night',
       };
 
     case 'rain': {
@@ -95,7 +96,7 @@ export function resolveBedroomAtmosphere(
         glassOpacity: 0.22,
         weatherKind: 'rain',
         weatherIntensity: effectiveRain,
-        weatherLabel: `Rainy Night${weatherSourceNote}`,
+        weatherLabel: 'Rainy Night',
       };
     }
 
@@ -125,7 +126,7 @@ export function resolveBedroomAtmosphere(
         glassOpacity: 0.16,
         weatherKind: rainIntensity > 0 ? 'rain' : 'stars',
         weatherIntensity: rainIntensity > 0 ? rainIntensity : 2,
-        weatherLabel: `Starlight Sky${weatherSourceNote}`,
+        weatherLabel: 'Starlight Sky',
       };
 
     case 'snow':
@@ -154,7 +155,7 @@ export function resolveBedroomAtmosphere(
         glassOpacity: 0.18,
         weatherKind: 'snow',
         weatherIntensity: Math.max(rainIntensity, 2),
-        weatherLabel: `Winter Snowfall${weatherSourceNote}`,
+        weatherLabel: 'Winter Snowfall',
       };
 
     case 'sakura':
@@ -183,7 +184,7 @@ export function resolveBedroomAtmosphere(
         glassOpacity: 0.12,
         weatherKind: rainIntensity > 0 ? 'rain' : 'petals',
         weatherIntensity: rainIntensity > 0 ? rainIntensity : 2,
-        weatherLabel: `Sakura Breeze${weatherSourceNote}`,
+        weatherLabel: 'Sakura Breeze',
       };
 
     case 'sunny':
@@ -212,7 +213,7 @@ export function resolveBedroomAtmosphere(
         glassOpacity: 0.1,
         weatherKind: rainIntensity > 0 ? 'rain' : 'none',
         weatherIntensity: rainIntensity,
-        weatherLabel: `Clear Daylight${weatherSourceNote}`,
+        weatherLabel: 'Clear Daylight',
       };
 
     case 'cloudy':
@@ -241,7 +242,7 @@ export function resolveBedroomAtmosphere(
         glassOpacity: 0.14,
         weatherKind: rainIntensity > 0 ? 'rain' : 'none',
         weatherIntensity: rainIntensity,
-        weatherLabel: `Calm Overcast${weatherSourceNote}`,
+        weatherLabel: 'Calm Overcast',
       };
 
     case 'autumn':
@@ -270,7 +271,7 @@ export function resolveBedroomAtmosphere(
         glassOpacity: 0.12,
         weatherKind: rainIntensity > 0 ? 'rain' : 'leaves',
         weatherIntensity: rainIntensity > 0 ? rainIntensity : 2,
-        weatherLabel: `Maple Sunset${weatherSourceNote}`,
+        weatherLabel: 'Maple Sunset',
       };
 
     case 'custom': {
@@ -307,7 +308,7 @@ export function resolveBedroomAtmosphere(
         glassOpacity: isNight ? 0.16 : 0.12,
         weatherKind: rainIntensity > 0 ? 'rain' : isNight ? 'stars' : 'none',
         weatherIntensity: rainIntensity > 0 ? rainIntensity : 1,
-        weatherLabel: `Custom Atmosphere${weatherSourceNote}`,
+        weatherLabel: 'Custom Atmosphere',
       };
     }
 
@@ -338,7 +339,7 @@ export function resolveBedroomAtmosphere(
         glassOpacity: 0.11,
         weatherKind: rainIntensity > 0 ? 'rain' : 'none',
         weatherIntensity: rainIntensity,
-        weatherLabel: `Soft Daylight${weatherSourceNote}`,
+        weatherLabel: 'Soft Daylight',
       };
   }
 }

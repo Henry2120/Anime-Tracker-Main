@@ -48,9 +48,6 @@ const GeminiInsightsView = lazyWithRetry(() =>
 const SeasonReview = lazyWithRetry(() =>
   import('./components/SeasonReview').then((m) => ({ default: m.SeasonReview }))
 );
-const BedroomHomeScene = lazyWithRetry(() =>
-  import('./components/Bedroom/BedroomHomeScene').then((m) => ({ default: m.BedroomHomeScene }))
-);
 
 const TabLoadingFallback: React.FC = () => (
   <div className="py-24 flex flex-col items-center justify-center text-center space-y-3">
@@ -136,7 +133,7 @@ function AppContent() {
   }, []);
 
   // Navigation tab state ('home' | 'season' | 'mal' | 'calendar' | 'status' | 'gemini' | 'review')
-  const [activeTab, setActiveTab] = useState<'home' | 'season' | 'mal' | 'calendar' | 'status' | 'gemini' | 'review'>('home');
+  const [activeTab, setActiveTab] = useState<'home' | 'season' | 'mal' | 'calendar' | 'status' | 'gemini' | 'review'>('season');
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [isExcelExportModalOpen, setIsExcelExportModalOpen] = useState(false);
 
@@ -2392,12 +2389,8 @@ function AppContent() {
 
       {/* MAIN CONTENT CONTAINER */}
       <main className={`${
-        activeTab === 'calendar'
-          ? 'max-w-[1920px] px-4 sm:px-6 md:px-8 lg:px-12 py-8'
-          : malUser && activeTab === 'home'
-          ? 'max-w-[1480px] px-3 sm:px-6 py-3 sm:py-4'
-          : 'max-w-7xl px-4 sm:px-8 py-8'
-      } w-full mx-auto flex-1`}>
+        activeTab === 'calendar' ? 'max-w-[1920px] px-4 sm:px-6 md:px-8 lg:px-12' : 'max-w-7xl px-4 sm:px-8'
+      } w-full mx-auto py-8 flex-1`}>
         {/* LOGGED OUT EXPERIENCE: WELCOME PAGE */}
         {!malUser && (
           <WelcomePage
@@ -2407,58 +2400,13 @@ function AppContent() {
           />
         )}
 
-        {/* LOGGED IN EXPERIENCE: INTERACTIVE 3D BEDROOM HOME */}
+        {/* LOGGED IN EXPERIENCE: HOME / WELCOME PAGE */}
         {malUser && activeTab === 'home' && (
-          <ViewErrorBoundary viewName="Bedroom Home">
-            <Suspense fallback={<TabLoadingFallback />}>
-              <BedroomHomeScene
-                malUser={malUser}
-                malList={malList}
-                watchingItems={activeWatchingItems}
-                completedItems={activeCompletedItems}
-                selectedSeason={selectedSeason}
-                seasonLabel={activeSeasonLabel}
-                seasonItemCount={activeSeasonMalList.length}
-                theme={theme}
-                customThemeConfig={customThemeConfig}
-                rainIntensity={rainIntensity}
-                isLiveWeather={isLiveWeather}
-                onNavigateTab={(tab) => {
-                  setActiveTab(tab);
-                  if (tab === 'season' && seasonalList.length === 0 && !seasonalLoading) {
-                    fetchSeasonalList(2026, selectedSeason);
-                  } else if (tab === 'mal' && malList.length === 0 && !malLoading) {
-                    fetchMalList();
-                  }
-                }}
-                onOpenLibraryFilter={(status) => {
-                  setMalFilterStatus(status);
-                  setActiveTab('mal');
-                  if (malList.length === 0 && !malLoading) {
-                    fetchMalList();
-                  }
-                }}
-                onSelectSeasonAndOpen={(s, openTab = false) => {
-                  setSelectedSeason(s);
-                  if (s === 'spring' && jikanSpring2026List.length === 0 && !jikanSpringLoading) {
-                    loadJikanSpringCatalogue();
-                  } else if (s === 'fall' && jikanFall2026List.length === 0 && !jikanFallLoading) {
-                    loadJikanFallCatalogue();
-                  } else if (s === 'summer' && jikanSummer2026List.length === 0 && !jikanSeasonLoading) {
-                    loadJikanSeasonalCatalogue();
-                  }
-                  if (openTab) {
-                    setActiveTab('season');
-                  }
-                }}
-                onOpenDetailModal={handleOpenDetailModal}
-                onOpenEditModal={handleOpenEditModal}
-                onQuickIncrement={handleQuickIncrement}
-                onOpenExcelExport={() => setIsExcelExportModalOpen(true)}
-                onSelectWorld={(mode) => setAppMode(mode)}
-              />
-            </Suspense>
-          </ViewErrorBoundary>
+          <WelcomePage
+            onConnectMal={() => setActiveTab('season')}
+            seasonalSampleList={jikanSummer2026List}
+            isAuthenticated={true}
+          />
         )}
 
         {/* LOGGED IN EXPERIENCE: TRACKER DASHBOARD */}

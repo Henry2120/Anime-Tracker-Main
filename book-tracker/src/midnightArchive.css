@@ -32,7 +32,7 @@
 }
 
 /* Protect Book Tracker surfaces & contrast from root [data-theme] .bg-white / h1 overrides, while letting shared AppearanceSelector / CustomThemeEditorModal keep its own colors */
-.midnight-archive-shell :is(h1, h2, h3, h4):not(.aniverse-appearance-control *) {
+.midnight-archive-shell :is(h1, h2, h3, h4):not(.aniverse-appearance-control *):not(#book-bedroom-environment *) {
   color: #F4EFE6 !important;
 }
 
