@@ -4,6 +4,7 @@ import { Canvas } from '@react-three/fiber';
 import { BarChart3, BookOpen, DoorOpen, Library, Monitor } from 'lucide-react';
 import type { EnrichedBookRecord } from '../../hooks/useLibraryData';
 import type { BookshelfPosition, Shelf } from '../../types/domain';
+import type { ShelfBucketKey } from '../../views/LibraryView';
 import type { ComputerTab } from '../ArchiveComputerModal';
 import type {
   AppTheme,
@@ -26,7 +27,10 @@ export interface BedroomHomeSceneProps {
   rainIntensity: RainIntensityLevel;
   isOnline: boolean;
   syncing: boolean;
-  onOpenComputer: (tab?: ComputerTab) => void;
+  onOpenComputer: (
+    tab?: ComputerTab,
+    options?: { shelfKey?: ShelfBucketKey }
+  ) => void;
   onInspectShelfView: (pos: BookshelfPosition) => void;
   onOpenBook: (workId: string) => void;
   onQuickAddBook: (mode: 'single' | 'batch', shelf?: BookshelfPosition) => void;
@@ -67,14 +71,16 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
   const [webglUnavailable, setWebglUnavailable] = useState<boolean>(false);
   const [contextLost, setContextLost] = useState<boolean>(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
+      return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
 
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
+      return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const onChange = () => setReducedMotion(mq.matches);
     mq.addEventListener('change', onChange);
@@ -113,9 +119,10 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
       completedCount,
       wishlistCount,
       accentHex: atmosphere.accentHex,
+      isNight: atmosphere.isNight,
       recentTitles,
     };
-  }, [books, atmosphere.accentHex]);
+  }, [books, atmosphere.accentHex, atmosphere.isNight]);
 
   const handleCreated = useCallback(
     ({ gl }: { gl: THREE.WebGLRenderer }) => {
@@ -138,52 +145,96 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
 
   if (webglUnavailable) {
     return (
-      <section className="mx-auto my-6 w-full max-w-5xl rounded-2xl border border-[#E7E3DF]/20 bg-[#141A29] p-6 sm:p-8 text-[#F4EFE6] shadow-sm space-y-5">
+      <section
+        style={{
+          backgroundColor: 'var(--bt-surface)',
+          borderColor: 'var(--bt-border)',
+          color: 'var(--bt-ink)',
+        }}
+        className="mx-auto my-6 w-full max-w-5xl rounded-2xl border p-6 sm:p-8 shadow-sm space-y-5"
+      >
         <div>
-          <h2 className="text-xl font-bold">Personal Book Archive</h2>
-          <p className="text-xs text-[#AEB9C9] mt-1">
-            3D WebGL view is unavailable in this browser. Quick bedroom archive shortcuts remain active below.
+          <h2
+            className="font-archive-display text-xl font-bold"
+            style={{ color: 'var(--bt-ink-strong)' }}
+          >
+            Personal Study &amp; Library
+          </h2>
+          <p className="text-xs mt-1" style={{ color: 'var(--bt-ink-muted)' }}>
+            3D WebGL view is unavailable in this browser. Room library shortcuts remain active below.
           </p>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
           <button
             type="button"
             onClick={() => onOpenComputer('library')}
-            className="p-3 rounded-xl border border-[#B49A67]/30 bg-[#1B2336] text-xs font-bold flex items-center gap-2 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border)',
+            }}
+            className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <Monitor className="h-4 w-4 text-[#D6BD8A]" />
-            <span>Computer · Archive</span>
+            <Monitor className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
+            <span>Computer</span>
           </button>
           <button
             type="button"
             onClick={() => onInspectShelfView('left')}
-            className="p-3 rounded-xl border border-[#B49A67]/30 bg-[#1B2336] text-xs font-bold flex items-center gap-2 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border)',
+            }}
+            className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <Library className="h-4 w-4 text-[#D6BD8A]" />
+            <Library className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
             <span>Left Shelf</span>
           </button>
           <button
             type="button"
-            onClick={() => onInspectShelfView('right')}
-            className="p-3 rounded-xl border border-[#B49A67]/30 bg-[#1B2336] text-xs font-bold flex items-center gap-2 cursor-pointer"
+            onClick={() => onInspectShelfView('middle')}
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border)',
+            }}
+            className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <BookOpen className="h-4 w-4 text-[#D6BD8A]" />
+            <BookOpen className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
+            <span>Middle Shelf</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onInspectShelfView('right')}
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border)',
+            }}
+            className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
+          >
+            <Library className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
             <span>Right Shelf</span>
           </button>
           <button
             type="button"
             onClick={() => onOpenComputer('stats')}
-            className="p-3 rounded-xl border border-[#B49A67]/30 bg-[#1B2336] text-xs font-bold flex items-center gap-2 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border)',
+            }}
+            className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <BarChart3 className="h-4 w-4 text-[#D6BD8A]" />
-            <span>Drawers · Stats</span>
+            <BarChart3 className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
+            <span>Stats</span>
           </button>
           <button
             type="button"
             onClick={() => onQuickAddBook('single', 'middle')}
-            className="p-3 rounded-xl border border-[#B49A67]/30 bg-[#1B2336] text-xs font-bold flex items-center gap-2 cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border)',
+            }}
+            className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <DoorOpen className="h-4 w-4 text-[#D6BD8A]" />
+            <DoorOpen className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
             <span>Add Book</span>
           </button>
         </div>
@@ -194,14 +245,15 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
   return (
     <section
       id="book-bedroom-environment"
-      aria-label="Interactive 3D Book Tracker Bedroom"
-      className="relative w-full h-[calc(100vh-52px)] min-h-[540px] overflow-hidden bg-[#14131D]"
+      aria-label="Interactive 3D Book Tracker Room"
+      style={{ backgroundColor: atmosphere.fogColor }}
+      className="relative w-full h-[calc(100vh-52px)] min-h-[540px] overflow-hidden"
     >
       <Canvas
         frameloop="demand"
         dpr={isSoftwareGl ? 1 : [1, 1.75]}
         shadows={!isSoftwareGl}
-        camera={{ position: [0.20, 3.16, 4.74], fov: 46, near: 0.1, far: 45 }}
+        camera={{ position: [0.18, 3.12, 4.72], fov: 46, near: 0.1, far: 45 }}
         gl={{
           antialias: !isSoftwareGl,
           powerPreference: 'high-performance',
@@ -215,8 +267,11 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
           }
         }}
         fallback={
-          <div className="w-full h-full flex items-center justify-center text-xs text-slate-300">
-            Initializing 3D Bedroom...
+          <div
+            className="w-full h-full flex items-center justify-center text-xs font-medium"
+            style={{ color: 'var(--bt-ink-muted)' }}
+          >
+            Preparing your reading room...
           </div>
         }
         onError={() => setWebglUnavailable(true)}

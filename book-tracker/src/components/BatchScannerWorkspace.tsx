@@ -81,30 +81,51 @@ function statusBadgeMeta(status: BatchQueueStatus, savingState: BatchQueueItem['
   if (savingState === 'saved') {
     return {
       label: 'Saved',
-      cls: 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40',
+      cls: 'bg-[var(--bt-success-soft)] text-[var(--bt-success)] border-emerald-500/40',
     };
   }
   if (savingState === 'failed') {
     return {
       label: 'Save Failed',
-      cls: 'bg-rose-950/80 text-rose-300 border-rose-500/40',
+      cls: 'bg-[var(--bt-danger-soft)] text-[var(--bt-danger)] border-rose-500/40',
     };
   }
   switch (status) {
     case 'captured':
-      return { label: 'Captured', cls: 'bg-slate-800 text-slate-200 border-slate-600/50' };
+      return {
+        label: 'Captured',
+        cls: 'bg-[var(--bt-surface-soft)] text-[var(--bt-ink-strong)] border-[var(--bt-border-strong)]',
+      };
     case 'searching':
-      return { label: 'Searching', cls: 'bg-sky-950/80 text-sky-300 border-sky-500/40' };
+      return {
+        label: 'Searching',
+        cls: 'bg-[var(--bt-info-soft)] text-[var(--bt-info)] border-sky-500/40',
+      };
     case 'match_found':
-      return { label: 'Match Found', cls: 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40' };
+      return {
+        label: 'Match Found',
+        cls: 'bg-[var(--bt-success-soft)] text-[var(--bt-success)] border-emerald-500/40',
+      };
     case 'no_match':
-      return { label: 'No Match', cls: 'bg-amber-950/80 text-amber-300 border-amber-500/40' };
+      return {
+        label: 'No Match',
+        cls: 'bg-[var(--bt-warning-soft)] text-[var(--bt-warning)] border-amber-500/40',
+      };
     case 'duplicate':
-      return { label: 'Duplicate', cls: 'bg-violet-950/80 text-violet-300 border-violet-500/40' };
+      return {
+        label: 'Duplicate',
+        cls: 'bg-[var(--bt-gold-soft)] text-[var(--bt-gold)] border-[var(--bt-border-strong)]',
+      };
     case 'invalid':
-      return { label: 'Invalid', cls: 'bg-rose-950/80 text-rose-300 border-rose-500/40' };
+      return {
+        label: 'Invalid',
+        cls: 'bg-[var(--bt-danger-soft)] text-[var(--bt-danger)] border-rose-500/40',
+      };
     case 'error':
-      return { label: 'Error', cls: 'bg-rose-950/80 text-rose-300 border-rose-500/40' };
+      return {
+        label: 'Error',
+        cls: 'bg-[var(--bt-danger-soft)] text-[var(--bt-danger)] border-rose-500/40',
+      };
   }
 }
 
@@ -778,29 +799,29 @@ export function BatchScannerWorkspace({
   return (
     <div className="space-y-4">
       {/* Sub-step bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B49A67]/25 bg-[#0B1120]/80 px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] px-3.5 py-2.5">
         <div className="flex items-center gap-2">
-          <Layers className="h-4 w-4 text-[#B49A67]" />
-          <span className="text-xs font-semibold text-[#ECE6D8]">
+          <Layers className="h-4 w-4 text-[var(--bt-accent)]" />
+          <span className="text-xs font-semibold text-[var(--bt-ink-strong)]">
             {step === 'capture'
               ? 'Batch Capture — Live Camera, Multi-Barcode Photo, or Bulk ISBN/EAN'
               : 'Batch Review & Registration'}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-[11px] font-mono text-[#AEB9C9]">
+        <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--bt-ink-muted)]">
           <span>{queueStats.total} queued</span>
           <span>·</span>
-          <span className="text-emerald-300">{queueStats.matches} matched</span>
+          <span className="text-[var(--bt-success)]">{queueStats.matches} matched</span>
           {queueStats.noMatch > 0 && (
             <>
               <span>·</span>
-              <span className="text-amber-300">{queueStats.noMatch} manual needed</span>
+              <span className="text-[var(--bt-warning)]">{queueStats.noMatch} manual needed</span>
             </>
           )}
           {queueStats.duplicates > 0 && (
             <>
               <span>·</span>
-              <span className="text-violet-300">{queueStats.duplicates} duplicate</span>
+              <span className="text-[var(--bt-gold)]">{queueStats.duplicates} duplicate</span>
             </>
           )}
         </div>
@@ -809,7 +830,7 @@ export function BatchScannerWorkspace({
       {step === 'capture' ? (
         <div className="space-y-4">
           {/* Method Switcher */}
-          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-[#B49A67]/25 bg-[#0B1120]/70 p-1">
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-1">
             {(
               [
                 ['camera', 'Live Continuous Camera', Camera],
@@ -823,8 +844,8 @@ export function BatchScannerWorkspace({
                 onClick={() => setInputMethod(id)}
                 className={`flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
                   inputMethod === id
-                    ? 'bg-[#B49A67] text-[#0B1120]'
-                    : 'text-[#AEB9C9] hover:bg-[#101827]'
+                    ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
+                    : 'text-[var(--bt-ink-muted)] hover:bg-[var(--bt-surface)] hover:text-[var(--bt-ink-strong)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -935,7 +956,7 @@ export function BatchScannerWorkspace({
               </div>
 
               {cameraError && (
-                <p className="rounded-lg border border-amber-500/50 bg-amber-950/60 px-3 py-2 text-xs text-amber-200">
+                <p className="rounded-lg border border-amber-500/40 bg-[var(--bt-warning-soft)] px-3 py-2 text-xs text-[var(--bt-warning)]">
                   {cameraError}
                 </p>
               )}
@@ -944,17 +965,17 @@ export function BatchScannerWorkspace({
 
           {/* Method B: Multiple Barcodes from One Photograph */}
           {inputMethod === 'photo' && (
-            <div className="space-y-3 rounded-xl border border-[#B49A67]/30 bg-[#101827]/90 p-4">
+            <div className="space-y-3 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
-                  <p className="text-sm font-semibold text-[#ECE6D8]">
+                  <p className="text-sm font-semibold text-[var(--bt-ink-strong)]">
                     Multi-Barcode Photo Recognition
                   </p>
-                  <p className="text-xs text-[#AEB9C9]">
+                  <p className="text-xs text-[var(--bt-ink-muted)]">
                     Upload one or more photos showing multiple book back covers side-by-side. All valid ISBN-10, ISBN-13, and EAN-13 (including 893*) barcodes are extracted together.
                   </p>
                 </div>
-                <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#B49A67] px-4 py-2 text-xs font-semibold text-[#0B1120] hover:bg-[#C6AD7B] shrink-0">
+                <label className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-4 py-2 text-xs font-semibold text-[var(--bt-accent-ink)] hover:brightness-110 transition shrink-0">
                   {photoBusy ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
@@ -973,20 +994,20 @@ export function BatchScannerWorkspace({
               </div>
 
               {lastPhotoReport && (
-                <div className="rounded-xl border border-[#B49A67]/25 bg-[#0B1120]/80 p-3 text-xs space-y-2">
+                <div className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-3 text-xs space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
-                    <span className="text-[#ECE6D8]">
+                    <span className="text-[var(--bt-ink-strong)]">
                       Last Photo: {lastPhotoReport.allItems.length} unique symbol(s) ·{' '}
-                      <span className="text-emerald-300">{lastPhotoReport.validCount} valid</span> ·{' '}
-                      <span className="text-rose-300">{lastPhotoReport.invalidCount} invalid</span>
+                      <span className="text-[var(--bt-success)]">{lastPhotoReport.validCount} valid</span> ·{' '}
+                      <span className="text-[var(--bt-danger)]">{lastPhotoReport.invalidCount} invalid</span>
                     </span>
-                    <span className="text-[#AEB9C9]">{lastPhotoReport.durationMs}ms</span>
+                    <span className="text-[var(--bt-ink-muted)]">{lastPhotoReport.durationMs}ms</span>
                   </div>
                   {lastPhotoReport.blurryGuidance && (
-                    <p className="text-amber-300">{lastPhotoReport.blurryGuidance}</p>
+                    <p className="text-[var(--bt-warning)]">{lastPhotoReport.blurryGuidance}</p>
                   )}
                   {lastPhotoReport.invalidItems.length > 0 && (
-                    <p className="text-rose-300">
+                    <p className="text-[var(--bt-danger)]">
                       Ignored/invalid symbols:{' '}
                       {lastPhotoReport.invalidItems
                         .map((i) => `${i.rawValue} (${i.checksumError})`)
@@ -1000,12 +1021,12 @@ export function BatchScannerWorkspace({
 
           {/* Method C: Bulk ISBN / EAN Text Entry */}
           {inputMethod === 'text' && (
-            <div className="space-y-3 rounded-xl border border-[#B49A67]/30 bg-[#101827]/90 p-4">
+            <div className="space-y-3 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-4">
               <div className="space-y-1">
-                <p className="text-sm font-semibold text-[#ECE6D8]">
+                <p className="text-sm font-semibold text-[var(--bt-ink-strong)]">
                   Bulk ISBN-10 / ISBN-13 / EAN-13 Text Entry
                 </p>
-                <p className="text-xs text-[#AEB9C9]">
+                <p className="text-xs text-[var(--bt-ink-muted)]">
                   Paste one identifier per line or separate with commas/semicolons. Leading zeros and GS1 893 retail barcodes are preserved untouched. Works offline.
                 </p>
               </div>
@@ -1014,24 +1035,24 @@ export function BatchScannerWorkspace({
                 value={bulkText}
                 onChange={(e) => setBulkText(e.target.value)}
                 placeholder={'9786043590296\n8935082600287\n0140449132, 9786042243568'}
-                className="w-full rounded-xl border border-[#B49A67]/30 bg-[#0B1120] p-3 text-xs font-mono text-[#ECE6D8] placeholder:text-[#AEB9C9]/40"
+                className="archive-input w-full rounded-xl p-3 text-xs font-mono"
               />
               {parsedBulk.totalTokens > 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex flex-wrap gap-3 font-mono">
-                    <span className="text-[#ECE6D8]">{parsedBulk.totalTokens} entered</span>
-                    <span className="text-emerald-300">{parsedBulk.validCount} valid</span>
+                    <span className="text-[var(--bt-ink-strong)]">{parsedBulk.totalTokens} entered</span>
+                    <span className="text-[var(--bt-success)]">{parsedBulk.validCount} valid</span>
                     {parsedBulk.invalidCount > 0 && (
-                      <span className="text-rose-300">{parsedBulk.invalidCount} invalid</span>
+                      <span className="text-[var(--bt-danger)]">{parsedBulk.invalidCount} invalid</span>
                     )}
                     {parsedBulk.duplicateCount > 0 && (
-                      <span className="text-violet-300">{parsedBulk.duplicateCount} duplicates</span>
+                      <span className="text-[var(--bt-gold)]">{parsedBulk.duplicateCount} duplicates</span>
                     )}
                   </div>
                   <button
                     type="button"
                     onClick={handleQueueBulkText}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#B49A67] px-3.5 py-1.5 text-xs font-semibold text-[#0B1120] hover:bg-[#C6AD7B]"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-3.5 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)] hover:brightness-110 transition"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Add to Batch Queue
@@ -1045,10 +1066,10 @@ export function BatchScannerWorkspace({
             <div
               className={`rounded-xl border px-3 py-2 text-xs font-medium ${
                 captureBanner.tone === 'success'
-                  ? 'border-emerald-500/40 bg-emerald-950/60 text-emerald-200'
+                  ? 'border-emerald-500/40 bg-[var(--bt-success-soft)] text-[var(--bt-success)]'
                   : captureBanner.tone === 'warning'
-                    ? 'border-violet-500/40 bg-violet-950/60 text-violet-200'
-                    : 'border-rose-500/40 bg-rose-950/60 text-rose-200'
+                    ? 'border-amber-500/40 bg-[var(--bt-warning-soft)] text-[var(--bt-warning)]'
+                    : 'border-rose-500/40 bg-[var(--bt-danger-soft)] text-[var(--bt-danger)]'
               }`}
             >
               {captureBanner.message}
@@ -1056,9 +1077,9 @@ export function BatchScannerWorkspace({
           )}
 
           {/* Live Batch Queue Strip */}
-          <div className="rounded-xl border border-[#B49A67]/25 bg-[#101827]/90 p-3.5 space-y-3">
+          <div className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-3.5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-[#ECE6D8]">
+              <p className="text-xs font-semibold text-[var(--bt-ink-strong)]">
                 Captured Batch Queue ({queue.length})
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -1066,7 +1087,7 @@ export function BatchScannerWorkspace({
                   <button
                     type="button"
                     onClick={handleClearQueue}
-                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#B49A67]/30 px-2.5 text-xs font-medium text-[#AEB9C9] hover:text-[#ECE6D8]"
+                    className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[var(--bt-border)] px-2.5 text-xs font-medium text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)] hover:bg-[var(--bt-surface-soft)]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Clear Queue
@@ -1076,7 +1097,7 @@ export function BatchScannerWorkspace({
                   type="button"
                   disabled={queue.length === 0}
                   onClick={handleFinishScanning}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#B49A67] px-4 text-xs font-semibold text-[#0B1120] hover:bg-[#C6AD7B] disabled:opacity-40"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-4 text-xs font-semibold text-[var(--bt-accent-ink)] hover:brightness-110 transition disabled:opacity-40"
                 >
                   <ClipboardList className="h-3.5 w-3.5" />
                   Finish Scanning &amp; Review ({queue.length})
@@ -1085,7 +1106,7 @@ export function BatchScannerWorkspace({
             </div>
 
             {queue.length === 0 ? (
-              <p className="py-4 text-center text-xs text-[#AEB9C9]">
+              <p className="py-4 text-center text-xs text-[var(--bt-ink-muted)]">
                 No books captured yet. Scan barcodes with the camera, upload a multi-book photo, or paste ISBNs above.
               </p>
             ) : (
@@ -1095,23 +1116,23 @@ export function BatchScannerWorkspace({
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#B49A67]/20 bg-[#0B1120]/80 px-3 py-2 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] px-3 py-2 text-xs"
                     >
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
                             {badge.label}
                           </span>
-                          <span className="font-mono font-semibold text-[#ECE6D8]">
+                          <span className="font-mono font-semibold text-[var(--bt-ink-strong)]">
                             {item.normalizedId
                               ? formatBookIdentifier(item.normalizedId)
                               : item.rawInput}
                           </span>
-                          <span className="text-[10px] uppercase font-mono text-[#AEB9C9]">
+                          <span className="text-[10px] uppercase font-mono text-[var(--bt-ink-muted)]">
                             {item.identifierType}
                           </span>
                         </div>
-                        <p className="truncate text-[11px] text-[#AEB9C9]">
+                        <p className="truncate text-[11px] text-[var(--bt-ink-muted)]">
                           {item.isValid
                             ? item.draft.title ||
                               (item.duplicateInCollection
@@ -1130,7 +1151,7 @@ export function BatchScannerWorkspace({
                             type="button"
                             onClick={() => handleRetryLookup(item.id)}
                             title="Retry lookup"
-                            className="rounded-lg border border-[#B49A67]/30 p-1.5 text-[#AEB9C9] hover:text-[#ECE6D8]"
+                            className="rounded-lg border border-[var(--bt-border)] p-1.5 text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]"
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
                           </button>
@@ -1141,7 +1162,7 @@ export function BatchScannerWorkspace({
                             setQueue((prev) => prev.filter((it) => it.id !== item.id))
                           }
                           title="Remove from queue"
-                          className="rounded-lg p-1.5 text-rose-400 hover:bg-rose-950/50"
+                          className="rounded-lg p-1.5 text-[var(--bt-danger)] hover:bg-[var(--bt-danger-soft)]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -1157,13 +1178,13 @@ export function BatchScannerWorkspace({
         /* Step 2: Batch Review & Registration */
         <div className="space-y-4">
           {/* Batch Review Controls */}
-          <div className="space-y-2.5 rounded-xl border border-[#B49A67]/30 bg-[#101827]/90 p-3">
+          <div className="space-y-2.5 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setStep('capture')}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#B49A67]/40 px-3 text-xs font-semibold text-[#ECE6D8] hover:bg-[#0B1120]"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[var(--bt-border-strong)] px-3 text-xs font-semibold text-[var(--bt-ink-strong)] hover:bg-[var(--bt-surface-soft)]"
                 >
                   <Camera className="h-3.5 w-3.5" />
                   Return to Scanner
@@ -1180,7 +1201,7 @@ export function BatchScannerWorkspace({
                       );
                     })
                   }
-                  className="min-h-[38px] rounded-lg border border-[#B49A67]/30 px-2.5 text-xs text-[#AEB9C9]"
+                  className="min-h-[38px] rounded-lg border border-[var(--bt-border)] px-2.5 text-xs text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]"
                 >
                   Toggle All
                 </button>
@@ -1192,7 +1213,7 @@ export function BatchScannerWorkspace({
                         prev.filter((it) => !(it.selected && it.savingState !== 'saved'))
                       )
                     }
-                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-rose-500/40 px-2.5 text-xs font-semibold text-rose-300"
+                    className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-rose-500/40 bg-[var(--bt-danger-soft)] px-2.5 text-xs font-semibold text-[var(--bt-danger)]"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Remove Selected ({selectedItems.length})
@@ -1205,7 +1226,7 @@ export function BatchScannerWorkspace({
                   type="button"
                   disabled={batchSaving || selectedItems.filter(canRegisterBatchItem).length === 0}
                   onClick={() => void registerItems(selectedItems)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B49A67] px-3.5 text-xs font-semibold text-[#B49A67] hover:bg-[#B49A67]/15 disabled:opacity-40"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--bt-accent)] px-3.5 text-xs font-semibold text-[var(--bt-accent)] hover:bg-[var(--bt-accent-soft)] disabled:opacity-40"
                 >
                   {batchSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                   Add Selected to Library ({selectedItems.filter(canRegisterBatchItem).length})
@@ -1214,7 +1235,7 @@ export function BatchScannerWorkspace({
                   type="button"
                   disabled={batchSaving || allValidItems.length === 0}
                   onClick={() => void registerItems(allValidItems)}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#B49A67] px-4 text-xs font-semibold text-[#0B1120] hover:bg-[#C6AD7B] disabled:opacity-40"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-4 text-xs font-semibold text-[var(--bt-accent-ink)] hover:brightness-110 transition disabled:opacity-40"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Add All Valid to Library ({allValidItems.length})
@@ -1222,8 +1243,8 @@ export function BatchScannerWorkspace({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-[#B49A67]/15 pt-2 text-[11px]">
-              <span className="text-[#AEB9C9]">Destination Library Bookshelf (apply to queue):</span>
+            <div className="flex flex-wrap items-center gap-2 border-t border-[var(--bt-border)] pt-2 text-[11px]">
+              <span className="text-[var(--bt-ink-muted)]">Destination Library Bookshelf (apply to queue):</span>
               {BOOKSHELF_POSITIONS.map((pos) => (
                 <button
                   key={pos}
@@ -1240,8 +1261,8 @@ export function BatchScannerWorkspace({
                   }}
                   className={`rounded-lg border px-2.5 py-1 font-semibold transition-colors ${
                     batchShelfTarget === pos
-                      ? 'border-[#D6BD8A] bg-[#392A24] text-[#D6BD8A]'
-                      : 'border-[#B49A67]/25 bg-[#0B1120] text-[#AEB9C9] hover:border-[#B49A67]/60'
+                      ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                      : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)]'
                   }`}
                 >
                   {BOOKSHELF_META[pos].label}
@@ -1251,7 +1272,7 @@ export function BatchScannerWorkspace({
           </div>
 
           {batchSaveSummary && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-emerald-950/60 px-3.5 py-2.5 text-xs text-emerald-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/40 bg-[var(--bt-success-soft)] px-3.5 py-2.5 text-xs text-[var(--bt-success)]">
               <span>
                 Batch registration completed: {batchSaveSummary.savedCount} saved
                 {batchSaveSummary.failedCount > 0
@@ -1266,9 +1287,9 @@ export function BatchScannerWorkspace({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded-lg bg-emerald-400 px-3 py-1 text-xs font-semibold text-emerald-950"
+                  className="rounded-lg bg-[var(--bt-accent)] px-3 py-1 text-xs font-semibold text-[var(--bt-accent-ink)]"
                 >
-                  Done &amp; Return to Archive
+                  Done &amp; Return to Library
                 </button>
               )}
             </div>
@@ -1285,9 +1306,9 @@ export function BatchScannerWorkspace({
               return (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-[#B49A67]/25 bg-[#101827]/95 p-4 space-y-3"
+                  className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-4 space-y-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#B49A67]/15 pb-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bt-border)] pb-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <input
                         type="checkbox"
@@ -1300,15 +1321,15 @@ export function BatchScannerWorkspace({
                             )
                           )
                         }
-                        className="h-4 w-4 accent-[#B49A67]"
+                        className="h-4 w-4 accent-[var(--bt-accent)]"
                       />
                       <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
                         {badge.label}
                       </span>
-                      <span className="font-mono text-xs font-bold text-[#ECE6D8]">
+                      <span className="font-mono text-xs font-bold text-[var(--bt-ink-strong)]">
                         {item.normalizedId ? formatBookIdentifier(item.normalizedId) : item.rawInput}
                       </span>
-                      <span className="rounded bg-[#0B1120] px-1.5 py-0.5 text-[10px] font-mono text-[#AEB9C9] uppercase">
+                      <span className="rounded bg-[var(--bt-surface-soft)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--bt-ink-muted)] uppercase">
                         {item.identifierType}
                       </span>
                     </div>
@@ -1318,7 +1339,7 @@ export function BatchScannerWorkspace({
                         <button
                           type="button"
                           onClick={() => handleRetryLookup(item.id)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#B49A67]/30 px-2 py-1 text-[11px] font-medium text-[#AEB9C9] hover:text-[#ECE6D8]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--bt-border)] px-2 py-1 text-[11px] font-medium text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]"
                         >
                           <RefreshCw className="h-3 w-3" />
                           Retry Lookup
@@ -1329,7 +1350,7 @@ export function BatchScannerWorkspace({
                         onClick={() =>
                           setQueue((prev) => prev.filter((it) => it.id !== item.id))
                         }
-                        className="rounded-lg p-1 text-rose-400 hover:bg-rose-950/50"
+                        className="rounded-lg p-1 text-[var(--bt-danger)] hover:bg-[var(--bt-danger-soft)]"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1338,14 +1359,14 @@ export function BatchScannerWorkspace({
 
                   {/* Invalid Identifier inline fix */}
                   {!item.isValid && (
-                    <div className="rounded-lg border border-rose-500/40 bg-rose-950/40 p-3 space-y-2 text-xs">
-                      <p className="text-rose-200">{item.checksumError}</p>
+                    <div className="rounded-lg border border-rose-500/40 bg-[var(--bt-danger-soft)] p-3 space-y-2 text-xs">
+                      <p className="text-[var(--bt-danger)]">{item.checksumError}</p>
                       <div className="flex gap-2">
                         <input
                           defaultValue={item.rawInput}
                           id={`fix-${item.id}`}
                           placeholder="Enter corrected 10 or 13 digit ISBN/EAN"
-                          className="flex-1 rounded-lg border border-rose-500/40 bg-[#0B1120] px-3 py-1.5 font-mono text-xs text-[#ECE6D8]"
+                          className="archive-input flex-1 rounded-lg px-3 py-1.5 font-mono text-xs"
                         />
                         <button
                           type="button"
@@ -1355,7 +1376,7 @@ export function BatchScannerWorkspace({
                             ) as HTMLInputElement | null;
                             if (el?.value) handleFixInvalidItem(item.id, el.value);
                           }}
-                          className="rounded-lg bg-[#B49A67] px-3 py-1.5 text-xs font-semibold text-[#0B1120]"
+                          className="rounded-lg bg-[var(--bt-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)]"
                         >
                           Re-validate &amp; Lookup
                         </button>
@@ -1365,8 +1386,8 @@ export function BatchScannerWorkspace({
 
                   {/* Duplicate Warning & Resolution */}
                   {item.isValid && (item.duplicateInCollection || item.duplicateInBatch) && (
-                    <div className="rounded-lg border border-violet-500/40 bg-violet-950/40 p-3 text-xs space-y-2">
-                      <div className="flex items-start gap-2 text-violet-200">
+                    <div className="rounded-lg border border-amber-500/40 bg-[var(--bt-warning-soft)] p-3 text-xs space-y-2">
+                      <div className="flex items-start gap-2 text-[var(--bt-warning)]">
                         <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                         <div>
                           {item.duplicateInCollection ? (
@@ -1401,8 +1422,8 @@ export function BatchScannerWorkspace({
                             }
                             className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
                               item.duplicateAction === 'add_copy'
-                                ? 'border-[#B49A67] bg-[#B49A67] text-[#0B1120]'
-                                : 'border-violet-400/40 text-violet-200'
+                                ? 'border-[var(--bt-accent)] bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
+                                : 'border-[var(--bt-border-strong)] bg-[var(--bt-surface)] text-[var(--bt-ink-strong)]'
                             }`}
                           >
                             Add Another Physical Copy
@@ -1425,8 +1446,8 @@ export function BatchScannerWorkspace({
                           }
                           className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
                             item.duplicateAction === 'create_new'
-                              ? 'border-[#B49A67] bg-[#B49A67] text-[#0B1120]'
-                              : 'border-violet-400/40 text-violet-200'
+                              ? 'border-[var(--bt-accent)] bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
+                              : 'border-[var(--bt-border-strong)] bg-[var(--bt-surface)] text-[var(--bt-ink-strong)]'
                           }`}
                         >
                           Register Separately
@@ -1448,8 +1469,8 @@ export function BatchScannerWorkspace({
                           }
                           className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
                             item.duplicateAction === 'skip'
-                              ? 'border-slate-400 bg-slate-700 text-white'
-                              : 'border-violet-400/40 text-violet-200'
+                              ? 'border-[var(--bt-border-strong)] bg-[var(--bt-ink-strong)] text-[var(--bt-bg)]'
+                              : 'border-[var(--bt-border-strong)] bg-[var(--bt-surface)] text-[var(--bt-ink-muted)]'
                           }`}
                         >
                           Skip Duplicate
@@ -1460,7 +1481,7 @@ export function BatchScannerWorkspace({
 
                   {item.isValid && item.duplicateAction !== 'skip' && (
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span className="text-[#AEB9C9]">Bookshelf placement:</span>
+                      <span className="text-[var(--bt-ink-muted)]">Bookshelf placement:</span>
                       {BOOKSHELF_POSITIONS.map((pos) => (
                         <button
                           key={pos}
@@ -1469,8 +1490,8 @@ export function BatchScannerWorkspace({
                           onClick={() => updateItemDraft(item.id, { shelfPosition: pos })}
                           className={`rounded border px-2 py-0.5 font-medium ${
                             item.draft.shelfPosition === pos
-                              ? 'border-[#D6BD8A] bg-[#392A24] text-[#D6BD8A]'
-                              : 'border-[#B49A67]/25 bg-[#0B1120] text-[#AEB9C9]'
+                              ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                              : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)]'
                           }`}
                         >
                           {BOOKSHELF_META[pos].shortLabel}
@@ -1480,7 +1501,7 @@ export function BatchScannerWorkspace({
                   )}
 
                   {item.saveError && (
-                    <p className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-3 py-2 text-xs text-rose-200">
+                    <p className="rounded-lg border border-rose-500/40 bg-[var(--bt-danger-soft)] px-3 py-2 text-xs text-[var(--bt-danger)]">
                       Save failed: {item.saveError}
                     </p>
                   )}
@@ -1495,14 +1516,14 @@ export function BatchScannerWorkspace({
                             <img
                               src={previewCover}
                               alt={item.draft.title || 'Book cover'}
-                              className="h-28 w-20 rounded-lg object-cover border border-[#B49A67]/30"
+                              className="h-28 w-20 rounded-lg object-cover border border-[var(--bt-border)]"
                             />
                           ) : (
-                            <div className="h-28 w-20 rounded-lg border border-dashed border-[#B49A67]/30 bg-[#0B1120] flex items-center justify-center text-[#AEB9C9]/40">
+                            <div className="h-28 w-20 rounded-lg border border-dashed border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] flex items-center justify-center text-[var(--bt-ink-muted)]">
                               <ImagePlus className="h-5 w-5" />
                             </div>
                           )}
-                          <label className="block cursor-pointer rounded border border-[#B49A67]/30 py-1 text-center text-[10px] font-semibold text-[#AEB9C9] hover:text-[#ECE6D8]">
+                          <label className="block cursor-pointer rounded border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] py-1 text-center text-[10px] font-semibold text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]">
                             Cover
                             <input
                               type="file"
@@ -1519,7 +1540,7 @@ export function BatchScannerWorkspace({
                         <div className="flex-1 space-y-2.5 text-xs">
                           {allCandidates.length > 1 && (
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-[11px] text-[#AEB9C9]">
+                              <span className="text-[11px] text-[var(--bt-ink-muted)]">
                                 Switch Metadata Match:
                               </span>
                               <select
@@ -1542,7 +1563,7 @@ export function BatchScannerWorkspace({
                                     )
                                   );
                                 }}
-                                className="rounded-lg border border-[#B49A67]/30 bg-[#0B1120] px-2.5 py-1 text-xs text-[#ECE6D8]"
+                                className="archive-input rounded-lg px-2.5 py-1 text-xs"
                               >
                                 {allCandidates.map((c) => (
                                   <option
@@ -1558,7 +1579,7 @@ export function BatchScannerWorkspace({
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div className="sm:col-span-2">
-                              <label className="block text-[11px] font-semibold text-[#AEB9C9] mb-1">
+                              <label className="block text-[11px] font-semibold text-[var(--bt-ink-muted)] mb-1">
                                 Title * {item.status === 'no_match' ? '(Enter manually — ID preserved)' : ''}
                               </label>
                               <input
@@ -1568,7 +1589,7 @@ export function BatchScannerWorkspace({
                                   updateItemDraft(item.id, { title: e.target.value })
                                 }
                                 placeholder="Book title required to register"
-                                className="w-full rounded-lg border border-[#B49A67]/30 bg-[#0B1120] px-2.5 py-1.5 text-xs text-[#ECE6D8]"
+                                className="archive-input w-full rounded-lg px-2.5 py-1.5 text-xs"
                               />
                             </div>
                             <input
@@ -1578,7 +1599,7 @@ export function BatchScannerWorkspace({
                                 updateItemDraft(item.id, { authorsText: e.target.value })
                               }
                               placeholder="Authors (comma-separated)"
-                              className="rounded-lg border border-[#B49A67]/25 bg-[#0B1120] px-2.5 py-1.5 text-xs text-[#ECE6D8]"
+                              className="archive-input rounded-lg px-2.5 py-1.5 text-xs"
                             />
                             <input
                               value={item.draft.publishersText}
@@ -1587,7 +1608,7 @@ export function BatchScannerWorkspace({
                                 updateItemDraft(item.id, { publishersText: e.target.value })
                               }
                               placeholder="Publishers"
-                              className="rounded-lg border border-[#B49A67]/25 bg-[#0B1120] px-2.5 py-1.5 text-xs text-[#ECE6D8]"
+                              className="archive-input rounded-lg px-2.5 py-1.5 text-xs"
                             />
                             <div className="grid grid-cols-3 gap-1.5">
                               <select
@@ -1598,7 +1619,7 @@ export function BatchScannerWorkspace({
                                     format: e.target.value as BookFormat,
                                   })
                                 }
-                                className="rounded-lg border border-[#B49A67]/25 bg-[#0B1120] px-2 py-1.5 text-xs text-[#ECE6D8]"
+                                className="archive-input rounded-lg px-2 py-1.5 text-xs"
                               >
                                 <option value="paperback">Paperback</option>
                                 <option value="hardcover">Hardcover</option>
@@ -1615,7 +1636,7 @@ export function BatchScannerWorkspace({
                                     ownershipStatus: e.target.value as OwnershipStatus,
                                   })
                                 }
-                                className="rounded-lg border border-[#B49A67]/25 bg-[#0B1120] px-2 py-1.5 text-xs text-[#ECE6D8]"
+                                className="archive-input rounded-lg px-2 py-1.5 text-xs"
                               >
                                 <option value="owned">Owned</option>
                                 <option value="wishlist">Wishlist</option>
@@ -1628,7 +1649,7 @@ export function BatchScannerWorkspace({
                                   updateItemDraft(item.id, { publishedYear: e.target.value })
                                 }
                                 placeholder="Year"
-                                className="rounded-lg border border-[#B49A67]/25 bg-[#0B1120] px-2 py-1.5 text-xs font-mono text-[#ECE6D8]"
+                                className="archive-input rounded-lg px-2 py-1.5 text-xs font-mono"
                               />
                             </div>
                             <input
@@ -1638,13 +1659,13 @@ export function BatchScannerWorkspace({
                                 updateItemDraft(item.id, { translatorsText: e.target.value })
                               }
                               placeholder="Translators (optional)"
-                              className="rounded-lg border border-[#B49A67]/25 bg-[#0B1120] px-2.5 py-1.5 text-xs text-[#ECE6D8]"
+                              className="archive-input rounded-lg px-2.5 py-1.5 text-xs"
                             />
                           </div>
 
                           {shelves.length > 0 && (
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[11px] text-[#AEB9C9]">Shelves:</span>
+                              <span className="text-[11px] text-[var(--bt-ink-muted)]">Shelves:</span>
                               {shelves.map((s) => {
                                 const assigned = item.draft.shelfIds.includes(s.id);
                                 return (
@@ -1661,8 +1682,8 @@ export function BatchScannerWorkspace({
                                     }
                                     className={`rounded border px-2 py-0.5 text-[11px] ${
                                       assigned
-                                        ? 'border-[#B49A67] bg-[#B49A67]/20 text-[#D8C9A7]'
-                                        : 'border-[#B49A67]/20 text-[#AEB9C9]'
+                                        ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                                        : 'border-[var(--bt-border)] text-[var(--bt-ink-muted)]'
                                     }`}
                                   >
                                     {assigned ? '✓ ' : '+ '}

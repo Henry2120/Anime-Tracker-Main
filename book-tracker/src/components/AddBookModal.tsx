@@ -812,26 +812,26 @@ export function AddBookModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#060913]/80 p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--bt-scrim)] backdrop-blur-sm p-0 sm:p-4">
       <div
         className={`archive-modal flex max-h-[94vh] w-full ${
           modalMode === 'batch' ? 'max-w-4xl' : 'max-w-3xl'
-        } flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-[#B49A67]/35 bg-[#101827] text-[#ECE6D8] shadow-2xl`}
+        } flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-[var(--bt-border-strong)] bg-[var(--bt-bg)] text-[var(--bt-ink)] shadow-2xl`}
       >
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#B49A67]/25 bg-[#0B1120] px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bt-border)] bg-[var(--bt-bg-elevated)] px-5 py-3.5">
           <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-editorial text-lg font-semibold text-[#F4EFE6]">
+            <h2 className="font-editorial text-lg font-semibold text-[var(--bt-ink-strong)]">
               {modalMode === 'batch' ? 'Batch Barcode Scanner' : t('action.addBook')}
             </h2>
-            <div className="inline-flex rounded-xl border border-[#B49A67]/30 bg-[#101827] p-0.5 text-xs">
+            <div className="inline-flex rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setModalMode('single')}
                 className={`rounded-lg px-3 py-1 font-semibold transition-colors ${
                   modalMode === 'single'
-                    ? 'bg-[#B49A67] text-[#0B1120]'
-                    : 'text-[#AEB9C9] hover:text-[#ECE6D8]'
+                    ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
+                    : 'text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
                 }`}
               >
                 Single Book
@@ -841,8 +841,8 @@ export function AddBookModal({
                 onClick={() => setModalMode('batch')}
                 className={`inline-flex items-center gap-1 rounded-lg px-3 py-1 font-semibold transition-colors ${
                   modalMode === 'batch'
-                    ? 'bg-[#B49A67] text-[#0B1120]'
-                    : 'text-[#AEB9C9] hover:text-[#ECE6D8]'
+                    ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
+                    : 'text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
                 }`}
               >
                 <Layers className="h-3.5 w-3.5" />
@@ -853,7 +853,7 @@ export function AddBookModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#AEB9C9] hover:bg-[#182238] hover:text-[#ECE6D8]"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[var(--bt-ink-muted)] hover:bg-[var(--bt-surface-soft)] hover:text-[var(--bt-ink-strong)]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -861,7 +861,7 @@ export function AddBookModal({
 
         {/* Single Book Mode Tabs */}
         {modalMode === 'single' && (
-          <div className="grid grid-cols-4 border-b border-[#B49A67]/20 bg-[#0F172A] px-2 pt-2 gap-1">
+          <div className="grid grid-cols-4 border-b border-[var(--bt-border)] bg-[var(--bt-surface-soft)] px-2 pt-2 gap-1">
             {(
               [
                 ['scan', t('addBook.tabScan'), Camera],
@@ -876,8 +876,8 @@ export function AddBookModal({
                 onClick={() => setTab(id)}
                 className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-t-lg border-b-2 px-2 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
                   tab === id
-                    ? 'border-[#B49A67] text-[#D8C9A7] bg-[#162036]'
-                    : 'border-transparent text-[#AEB9C9] hover:text-[#ECE6D8]'
+                    ? 'border-[var(--bt-accent)] text-[var(--bt-ink-strong)] bg-[var(--bt-bg)]'
+                    : 'border-transparent text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -903,7 +903,7 @@ export function AddBookModal({
             <>
               {tab === 'scan' && (
             <div className="space-y-4">
-              <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-stone-300 dark:border-slate-700 bg-stone-900 flex items-center justify-center">
+              <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[var(--bt-border)] bg-[#050811] flex items-center justify-center">
                 <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
                 {cameraActive && (
                   <>
@@ -948,7 +948,7 @@ export function AddBookModal({
                     <button
                       type="button"
                       onClick={startCamera}
-                      className="min-h-[44px] rounded-xl bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9A3412]"
+                      className="min-h-[44px] rounded-xl bg-[var(--bt-accent)] px-4 py-2 text-sm font-semibold text-[var(--bt-accent-ink)] hover:brightness-110 transition"
                     >
                       {scannedIsbn ? 'Scan Another Barcode' : 'Start Camera Scanner'}
                     </button>
@@ -956,29 +956,29 @@ export function AddBookModal({
                 )}
               </div>
               {cameraError && (
-                <p className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                <p className="rounded-lg border border-amber-500/40 bg-[var(--bt-warning-soft)] px-3 py-2 text-xs text-[var(--bt-warning)]">
                   {cameraError}
                 </p>
               )}
               {!scannedIsbn && decodedChecksumError && cameraActive && (
-                <p className="rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/40 px-3 py-2 text-xs text-amber-900 dark:text-amber-200">
+                <p className="rounded-lg border border-amber-500/40 bg-[var(--bt-warning-soft)] px-3 py-2 text-xs text-[var(--bt-warning)]">
                   Read partial/invalid barcode ({decodedRawValue}): {decodedChecksumError}. Keep holding steady...
                 </p>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
-                <span className="text-xs text-stone-600 dark:text-slate-400">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-3">
+                <span className="text-xs text-[var(--bt-ink-muted)]">
                   Or upload a photo of the barcode:
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowDiagnostics((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-stone-200 dark:border-slate-700 px-2.5 py-2 text-xs font-medium text-stone-600 dark:text-slate-300 hover:bg-stone-50 dark:hover:bg-slate-800"
+                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--bt-border)] px-2.5 py-2 text-xs font-medium text-[var(--bt-ink)] hover:bg-[var(--bt-surface-soft)]"
                   >
                     <Wrench className="h-3.5 w-3.5" />
                     Scanner Diagnostics
                   </button>
-                  <label className="cursor-pointer rounded-lg border border-stone-300 dark:border-slate-700 px-3 py-2 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-slate-800">
+                  <label className="cursor-pointer rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 py-2 text-xs font-semibold text-[var(--bt-ink-strong)] hover:brightness-105">
                     Choose Image
                     <input
                       type="file"
@@ -1008,12 +1008,12 @@ export function AddBookModal({
 
               {/* Same-screen Decoded Barcode + Lookup Results Area */}
               {(scannedIsbn || loadingLookup || scanAttempted) && (
-                <div className="space-y-3 rounded-2xl border border-stone-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 p-4">
+                <div className="space-y-3 rounded-2xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-4">
                   {scannedIsbn && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 dark:border-slate-800 pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bt-border)] pb-3">
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-100 dark:bg-emerald-950/60 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+                          <span className="inline-flex items-center gap-1 rounded-md bg-[var(--bt-success-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--bt-success)]">
                             <CheckCircle2 className="h-3 w-3" />
                             {scannedIdentifierType === 'ean13'
                               ? 'Decoded EAN-13'
@@ -1021,21 +1021,21 @@ export function AddBookModal({
                                 ? 'Decoded ISBN-10'
                                 : 'Decoded ISBN'}
                           </span>
-                          <span className="font-mono text-sm font-bold text-stone-900 dark:text-slate-100 tabular-nums">
+                          <span className="font-mono text-sm font-bold text-[var(--bt-ink-strong)] tabular-nums">
                             {formatBookIdentifier(scannedIsbn)}
                           </span>
                           {decodedFormat && (
-                            <span className="rounded bg-stone-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-stone-600 dark:text-slate-300">
+                            <span className="rounded bg-[var(--bt-surface-soft)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--bt-ink-muted)]">
                               {decodedFormat}
                             </span>
                           )}
                           {lookupFromCache && (
-                            <span className="rounded bg-stone-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] text-stone-500">
+                            <span className="rounded bg-[var(--bt-surface-soft)] px-1.5 py-0.5 text-[10px] text-[var(--bt-ink-muted)]">
                               Cached
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] font-mono text-stone-500">
+                        <p className="text-[11px] font-mono text-[var(--bt-ink-muted)]">
                           Raw: {decodedRawValue || scannedIsbn}
                           {(() => {
                             const p = parseBookIdentifier(scannedIsbn);
@@ -1049,16 +1049,16 @@ export function AddBookModal({
                         <button
                           type="button"
                           onClick={handleCopyScannedIsbn}
-                          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium hover:bg-stone-50 dark:hover:bg-slate-800"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--bt-border)] px-2.5 py-1.5 text-xs font-medium text-[var(--bt-ink)] hover:bg-[var(--bt-surface-soft)]"
                         >
-                          {copiedIsbn ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                          {copiedIsbn ? <Check className="h-3.5 w-3.5 text-[var(--bt-success)]" /> : <Copy className="h-3.5 w-3.5" />}
                           {copiedIsbn ? 'Copied' : 'Copy ID'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleIsbnLookup(scannedIsbn, { bypassCache: true })}
                           disabled={loadingLookup}
-                          className="inline-flex items-center gap-1 rounded-lg border border-stone-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[var(--bt-border)] px-2.5 py-1.5 text-xs font-semibold text-[var(--bt-ink)] hover:bg-[var(--bt-surface-soft)] disabled:opacity-50"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
                           Retry
@@ -1066,14 +1066,14 @@ export function AddBookModal({
                         <button
                           type="button"
                           onClick={clearScanResult}
-                          className="rounded-lg border border-stone-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-medium text-stone-600 dark:text-slate-300 hover:bg-stone-50 dark:hover:bg-slate-800"
+                          className="rounded-lg border border-[var(--bt-border)] px-2.5 py-1.5 text-xs font-medium text-[var(--bt-ink-muted)] hover:bg-[var(--bt-surface-soft)]"
                         >
                           Clear
                         </button>
                         <button
                           type="button"
                           onClick={() => setTab('manual')}
-                          className="rounded-lg bg-stone-900 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white"
+                          className="rounded-lg bg-[var(--bt-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)]"
                         >
                           Enter Manually
                         </button>
@@ -1082,7 +1082,7 @@ export function AddBookModal({
                   )}
 
                   {errorMsg && (
-                    <p className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300">
+                    <p className="rounded-lg border border-rose-500/40 bg-[var(--bt-danger-soft)] px-3 py-2 text-xs text-[var(--bt-danger)]">
                       {errorMsg}
                     </p>
                   )}
@@ -1137,24 +1137,24 @@ export function AddBookModal({
                   value={isbnInput}
                   onChange={(e) => setIsbnInput(e.target.value)}
                   placeholder="9780140449136, 9786043590296, or 8935235220423"
-                  className="flex-1 rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm font-mono tabular-nums"
+                  className="archive-input flex-1 rounded-xl px-3.5 py-2.5 text-sm font-mono tabular-nums"
                 />
                 <button
                   type="button"
                   onClick={() => handleIsbnLookup()}
                   disabled={loadingLookup || !isbnInput.trim()}
-                  className="min-h-[44px] rounded-xl bg-stone-900 dark:bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  className="min-h-[44px] rounded-xl bg-[var(--bt-accent)] px-4 py-2 text-sm font-semibold text-[var(--bt-accent-ink)] disabled:opacity-50"
                 >
                   {loadingLookup ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Lookup'}
                 </button>
               </div>
               {parsedIdentifier && (
-                <div className="rounded-lg border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 text-xs flex flex-wrap items-center gap-3">
+                <div className="rounded-lg border border-[var(--bt-border)] bg-[var(--bt-surface)] px-3 py-2 text-xs flex flex-wrap items-center gap-3">
                   <span
                     className={
                       parsedIdentifier.isValid
-                        ? 'text-emerald-700 dark:text-emerald-400 font-semibold'
-                        : 'text-red-600 font-semibold'
+                        ? 'text-[var(--bt-success)] font-semibold'
+                        : 'text-[var(--bt-danger)] font-semibold'
                     }
                   >
                     {parsedIdentifier.isValid
@@ -1166,22 +1166,22 @@ export function AddBookModal({
                       : 'Invalid identifier check digit'}
                   </span>
                   {parsedIdentifier.isbn13 && (
-                    <span className="font-mono">ISBN-13: {parsedIdentifier.isbn13}</span>
+                    <span className="font-mono text-[var(--bt-ink-strong)]">ISBN-13: {parsedIdentifier.isbn13}</span>
                   )}
                   {!parsedIdentifier.isbn13 && parsedIdentifier.ean13 && (
-                    <span className="font-mono">EAN-13: {parsedIdentifier.ean13}</span>
+                    <span className="font-mono text-[var(--bt-ink-strong)]">EAN-13: {parsedIdentifier.ean13}</span>
                   )}
                   {parsedIdentifier.prefixGroup === '978' && parsedIdentifier.isbn10 && (
-                    <span className="font-mono text-stone-500">ISBN-10: {parsedIdentifier.isbn10}</span>
+                    <span className="font-mono text-[var(--bt-ink-muted)]">ISBN-10: {parsedIdentifier.isbn10}</span>
                   )}
                   {parsedIdentifier.prefixGroup === '979' && (
-                    <span className="text-stone-500">979-* prefix (no ISBN-10 equivalent)</span>
+                    <span className="text-[var(--bt-ink-muted)]">979-* prefix (no ISBN-10 equivalent)</span>
                   )}
                   {parsedIdentifier.identifierType === 'ean13' && (
-                    <span className="text-stone-500">GS1 EAN-13 barcode (no ISBN-10)</span>
+                    <span className="text-[var(--bt-ink-muted)]">GS1 EAN-13 barcode (no ISBN-10)</span>
                   )}
                   {!parsedIdentifier.isValid && parsedIdentifier.errorReason && (
-                    <span className="text-red-600 dark:text-red-400">{parsedIdentifier.errorReason}</span>
+                    <span className="text-[var(--bt-danger)]">{parsedIdentifier.errorReason}</span>
                   )}
                 </div>
               )}
@@ -1230,12 +1230,12 @@ export function AddBookModal({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Title, author, or publisher..."
-                  className="flex-1 rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2.5 text-sm"
+                  className="archive-input flex-1 rounded-xl px-3.5 py-2.5 text-sm"
                 />
                 <button
                   type="submit"
                   disabled={loadingLookup || !searchQuery.trim()}
-                  className="min-h-[44px] rounded-xl bg-stone-900 dark:bg-[#C2410C] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                  className="min-h-[44px] rounded-xl bg-[var(--bt-accent)] px-4 py-2 text-sm font-semibold text-[var(--bt-accent-ink)] disabled:opacity-50"
                 >
                   {loadingLookup ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Search'}
                 </button>
@@ -1261,23 +1261,23 @@ export function AddBookModal({
           {tab === 'manual' && (
             <form id="add-book-form" onSubmit={handleSubmit} className="space-y-5">
               {(selectedCandidate || Object.keys(fieldProvenance).length > 0) && (
-                <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2 text-xs space-y-1">
+                <div className="rounded-xl border border-amber-500/35 bg-[var(--bt-warning-soft)] px-3 py-2 text-xs text-[var(--bt-ink-strong)] space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span>
                       {selectedCandidate
                         ? <>Candidate loaded from <strong>{(selectedCandidate.sources ?? [selectedCandidate.provider]).join(' + ')}</strong> (verify any fields before saving).</>
                         : 'Manual entry active.'}
                     </span>
-                    <CheckCircle2 className="h-4 w-4 text-amber-700 shrink-0" />
+                    <CheckCircle2 className="h-4 w-4 text-[var(--bt-warning)] shrink-0" />
                   </div>
                   {Object.keys(fieldProvenance).length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 text-[10px] font-mono text-stone-600 dark:text-slate-300">
+                    <div className="flex flex-wrap gap-1.5 text-[10px] font-mono text-[var(--bt-ink-muted)]">
                       {Object.entries(fieldProvenance)
                         .slice(0, 7)
                         .map(([field, entry]) => (
                           <span
                             key={field}
-                            className="rounded bg-white/80 dark:bg-slate-900 px-1.5 py-0.5 border border-stone-200/70 dark:border-slate-700"
+                            className="rounded bg-[var(--bt-surface)] px-1.5 py-0.5 border border-[var(--bt-border)]"
                           >
                             {field}: {entry.provider} ({entry.trust})
                           </span>
@@ -1288,7 +1288,7 @@ export function AddBookModal({
               )}
 
               {/* Cover upload + local OCR + opt-in AI assist */}
-              <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+              <div className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     {coverPreviewUrl || sanitizeCoverUrl(coverUrl) ? (
@@ -1298,24 +1298,24 @@ export function AddBookModal({
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
                         }}
-                        className="h-20 w-14 rounded-md object-cover border border-stone-200 dark:border-slate-700"
+                        className="h-20 w-14 rounded-md object-cover border border-[var(--bt-border)]"
                       />
                     ) : (
-                      <div className="flex h-20 w-14 items-center justify-center rounded-md border border-dashed border-stone-300 dark:border-slate-700 text-stone-400">
+                      <div className="flex h-20 w-14 items-center justify-center rounded-md border border-dashed border-[var(--bt-border-strong)] text-[var(--bt-ink-muted)]">
                         <ImagePlus className="h-5 w-5" />
                       </div>
                     )}
                     <div>
-                      <p className="text-xs font-semibold text-stone-900 dark:text-slate-100">
+                      <p className="text-xs font-semibold text-[var(--bt-ink-strong)]">
                         Front Cover Photo &amp; Local OCR
                       </p>
-                      <p className="text-[11px] text-stone-500">
+                      <p className="text-[11px] text-[var(--bt-ink-muted)]">
                         Stored offline locally and synced to private Storage when online.
                       </p>
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <label className="cursor-pointer rounded-lg border border-stone-300 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold hover:bg-stone-50 dark:hover:bg-slate-800">
+                    <label className="cursor-pointer rounded-lg border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-ink-strong)] hover:brightness-105">
                       Upload Cover
                       <input
                         type="file"
@@ -1330,7 +1330,7 @@ export function AddBookModal({
                           type="button"
                           onClick={handleRunLocalOcr}
                           disabled={ocrRunning}
-                          className="rounded-lg bg-stone-900 dark:bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                          className="rounded-lg bg-[var(--bt-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)] disabled:opacity-50"
                         >
                           {ocrRunning ? 'Processing...' : 'Local OCR'}
                         </button>
@@ -1339,7 +1339,7 @@ export function AddBookModal({
                             type="button"
                             onClick={handleRunOptInAi}
                             disabled={ocrRunning}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#C2410C] px-3 py-1.5 text-xs font-semibold text-[#C2410C] hover:bg-amber-50 dark:hover:bg-amber-950/30 disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--bt-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-accent)] hover:bg-[var(--bt-accent-soft)] disabled:opacity-50"
                           >
                             <Sparkles className="h-3.5 w-3.5" />
                             AI Assist
@@ -1349,19 +1349,19 @@ export function AddBookModal({
                     )}
                   </div>
                 </div>
-                {ocrStatus && <p className="text-xs text-stone-600 dark:text-slate-300">{ocrStatus}</p>}
+                {ocrStatus && <p className="text-xs text-[var(--bt-ink)]">{ocrStatus}</p>}
               </div>
 
               {/* Link to existing Work OR create new Work */}
               {existingWorks.length > 0 && (
-                <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3">
-                  <label className="block text-xs font-semibold text-stone-700 dark:text-slate-300 mb-1">
+                <div className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-3">
+                  <label className="block text-xs font-semibold text-[var(--bt-ink)] mb-1">
                     Attach as another edition of an existing Work (optional — never auto-merged)
                   </label>
                   <select
                     value={linkToWorkId}
                     onChange={(e) => setLinkToWorkId(e.target.value)}
-                    className="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
+                    className="archive-input w-full rounded-lg px-3 py-2 text-xs"
                   >
                     <option value="">Create a new Work</option>
                     {existingWorks.map((w) => (
@@ -1374,7 +1374,7 @@ export function AddBookModal({
               )}
 
               {/* Work & Edition bibliographic fields */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[var(--bt-ink)]">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-semibold mb-1">Title *</label>
                   <input
@@ -1385,7 +1385,7 @@ export function AddBookModal({
                       setTitle(e.target.value);
                     }}
                     placeholder="Edition or book title"
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1397,7 +1397,7 @@ export function AddBookModal({
                       setAuthorsText(e.target.value);
                     }}
                     placeholder="Takata, Rin Murakami..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1409,7 +1409,7 @@ export function AddBookModal({
                       setIsbnInput(e.target.value);
                     }}
                     placeholder="978..., 893..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm font-mono tabular-nums"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm font-mono tabular-nums"
                   />
                 </div>
                 <div>
@@ -1420,7 +1420,7 @@ export function AddBookModal({
                       markUserEdited('originalTitle');
                       setOriginalTitle(e.target.value);
                     }}
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1432,7 +1432,7 @@ export function AddBookModal({
                       setTranslatorsText(e.target.value);
                     }}
                     placeholder="Thế Đăng, KPS..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1444,7 +1444,7 @@ export function AddBookModal({
                       setIllustratorsText(e.target.value);
                     }}
                     placeholder="Mako Tatekawa..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1456,7 +1456,7 @@ export function AddBookModal({
                       setPublishersText(e.target.value);
                     }}
                     placeholder="Nhà xuất bản Văn Học, NXB Kim Đồng..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1468,7 +1468,7 @@ export function AddBookModal({
                       setDistributorText(e.target.value);
                     }}
                     placeholder="Nhã Nam, IPM, Amak Books..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1480,7 +1480,7 @@ export function AddBookModal({
                       setPublishingPartner(e.target.value);
                     }}
                     placeholder="NXB Hà Nội, NXB Văn học..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1489,7 +1489,7 @@ export function AddBookModal({
                     value={editionName}
                     onChange={(e) => setEditionName(e.target.value)}
                     placeholder="Bìa cứng giới hạn, Revised Ed..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1501,7 +1501,7 @@ export function AddBookModal({
                       setLanguage(e.target.value);
                     }}
                     placeholder="vi, en, ja..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
@@ -1509,7 +1509,7 @@ export function AddBookModal({
                   <select
                     value={format}
                     onChange={(e) => setFormat(e.target.value as BookFormat)}
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   >
                     <option value="paperback">Paperback</option>
                     <option value="hardcover">Hardcover</option>
@@ -1531,7 +1531,7 @@ export function AddBookModal({
                       markUserEdited('pageCount');
                       setPageCount(e.target.value);
                     }}
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm tabular-nums"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm tabular-nums"
                   />
                 </div>
                 <div>
@@ -1543,7 +1543,7 @@ export function AddBookModal({
                       markUserEdited('publishedYear');
                       setPublishedYear(e.target.value);
                     }}
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm tabular-nums"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm tabular-nums"
                   />
                 </div>
                 <div>
@@ -1556,7 +1556,7 @@ export function AddBookModal({
                         setSeriesName(e.target.value);
                       }}
                       placeholder="Series"
-                      className="flex-1 rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                      className="archive-input flex-1 rounded-xl px-3 py-2 text-sm"
                     />
                     <input
                       value={volumeNumber}
@@ -1565,7 +1565,7 @@ export function AddBookModal({
                         setVolumeNumber(e.target.value);
                       }}
                       placeholder="Vol"
-                      className="w-20 rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                      className="archive-input w-20 rounded-xl px-3 py-2 text-sm"
                     />
                   </div>
                 </div>
@@ -1578,7 +1578,7 @@ export function AddBookModal({
                       setGenresText(e.target.value);
                     }}
                     placeholder="Fiction, Mystery, Light Novel..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -1590,35 +1590,36 @@ export function AddBookModal({
                       setCoverUrl(e.target.value);
                     }}
                     placeholder="https://..."
-                    className="w-full rounded-xl border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                    className="archive-input w-full rounded-xl px-3 py-2 text-sm"
                   />
                 </div>
               </div>
 
               {/* Physical Copy Tracking */}
-              <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+              <div className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-stone-700 dark:text-slate-300">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--bt-ink-strong)]">
                     Physical Copy Record
                   </span>
-                  <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-medium text-[var(--bt-ink)] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={trackCopy}
                       onChange={(e) => setTrackCopy(e.target.checked)}
+                      className="accent-[var(--bt-accent)]"
                     />
                     Create physical copy record
                   </label>
                 </div>
 
                 {trackCopy && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[var(--bt-ink)]">
                     <div>
                       <label className="block text-xs font-medium mb-1">Ownership</label>
                       <select
                         value={ownershipStatus}
                         onChange={(e) => setOwnershipStatus(e.target.value as OwnershipStatus)}
-                        className="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs"
+                        className="archive-input w-full rounded-lg px-2.5 py-2 text-xs"
                       >
                         <option value="owned">Owned</option>
                         <option value="wishlist">Wishlist</option>
@@ -1633,7 +1634,7 @@ export function AddBookModal({
                       <select
                         value={condition}
                         onChange={(e) => setCondition(e.target.value as CopyCondition)}
-                        className="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs"
+                        className="archive-input w-full rounded-lg px-2.5 py-2 text-xs"
                       >
                         <option value="new">New</option>
                         <option value="like_new">Like New</option>
@@ -1648,7 +1649,7 @@ export function AddBookModal({
                       <select
                         value={acquisitionMethod}
                         onChange={(e) => setAcquisitionMethod(e.target.value as AcquisitionMethod)}
-                        className="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs"
+                        className="archive-input w-full rounded-lg px-2.5 py-2 text-xs"
                       >
                         <option value="purchased">Purchased</option>
                         <option value="gift">Gift</option>
@@ -1667,12 +1668,12 @@ export function AddBookModal({
                           value={purchasePrice}
                           onChange={(e) => setPurchasePrice(e.target.value)}
                           placeholder="120000"
-                          className="flex-1 min-w-0 rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs tabular-nums"
+                          className="archive-input flex-1 min-w-0 rounded-lg px-2.5 py-2 text-xs tabular-nums"
                         />
                         <select
                           value={currency}
                           onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-                          className="w-20 rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-1.5 py-2 text-xs font-mono"
+                          className="archive-input w-20 rounded-lg px-1.5 py-2 text-xs font-mono"
                         >
                           {CURRENCY_OPTIONS.map((c) => (
                             <option key={c.code} value={c.code}>
@@ -1688,7 +1689,7 @@ export function AddBookModal({
                         value={seller}
                         onChange={(e) => setSeller(e.target.value)}
                         placeholder="Fahasa, Tiki, Bookish..."
-                        className="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs"
+                        className="archive-input w-full rounded-lg px-2.5 py-2 text-xs"
                       />
                     </div>
                     <div>
@@ -1697,7 +1698,7 @@ export function AddBookModal({
                         value={shelfLocation}
                         onChange={(e) => setShelfLocation(e.target.value)}
                         placeholder="Case A / Row 2"
-                        className="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs"
+                        className="archive-input w-full rounded-lg px-2.5 py-2 text-xs"
                       />
                     </div>
                     <div>
@@ -1706,7 +1707,7 @@ export function AddBookModal({
                         type="date"
                         value={purchaseDate}
                         onChange={(e) => setPurchaseDate(e.target.value)}
-                        className="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs"
+                        className="archive-input w-full rounded-lg px-2.5 py-2 text-xs"
                       />
                     </div>
                     <div className="sm:col-span-2">
@@ -1715,7 +1716,7 @@ export function AddBookModal({
                         value={copyNotes}
                         onChange={(e) => setCopyNotes(e.target.value)}
                         placeholder="First printing, obi intact, signed..."
-                        className="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-2.5 py-2 text-xs"
+                        className="archive-input w-full rounded-lg px-2.5 py-2 text-xs"
                       />
                     </div>
                   </div>
@@ -1723,13 +1724,13 @@ export function AddBookModal({
               </div>
 
               {/* Physical Bookshelf Destination in Library Room */}
-              <div className="rounded-xl border border-[#B49A67]/40 bg-[#101827] p-4 space-y-2.5">
+              <div className="rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface)] p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-[#D6BD8A]">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--bt-ink-strong)]">
                     Place on Library Bookshelf
                   </span>
-                  <span className="text-[11px] text-[#AEB9C9]">
-                    Book floats onto this shelf after saving
+                  <span className="text-[11px] text-[var(--bt-ink-muted)]">
+                    Book appears on this shelf after saving
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-2">
@@ -1743,14 +1744,14 @@ export function AddBookModal({
                         onClick={() => setTargetShelfPosition(pos)}
                         className={`min-h-[46px] rounded-xl border px-3 py-2 text-left transition-colors ${
                           active
-                            ? 'border-[#D6BD8A] bg-[#392A24] text-[#F4EFE6] shadow-[0_0_16px_rgba(214,189,138,0.22)]'
-                            : 'border-[#B49A67]/25 bg-[#0B1120] text-[#AEB9C9] hover:border-[#B49A67]/60'
+                            ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)] shadow-sm'
+                            : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)] hover:text-[var(--bt-ink-strong)]'
                         }`}
                       >
-                        <div className="text-xs font-semibold text-[#D6BD8A] truncate">
+                        <div className="text-xs font-semibold text-[var(--bt-ink-strong)] truncate">
                           {meta.label}
                         </div>
-                        <div className="text-[10px] text-[#AEB9C9] truncate">
+                        <div className="text-[10px] text-[var(--bt-ink-muted)] truncate">
                           {meta.subtitle}
                         </div>
                       </button>
@@ -1760,13 +1761,15 @@ export function AddBookModal({
               </div>
 
               {/* Initial Reading Status & Custom Shelves */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-4">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Initial Reading Status</label>
+                  <label className="block text-xs font-semibold text-[var(--bt-ink-strong)] mb-1">
+                    Initial Reading Status
+                  </label>
                   <select
                     value={initialReadingStatus}
                     onChange={(e) => setInitialReadingStatus(e.target.value as ReadingStatus | '')}
-                    className="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs"
+                    className="archive-input w-full rounded-lg px-3 py-2 text-xs"
                   >
                     <option value="">No reading cycle yet</option>
                     <option value="want_to_read">Want to Read</option>
@@ -1776,9 +1779,11 @@ export function AddBookModal({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Custom Shelves</label>
+                  <label className="block text-xs font-semibold text-[var(--bt-ink-strong)] mb-1">
+                    Custom Shelves
+                  </label>
                   {shelves.length === 0 ? (
-                    <p className="text-xs text-stone-500 py-2">No custom shelves created yet.</p>
+                    <p className="text-xs text-[var(--bt-ink-muted)] py-2">No custom shelves created yet.</p>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {shelves.map((s) => {
@@ -1792,10 +1797,10 @@ export function AddBookModal({
                                 checked ? prev.filter((id) => id !== s.id) : [...prev, s.id]
                               )
                             }
-                            className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
                               checked
-                                ? 'border-[#C2410C] bg-amber-50 dark:bg-amber-950/40 text-[#C2410C]'
-                                : 'border-stone-300 dark:border-slate-700 text-stone-600 dark:text-slate-300'
+                                ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                                : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)]'
                             }`}
                           >
                             {s.name}
@@ -1808,7 +1813,7 @@ export function AddBookModal({
               </div>
 
               {errorMsg && (
-                <p className="rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs text-red-700 dark:text-red-300">
+                <p className="rounded-lg border border-rose-500/40 bg-[var(--bt-danger-soft)] px-3 py-2 text-xs text-[var(--bt-danger)]">
                   {errorMsg}
                 </p>
               )}
@@ -1820,11 +1825,11 @@ export function AddBookModal({
 
         {/* Footer (Single Book Mode) */}
         {modalMode === 'single' && (
-          <div className="flex items-center justify-end gap-2 border-t border-[#B49A67]/25 bg-[#0B1120] px-5 py-3 pb-safe">
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--bt-border)] bg-[var(--bt-bg-elevated)] px-5 py-3 pb-safe">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] rounded-xl border border-[#B49A67]/35 px-4 py-2 text-sm font-medium text-[#ECE6D8] hover:bg-[#182238]"
+              className="min-h-[44px] rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] px-4 py-2 text-sm font-medium text-[var(--bt-ink)] hover:bg-[var(--bt-surface-soft)]"
             >
               {t('action.cancel')}
             </button>
@@ -1833,7 +1838,7 @@ export function AddBookModal({
                 type="submit"
                 form="add-book-form"
                 disabled={saving}
-                className="min-h-[44px] rounded-xl bg-[#B49A67] px-5 py-2 text-sm font-semibold text-[#0B1120] hover:bg-[#C6AD7B] disabled:opacity-50"
+                className="min-h-[44px] rounded-xl bg-[var(--bt-accent)] px-5 py-2 text-sm font-semibold text-[var(--bt-accent-ink)] hover:brightness-110 transition disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save Book to Library'}
               </button>
@@ -1841,7 +1846,7 @@ export function AddBookModal({
               <button
                 type="button"
                 onClick={() => setTab('manual')}
-                className="min-h-[44px] rounded-xl border border-[#B49A67]/40 bg-[#182238] px-4 py-2 text-sm font-semibold text-[#ECE6D8]"
+                className="min-h-[44px] rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface)] px-4 py-2 text-sm font-semibold text-[var(--bt-ink-strong)] hover:bg-[var(--bt-surface-soft)]"
               >
                 Continue to Editor
               </button>
@@ -1883,10 +1888,10 @@ function ScannerDiagnosticsPanel({
   const zxStatus = diagnostics?.zxingStatus ?? caps.zxingStatus;
 
   return (
-    <div className="rounded-xl border border-stone-200 dark:border-slate-800 bg-stone-50 dark:bg-slate-900/90 p-3 text-[11px] font-mono space-y-1.5 text-stone-700 dark:text-slate-300">
-      <div className="flex items-center justify-between font-sans text-xs font-semibold text-stone-900 dark:text-slate-100">
+    <div className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-3 text-[11px] font-mono space-y-1.5 text-[var(--bt-ink)]">
+      <div className="flex items-center justify-between font-sans text-xs font-semibold text-[var(--bt-ink-strong)]">
         <span>Scanner Diagnostics (local only — no frames uploaded)</span>
-        {diagnostics && <span className="font-mono text-[10px] text-stone-500">{diagnostics.durationMs}ms</span>}
+        {diagnostics && <span className="font-mono text-[10px] text-[var(--bt-ink-muted)]">{diagnostics.durationMs}ms</span>}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
         <div>
@@ -1910,13 +1915,13 @@ function ScannerDiagnosticsPanel({
             : decodedChecksumError || diagnostics?.checksumError || 'No valid identifier decoded'}
         </div>
         {diagnostics && diagnostics.regionsExamined.length > 0 && (
-          <div className="sm:col-span-2 break-words text-stone-500">
+          <div className="sm:col-span-2 break-words text-[var(--bt-ink-muted)]">
             Regions examined: {diagnostics.regionsExamined.join(', ')}
             {diagnostics.matchedRegion ? ` -> matched in ${diagnostics.matchedRegion}` : ''}
           </div>
         )}
         {diagnostics?.error && (
-          <div className="sm:col-span-2 text-amber-700 dark:text-amber-400">
+          <div className="sm:col-span-2 text-[var(--bt-warning)]">
             Decoder error: {diagnostics.error}
           </div>
         )}
@@ -1937,27 +1942,27 @@ function VerificationBanner({
   const styles: Record<VerificationStatus, { label: string; cls: string }> = {
     verified_match: {
       label: 'Verified Match',
-      cls: 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200',
+      cls: 'border-emerald-500/35 bg-[var(--bt-success-soft)] text-[var(--bt-success)]',
     },
     conflicting_records: {
       label: 'Conflicting Records',
-      cls: 'border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200',
+      cls: 'border-amber-500/35 bg-[var(--bt-warning-soft)] text-[var(--bt-warning)]',
     },
     identity_mismatch: {
       label: 'Identity Mismatch Rejected',
-      cls: 'border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200',
+      cls: 'border-rose-500/35 bg-[var(--bt-danger-soft)] text-[var(--bt-danger)]',
     },
     valid_identifier_unconfirmed: {
       label: 'Valid Identifier (Unconfirmed)',
-      cls: 'border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200',
+      cls: 'border-amber-500/35 bg-[var(--bt-warning-soft)] text-[var(--bt-warning)]',
     },
     not_found: {
       label: 'Valid Identifier (Not Found)',
-      cls: 'border-stone-300 dark:border-slate-700 bg-stone-50 dark:bg-slate-900 text-stone-800 dark:text-slate-200',
+      cls: 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-strong)]',
     },
     invalid_identifier: {
       label: 'Invalid Identifier',
-      cls: 'border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 text-red-900 dark:text-red-200',
+      cls: 'border-rose-500/35 bg-[var(--bt-danger-soft)] text-[var(--bt-danger)]',
     },
   };
   const cfg = styles[status];
@@ -1979,7 +1984,7 @@ function VerificationBanner({
 
 function IdentityMismatchesPanel({ mismatches }: { mismatches: MetadataCandidate[] }) {
   return (
-    <details className="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/60 dark:bg-rose-950/25 px-3 py-2 text-[11px] text-rose-900 dark:text-rose-200">
+    <details className="rounded-xl border border-rose-500/35 bg-[var(--bt-danger-soft)] px-3 py-2 text-[11px] text-[var(--bt-danger)]">
       <summary className="cursor-pointer font-semibold flex items-center gap-1.5">
         <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
         Rejected {mismatches.length} mismatched-identifier record{mismatches.length > 1 ? 's' : ''} (not auto-accepted)
@@ -1988,14 +1993,14 @@ function IdentityMismatchesPanel({ mismatches }: { mismatches: MetadataCandidate
         {mismatches.map((m) => (
           <div
             key={`mismatch-${m.provider}-${m.externalId}`}
-            className="rounded-lg bg-white/80 dark:bg-slate-950/80 border border-rose-200/70 dark:border-rose-900/40 px-2.5 py-1.5 text-[11px]"
+            className="rounded-lg bg-[var(--bt-surface)] border border-rose-500/30 px-2.5 py-1.5 text-[11px]"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-rose-700 dark:text-rose-300">
+            <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[var(--bt-danger)]">
               <span>{(m.sources ?? [m.provider]).join(' + ')}</span>
               <span>Returned ID: {m.isbn13 || m.ean13 || m.isbn10 || 'none'}</span>
             </div>
-            <p className="font-semibold text-stone-900 dark:text-slate-100">{m.title}</p>
-            {m.mismatchReason && <p className="text-rose-800 dark:text-rose-300">{m.mismatchReason}</p>}
+            <p className="font-semibold text-[var(--bt-ink-strong)]">{m.title}</p>
+            {m.mismatchReason && <p className="text-[var(--bt-danger)]">{m.mismatchReason}</p>}
           </div>
         ))}
       </div>
@@ -2025,63 +2030,63 @@ function ProviderStatusStrip({
       case 'exact_match':
         return {
           text: `Exact (${st.exactMatchCount || st.candidateCount})`,
-          cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+          cls: 'bg-[var(--bt-success-soft)] text-[var(--bt-success)]',
         };
       case 'approximate_match':
         return {
           text: `Approx (${st.candidateCount})`,
-          cls: 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300',
+          cls: 'bg-[var(--bt-info-soft)] text-[var(--bt-info)]',
         };
       case 'no_match':
         return {
           text: 'No match',
-          cls: 'bg-stone-200 text-stone-700 dark:bg-slate-800 dark:text-slate-300',
+          cls: 'bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)]',
         };
       case 'timeout':
         return {
           text: 'Timed out',
-          cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+          cls: 'bg-[var(--bt-warning-soft)] text-[var(--bt-warning)]',
         };
       case 'access_denied':
         return {
           text: 'Access denied',
-          cls: 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300',
+          cls: 'bg-[var(--bt-danger-soft)] text-[var(--bt-danger)]',
         };
       case 'api_key_required':
         return {
           text: 'API key / quota',
-          cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+          cls: 'bg-[var(--bt-warning-soft)] text-[var(--bt-warning)]',
         };
       case 'proxy_required':
         return {
           text: 'Proxy required',
-          cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+          cls: 'bg-[var(--bt-warning-soft)] text-[var(--bt-warning)]',
         };
       case 'not_implemented':
       case 'unsupported_interface':
         return {
           text: 'Unsupported API',
-          cls: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300',
+          cls: 'bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)]',
         };
       case 'upstream_error':
       default:
         return {
           text: 'Upstream error',
-          cls: 'bg-orange-100 text-orange-800 dark:bg-orange-950/60 dark:text-orange-300',
+          cls: 'bg-[var(--bt-danger-soft)] text-[var(--bt-danger)]',
         };
     }
   };
 
   return (
-    <details className="rounded-xl border border-stone-200 dark:border-slate-800 bg-stone-50/70 dark:bg-slate-900/50 px-3 py-2 text-[11px]">
-      <summary className="cursor-pointer font-medium text-stone-700 dark:text-slate-300 flex flex-wrap items-center justify-between gap-2">
+    <details className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] px-3 py-2 text-[11px]">
+      <summary className="cursor-pointer font-medium text-[var(--bt-ink)] flex flex-wrap items-center justify-between gap-2">
         <span>
           Providers checked ({statuses.length}):{' '}
-          <strong className="text-emerald-700 dark:text-emerald-400">{exactMatched.length} exact</strong>
+          <strong className="text-[var(--bt-success)]">{exactMatched.length} exact</strong>
           {approxMatched.length > 0 && (
             <>
               {' · '}
-              <span className="text-sky-700 dark:text-sky-400">{approxMatched.length} approx</span>
+              <span className="text-[var(--bt-info)]">{approxMatched.length} approx</span>
             </>
           )}
           {' · '}
@@ -2089,11 +2094,11 @@ function ProviderStatusStrip({
           {issueCount > 0 && (
             <>
               {' · '}
-              <span className="text-amber-700 dark:text-amber-400">{issueCount} unavailable/blocked</span>
+              <span className="text-[var(--bt-warning)]">{issueCount} unavailable/blocked</span>
             </>
           )}
           {stagesExecuted && stagesExecuted.length > 0 && (
-            <span className="ml-2 font-mono text-[10px] text-stone-400">
+            <span className="ml-2 font-mono text-[10px] text-[var(--bt-ink-muted)]">
               [{stagesExecuted.join(' → ')}]
             </span>
           )}
@@ -2106,12 +2111,12 @@ function ProviderStatusStrip({
                 ev.preventDefault();
                 onRetryFailed();
               }}
-              className="rounded border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-stone-700 dark:text-slate-200 hover:bg-stone-100"
+              className="rounded border border-[var(--bt-border)] bg-[var(--bt-surface)] px-2 py-0.5 text-[10px] font-semibold text-[var(--bt-ink-strong)] hover:brightness-105"
             >
               Retry Failed ({retryableCount})
             </button>
           )}
-          <span className="text-stone-400">Details</span>
+          <span className="text-[var(--bt-ink-muted)]">Details</span>
         </span>
       </summary>
       <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -2120,10 +2125,10 @@ function ProviderStatusStrip({
           return (
             <div
               key={st.provider}
-              className="flex items-center justify-between gap-2 rounded-lg bg-white dark:bg-slate-950 px-2 py-1 border border-stone-200/70 dark:border-slate-800"
+              className="flex items-center justify-between gap-2 rounded-lg bg-[var(--bt-surface)] px-2 py-1 border border-[var(--bt-border)]"
               title={st.message}
             >
-              <span className="truncate font-medium text-stone-800 dark:text-slate-200">
+              <span className="truncate font-medium text-[var(--bt-ink-strong)]">
                 {st.label}
               </span>
               <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
@@ -2150,37 +2155,37 @@ function CandidateCard({
     level === 'possible_edition'
       ? {
           label: 'Possible Edition Match',
-          cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+          cls: 'bg-[var(--bt-warning-soft)] text-[var(--bt-warning)]',
         }
       : level === 'related_edition'
         ? {
             label: 'Related Edition',
-            cls: 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300',
+            cls: 'bg-[var(--bt-info-soft)] text-[var(--bt-info)]',
           }
         : confidence === 'exact_isbn'
           ? {
               label: 'Exact Edition Match',
-              cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
+              cls: 'bg-[var(--bt-success-soft)] text-[var(--bt-success)]',
             }
           : confidence === 'unverified_isbn'
             ? {
                 label: 'Unverified ISBN',
-                cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
+                cls: 'bg-[var(--bt-warning-soft)] text-[var(--bt-warning)]',
               }
             : confidence === 'approximate_match'
               ? {
                   label: 'Approximate Match',
-                  cls: 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300',
+                  cls: 'bg-[var(--bt-info-soft)] text-[var(--bt-info)]',
                 }
               : {
                   label: 'Work / Title Match',
-                  cls: 'bg-stone-200 text-stone-700 dark:bg-slate-800 dark:text-slate-300',
+                  cls: 'bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)]',
                 };
 
   const sourcesLabel = (c.sources && c.sources.length > 0 ? c.sources : [c.provider]).join(' + ');
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 hover:border-[#C2410C] transition-colors">
+    <div className="flex flex-col gap-2 rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-3.5 hover:border-[var(--bt-accent)] transition-colors">
       <div className="flex items-start gap-3">
         {sanitizeCoverUrl(c.coverUrl) ? (
           <img
@@ -2189,17 +2194,17 @@ function CandidateCard({
             onError={(e) => {
               e.currentTarget.style.display = 'none';
             }}
-            className="h-20 w-14 rounded object-cover border border-stone-200 dark:border-slate-700 shrink-0"
+            className="h-20 w-14 rounded object-cover border border-[var(--bt-border)] shrink-0"
           />
         ) : (
-          <div className="h-20 w-14 rounded bg-stone-200 dark:bg-slate-800 shrink-0" />
+          <div className="h-20 w-14 rounded bg-[var(--bt-surface-soft)] shrink-0" />
         )}
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${confidenceBadge.cls}`}>
               {confidenceBadge.label}
             </span>
-            <span className="rounded bg-stone-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-mono text-stone-600 dark:text-slate-300">
+            <span className="rounded bg-[var(--bt-surface-soft)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--bt-ink-muted)]">
               {sourcesLabel}
             </span>
             {c.sourceUrl && sanitizeCoverUrl(c.sourceUrl) && (
@@ -2207,19 +2212,19 @@ function CandidateCard({
                 href={c.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-0.5 text-[10px] text-[#C2410C] hover:underline"
+                className="inline-flex items-center gap-0.5 text-[10px] text-[var(--bt-accent)] hover:underline"
               >
                 Source <ExternalLink className="h-2.5 w-2.5" />
               </a>
             )}
           </div>
-          <p className="font-semibold text-sm text-stone-900 dark:text-slate-100">{c.title}</p>
+          <p className="font-semibold text-sm text-[var(--bt-ink-strong)]">{c.title}</p>
           {c.originalTitle && c.originalTitle !== c.title && (
-            <p className="text-[11px] italic text-stone-500 dark:text-slate-400">
+            <p className="text-[11px] italic text-[var(--bt-ink-muted)]">
               Original: {c.originalTitle}
             </p>
           )}
-          <p className="text-xs text-stone-600 dark:text-slate-400">
+          <p className="text-xs text-[var(--bt-ink-muted)]">
             {c.authors.join(', ') || 'Unknown Author'}
             {c.translators.length > 0 ? ` · Tr: ${c.translators.join(', ')}` : ''}
             {c.illustrators && c.illustrators.length > 0
@@ -2227,7 +2232,7 @@ function CandidateCard({
               : ''}
             {c.editors && c.editors.length > 0 ? ` · Ed: ${c.editors.join(', ')}` : ''}
           </p>
-          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-stone-500 font-mono">
+          <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[var(--bt-ink-muted)] font-mono">
             {c.publishers.length > 0 && <span>Pub: {c.publishers.join(' / ')}</span>}
             {c.distributor && <span>Dist: {c.distributor}</span>}
             {c.isbn13 ? <span>ISBN: {c.isbn13}</span> : c.ean13 ? <span>EAN-13: {c.ean13}</span> : null}
@@ -2239,19 +2244,19 @@ function CandidateCard({
         <button
           type="button"
           onClick={() => onSelect(c)}
-          className="min-h-[36px] shrink-0 rounded-lg bg-[#C2410C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#9A3412]"
+          className="min-h-[36px] shrink-0 rounded-lg bg-[var(--bt-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)] hover:brightness-110 transition"
         >
           Select &amp; Review
         </button>
       </div>
       {c.contradictions && c.contradictions.length > 0 && (
-        <div className="flex items-start gap-1.5 rounded-lg border border-rose-200 dark:border-rose-900/50 bg-rose-50/70 dark:bg-rose-950/30 px-2.5 py-1.5 text-[11px] text-rose-900 dark:text-rose-200">
+        <div className="flex items-start gap-1.5 rounded-lg border border-rose-500/35 bg-[var(--bt-danger-soft)] px-2.5 py-1.5 text-[11px] text-[var(--bt-danger)]">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
           <span>{c.contradictions.join('; ')}</span>
         </div>
       )}
       {c.conflicts && c.conflicts.length > 0 && (
-        <div className="flex items-start gap-1.5 rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/30 px-2.5 py-1.5 text-[11px] text-amber-900 dark:text-amber-200">
+        <div className="flex items-start gap-1.5 rounded-lg border border-amber-500/35 bg-[var(--bt-warning-soft)] px-2.5 py-1.5 text-[11px] text-[var(--bt-warning)]">
           <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
           <span>
             Conflicting values across sources:{' '}
@@ -2295,7 +2300,7 @@ function CandidateResultsList({
 }) {
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-6 text-sm text-stone-500">
+      <div className="flex items-center justify-center py-6 text-sm text-[var(--bt-ink-muted)]">
         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
         Searching global &amp; regional book metadata providers...
       </div>
@@ -2311,14 +2316,14 @@ function CandidateResultsList({
 
   if (candidates.length === 0 && secondaryApprox.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-stone-300 dark:border-slate-700 p-5 text-center space-y-2.5">
+      <div className="rounded-xl border border-dashed border-[var(--bt-border-strong)] p-5 text-center space-y-2.5">
         {hasSearched && queriedIsbn ? (
-          <p className="text-xs text-stone-600 dark:text-slate-300">
+          <p className="text-xs text-[var(--bt-ink)]">
             Identifier <span className="font-mono font-semibold">{formatBookIdentifier(queriedIsbn)}</span> was
             validated, but no matching book record was confirmed across active providers.
           </p>
         ) : (
-          <p className="text-xs text-stone-500">
+          <p className="text-xs text-[var(--bt-ink-muted)]">
             Search by ISBN, EAN-13 barcode, or keywords, or switch directly to Cover OCR / Manual entry.
           </p>
         )}
@@ -2327,7 +2332,7 @@ function CandidateResultsList({
             <button
               type="button"
               onClick={onRetry}
-              className="rounded-lg border border-stone-300 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-stone-700 dark:text-slate-200 hover:bg-stone-50 dark:hover:bg-slate-800"
+              className="rounded-lg border border-[var(--bt-border)] bg-[var(--bt-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-ink-strong)] hover:bg-[var(--bt-surface-soft)]"
             >
               Retry Lookup
             </button>
@@ -2335,7 +2340,7 @@ function CandidateResultsList({
           <button
             type="button"
             onClick={onSwitchManual}
-            className="text-xs font-semibold text-[#C2410C] hover:underline"
+            className="text-xs font-semibold text-[var(--bt-accent)] hover:underline"
           >
             {queriedIsbn ? 'Enter Manually with this ID' : 'Open Manual Entry'}
           </button>
@@ -2354,8 +2359,8 @@ function CandidateResultsList({
         </div>
       )}
       {secondaryApprox.length > 0 && (
-        <div className="space-y-2 border-t border-stone-200 dark:border-slate-800 pt-3">
-          <p className="text-xs font-semibold text-stone-600 dark:text-slate-400">
+        <div className="space-y-2 border-t border-[var(--bt-border)] pt-3">
+          <p className="text-xs font-semibold text-[var(--bt-ink-muted)]">
             Possible / Related Editions &amp; Work Matches
           </p>
           <div className="space-y-2.5">

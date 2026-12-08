@@ -129,7 +129,7 @@ export function LibraryView({
         })),
         {
           key: '__unshelved__' as ShelfBucketKey,
-          label: 'Uncataloged Shelf',
+          label: 'Unshelved Books',
           bayBooks: filtered.filter((b) => b.shelfIds.length === 0),
         },
       ],
@@ -207,11 +207,11 @@ export function LibraryView({
 
   return (
     <div className="space-y-5">
-      {/* Grand Stacks Aisle Directory & Search Lectern */}
+      {/* Shelf Directory & Search Bar */}
       <div className="archive-panel rounded-2xl p-4 space-y-3">
         <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#AEB9C9]" />
+            <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[var(--bt-ink-muted)]" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -221,14 +221,14 @@ export function LibraryView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-xl border border-[#B49A67]/35 bg-[#0B1120] p-1">
+            <div className="inline-flex rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-1">
               <button
                 type="button"
                 onClick={() => onChangeViewMode('shelves')}
                 className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
                   viewMode === 'shelves'
-                    ? 'bg-[#392A24] text-[#D6BD8A] border border-[#B49A67]/40'
-                    : 'text-[#AEB9C9] hover:text-[#F4EFE6]'
+                    ? 'bg-[var(--bt-surface)] text-[var(--bt-ink-strong)] border border-[var(--bt-border-strong)] shadow-sm'
+                    : 'text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
                 }`}
               >
                 <Library className="h-3.5 w-3.5" />
@@ -239,8 +239,8 @@ export function LibraryView({
                 onClick={() => onChangeViewMode('catalog')}
                 className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors ${
                   viewMode === 'catalog'
-                    ? 'bg-[#141E30] text-[#7797C9] border border-[#7797C9]/45'
-                    : 'text-[#AEB9C9] hover:text-[#F4EFE6]'
+                    ? 'bg-[var(--bt-surface)] text-[var(--bt-ink-strong)] border border-[var(--bt-border-strong)] shadow-sm'
+                    : 'text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
                 }`}
               >
                 <Layers className="h-3.5 w-3.5" />
@@ -251,25 +251,25 @@ export function LibraryView({
             <button
               type="button"
               onClick={() => setShowShelfInput((v) => !v)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B49A67]/35 bg-[#101827] px-3 text-xs font-semibold text-[#D6BD8A] hover:border-[#B49A67]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 text-xs font-semibold text-[var(--bt-ink-strong)] hover:border-[var(--bt-accent)]"
             >
-              <FolderPlus className="h-4 w-4" />
+              <FolderPlus className="h-4 w-4 text-[var(--bt-gold)]" />
               New Shelf
             </button>
 
             <button
               type="button"
               onClick={onOpenBatchScan}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#7797C9]/40 bg-[#141E30] px-3 text-xs font-semibold text-[#AEB9C9] hover:text-[#F4EFE6]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 text-xs font-semibold text-[var(--bt-ink-strong)] hover:border-[var(--bt-sage)]"
             >
-              <ScanBarcode className="h-4 w-4 text-[#7797C9]" />
+              <ScanBarcode className="h-4 w-4 text-[var(--bt-sage)]" />
               {t('action.batchScan')}
             </button>
 
             <button
               type="button"
               onClick={onOpenAddBook}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#B49A67] px-3.5 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-3.5 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90"
             >
               <Plus className="h-4 w-4" />
               {t('action.addBook')}
@@ -282,12 +282,12 @@ export function LibraryView({
             <input
               value={newShelfName}
               onChange={(e) => setNewShelfName(e.target.value)}
-              placeholder="Shelf name (e.g. Vietnamese Classics, Folklore, Light Novels)..."
+              placeholder="Shelf name (e.g. Japanese Literature, Classics, Light Novels)..."
               className="archive-input flex-1 min-w-[200px] min-h-[42px] rounded-xl border px-3 py-2 text-xs"
             />
             <button
               type="submit"
-              className="min-h-[42px] rounded-xl bg-[#B49A67] px-4 py-2 text-xs font-semibold text-[#0B1120]"
+              className="min-h-[42px] rounded-xl bg-[var(--bt-accent)] px-4 py-2 text-xs font-semibold text-[var(--bt-accent-ink)]"
             >
               Create Shelf
             </button>
@@ -301,10 +301,10 @@ export function LibraryView({
               key={f}
               type="button"
               onClick={() => setOwnershipFilter(f)}
-              className={`min-h-[34px] rounded-lg border px-3 py-1 text-xs font-semibold capitalize ${
+              className={`min-h-[34px] rounded-lg border px-3 py-1 text-xs font-semibold capitalize transition-colors ${
                 ownershipFilter === f
-                  ? 'border-[#B49A67] bg-[#392A24] text-[#D6BD8A]'
-                  : 'border-[#B49A67]/20 bg-[#0B1120]/70 text-[#AEB9C9] hover:text-[#F4EFE6]'
+                  ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                  : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
               }`}
             >
               {f}
@@ -353,16 +353,16 @@ export function LibraryView({
             ))}
           </select>
 
-          <span className="ml-auto font-mono text-[11px] text-[#AEB9C9] tabular-nums">
-            {viewMode === 'shelves' ? aisleBooks.length : filtered.length} volume(s)
+          <span className="ml-auto font-mono text-[11px] text-[var(--bt-ink-muted)] tabular-nums">
+            {viewMode === 'shelves' ? aisleBooks.length : filtered.length} book(s)
           </span>
         </div>
       </div>
 
-      {/* MODE 1: ARCHITECTURAL WALNUT BOOKCASE AISLES */}
+      {/* MODE 1: PHYSICAL WOODEN BOOKCASES */}
       {viewMode === 'shelves' && (
         <div className="space-y-5">
-          {/* Corridor of Carved Walnut Bookcase Bays */}
+          {/* Row of Custom Shelf Bays */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {bookcaseBays.map((bay) => {
               const active = selectedShelfKey === bay.key;
@@ -378,15 +378,15 @@ export function LibraryView({
                   }}
                   className={`archive-bookcase-frame rounded-2xl p-2.5 text-left transition-all flex flex-col justify-between min-h-[112px] ${
                     active
-                      ? 'ring-2 ring-[#D6BD8A] border-[#D6BD8A] shadow-[0_0_24px_rgba(214,189,138,0.22)]'
-                      : 'opacity-85 hover:opacity-100 hover:border-[#B49A67]'
+                      ? 'ring-2 ring-[var(--bt-accent)] border-[var(--bt-accent)] shadow-md'
+                      : 'opacity-85 hover:opacity-100 hover:border-[var(--bt-border-strong)]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5">
                     <span className="archive-brass-plaque rounded px-2 py-0.5 font-archive-display text-[10px] font-bold truncate max-w-[135px]">
                       {bay.label}
                     </span>
-                    <span className="font-mono text-[10px] font-bold text-[#D6BD8A] tabular-nums">
+                    <span className="font-mono text-[10px] font-bold text-[var(--bt-ink-strong)] tabular-nums">
                       {bay.bayBooks.length}
                     </span>
                   </div>
@@ -395,7 +395,9 @@ export function LibraryView({
                   <div className="mt-2 pt-2">
                     <div className="flex items-end gap-0.5 h-10 overflow-hidden px-1">
                       {previewSpines.length === 0 ? (
-                        <span className="text-[10px] text-[#AEB9C9]/60 italic">Empty bay</span>
+                        <span className="text-[10px] text-[var(--bt-ink-muted)] italic">
+                          Empty shelf
+                        </span>
                       ) : (
                         previewSpines.map((pb) => {
                           const s = getDeterministicBookSpineStyle({
@@ -407,7 +409,7 @@ export function LibraryView({
                             <span
                               key={pb.work.id}
                               aria-hidden="true"
-                              className="inline-block w-2.5 rounded-t-[2px] border-t border-[#D6BD8A]/35"
+                              className="inline-block w-2.5 rounded-t-[2px] border-t border-white/25"
                               style={{
                                 background: s.leatherBg,
                                 height: `${Math.round((s.heightPx / 228) * 36)}px`,
@@ -417,27 +419,21 @@ export function LibraryView({
                         })
                       )}
                     </div>
-                    <div className="h-1.5 w-full rounded-b bg-[#4A3429] border-t border-[#D6BD8A]/30" />
+                    <div className="h-1.5 w-full rounded-b bg-[var(--bt-wood-deep)] border-t border-[var(--bt-border)]" />
                   </div>
                 </button>
               );
             })}
           </div>
 
-          {/* Focused Dark Walnut Bookcase Frame with Zoom Transition */}
+          {/* Focused Bookcase Frame with Zoom Transition */}
           <ArchiveTransitionStage transitionKey={selectedShelfKey} kind="zoom-shelf">
             <section className="archive-bookcase-frame rounded-3xl p-4 sm:p-6 space-y-5 relative overflow-hidden">
-              {/* Warm Bookcase Aisle Crown Lamp Glow */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute left-1/2 -top-12 h-32 w-80 -translate-x-1/2 rounded-full bg-[#D6BD8A]/12 blur-2xl"
-              />
-
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[#B49A67]/30 pb-3.5">
+              <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bt-border)] pb-3.5">
                 <div className="min-w-0 space-y-0.5">
-                  <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[#B49A67] flex items-center gap-1.5">
+                  <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[var(--bt-gold)] flex items-center gap-1.5">
                     <LampDesk className="h-3.5 w-3.5" />
-                    Grand Stacks · Illuminated Bookcase Bay
+                    Bookshelves · Collection Directory
                   </p>
                   {renamingShelfId && activeShelfObj && renamingShelfId === activeShelfObj.id ? (
                     <form onSubmit={handleRenameShelf} className="flex items-center gap-2 pt-1">
@@ -448,7 +444,7 @@ export function LibraryView({
                       />
                       <button
                         type="submit"
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-[#B49A67] px-2.5 text-xs font-semibold text-[#0B1120]"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg bg-[var(--bt-accent)] px-2.5 text-xs font-semibold text-[var(--bt-accent-ink)]"
                       >
                         <Check className="h-3.5 w-3.5" />
                         Save
@@ -456,31 +452,31 @@ export function LibraryView({
                       <button
                         type="button"
                         onClick={() => setRenamingShelfId(null)}
-                        className="min-h-[32px] px-2 text-xs text-[#AEB9C9]"
+                        className="min-h-[32px] px-2 text-xs text-[var(--bt-ink-muted)]"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
                     </form>
                   ) : (
-                    <h2 className="font-archive-display text-lg sm:text-xl font-bold text-[#F4EFE6] truncate">
+                    <h2 className="font-archive-display text-lg sm:text-xl font-bold text-[var(--bt-ink-strong)] truncate">
                       {selectedShelfKey === '__all__'
-                        ? 'Complete Archive Stacks'
+                        ? 'Complete Library'
                         : selectedShelfKey === '__unshelved__'
-                          ? 'Uncataloged Volumes'
+                          ? 'Unshelved Books'
                           : activeShelfObj?.name ?? 'Shelf'}
                     </h2>
                   )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded-lg border border-[#B49A67]/30 bg-[#0B1120]/85 p-0.5 text-[11px]">
+                  <div className="inline-flex rounded-lg border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-0.5 text-[11px]">
                     <button
                       type="button"
                       onClick={() => setAisleDisplay('spines')}
                       className={`min-h-[32px] rounded-md px-3 font-semibold ${
                         aisleDisplay === 'spines'
-                          ? 'bg-[#B49A67] text-[#0B1120]'
-                          : 'text-[#AEB9C9]'
+                          ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
+                          : 'text-[var(--bt-ink-muted)]'
                       }`}
                     >
                       Spines
@@ -490,8 +486,8 @@ export function LibraryView({
                       onClick={() => setAisleDisplay('covers')}
                       className={`min-h-[32px] rounded-md px-3 font-semibold ${
                         aisleDisplay === 'covers'
-                          ? 'bg-[#B49A67] text-[#0B1120]'
-                          : 'text-[#AEB9C9]'
+                          ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
+                          : 'text-[var(--bt-ink-muted)]'
                       }`}
                     >
                       Covers
@@ -506,7 +502,7 @@ export function LibraryView({
                           setRenamingShelfId(activeShelfObj.id);
                           setRenameShelfText(activeShelfObj.name);
                         }}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#B49A67]/30 bg-[#0B1120]/75 px-2.5 text-xs text-[#D6BD8A]"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface)] px-2.5 text-xs font-medium text-[var(--bt-ink-strong)]"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                         Rename
@@ -523,7 +519,7 @@ export function LibraryView({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteShelfId(null)}
-                            className="min-h-[34px] rounded-lg border border-[#B49A67]/30 px-2 text-xs text-[#AEB9C9]"
+                            className="min-h-[34px] rounded-lg border border-[var(--bt-border)] px-2 text-xs text-[var(--bt-ink-muted)]"
                           >
                             Cancel
                           </button>
@@ -532,7 +528,7 @@ export function LibraryView({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteShelfId(activeShelfObj.id)}
-                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-red-400/35 bg-[#0B1120]/75 px-2.5 text-xs text-red-300 hover:bg-red-950/50"
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-rose-500/40 bg-[var(--bt-danger-soft)] px-2.5 text-xs font-medium text-[var(--bt-danger)]"
                           title="Delete Shelf (keeps all books)"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -544,16 +540,16 @@ export function LibraryView({
                 </div>
               </div>
 
-              {/* Bookcase Shelves with Carved Walnut Ledges & Bookends */}
+              {/* Bookcase Shelves with Wooden Ledges & Bookends */}
               {aisleBooks.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-[#B49A67]/35 bg-[#0B1120]/65 p-10 text-center space-y-2">
-                  <p className="text-sm text-[#AEB9C9]">{t('library.empty')}</p>
+                <div className="rounded-2xl border border-dashed border-[var(--bt-border-strong)] bg-[var(--bt-surface)]/80 p-10 text-center space-y-2">
+                  <p className="text-sm text-[var(--bt-ink-muted)]">{t('library.empty')}</p>
                   <button
                     type="button"
                     onClick={onOpenAddBook}
-                    className="text-xs font-semibold text-[#D6BD8A] hover:underline"
+                    className="text-xs font-semibold text-[var(--bt-accent)] hover:underline"
                   >
-                    Catalog a volume onto this shelf →
+                    Add a book to this shelf →
                   </button>
                 </div>
               ) : (
@@ -562,10 +558,10 @@ export function LibraryView({
                     <div key={rowIdx} className="archive-shelf-alcove rounded-xl pt-3">
                       {aisleDisplay === 'spines' ? (
                         <div className="flex flex-wrap items-end gap-1.5 sm:gap-2 px-3 sm:px-4 pt-3 min-h-[228px]">
-                          {/* Left Brass Bookend */}
+                          {/* Left Bookend */}
                           <div
                             aria-hidden="true"
-                            className="hidden sm:block h-28 w-2.5 rounded-t-sm bg-gradient-to-b from-[#B49A67] to-[#5C4720] opacity-75 shadow"
+                            className="hidden sm:block h-28 w-2.5 rounded-t-sm bg-[var(--bt-wood-deep)] opacity-75 shadow"
                           />
                           {row.map((b) => {
                             const spine = getDeterministicBookSpineStyle({
@@ -588,9 +584,9 @@ export function LibraryView({
                                 aria-label={`Pull ${b.work.title} by ${b.work.authors[0] || 'Unknown Author'} from shelf`}
                                 className={`archive-spine-item group relative flex flex-col items-center justify-between rounded-t-sm px-1 py-2.5 text-center select-none ${
                                   isPulling
-                                    ? 'archive-spine-pulling ring-2 ring-[#D6BD8A]'
+                                    ? 'archive-spine-pulling ring-2 ring-[var(--bt-gold)]'
                                     : isSelected
-                                      ? 'ring-2 ring-[#D6BD8A]/85 -translate-y-1.5'
+                                      ? 'ring-2 ring-[var(--bt-accent)] -translate-y-1.5'
                                       : ''
                                 }`}
                                 style={{
@@ -599,7 +595,6 @@ export function LibraryView({
                                   height: `${spine.heightPx}px`,
                                 }}
                               >
-                                {/* Raised Leather Spine Cord Ribs */}
                                 <div className="w-full space-y-1.5">
                                   <div
                                     className="h-1 w-full rounded-full opacity-85"
@@ -620,7 +615,6 @@ export function LibraryView({
                                   )}
                                 </div>
 
-                                {/* Vertical Embossed Foil Title */}
                                 <span
                                   className="font-editorial text-[11px] font-semibold leading-tight tracking-wide line-clamp-2 overflow-hidden"
                                   style={{
@@ -633,10 +627,9 @@ export function LibraryView({
                                   {b.work.title}
                                 </span>
 
-                                {/* Bottom Ribbing & Reading Highlight */}
                                 <div className="w-full space-y-1.5 flex flex-col items-center">
                                   {isReading && (
-                                    <Sparkles className="h-3 w-3 text-[#7797C9]" />
+                                    <Sparkles className="h-3 w-3 text-[#FCE7F3]" />
                                   )}
                                   <div
                                     className="h-[3px] w-full rounded-full"
@@ -653,10 +646,10 @@ export function LibraryView({
                               </button>
                             );
                           })}
-                          {/* Right Brass Bookend */}
+                          {/* Right Bookend */}
                           <div
                             aria-hidden="true"
-                            className="hidden sm:block h-24 w-2.5 rounded-t-sm bg-gradient-to-b from-[#B49A67] to-[#5C4720] opacity-75 shadow"
+                            className="hidden sm:block h-24 w-2.5 rounded-t-sm bg-[var(--bt-wood-deep)] opacity-75 shadow"
                           />
                         </div>
                       ) : (
@@ -674,7 +667,7 @@ export function LibraryView({
                                 author={b.work.authors[0]}
                                 edition={b.primaryEdition}
                               />
-                              <p className="font-editorial text-xs font-semibold text-[#ECE6D8] line-clamp-1 group-hover:text-[#D6BD8A]">
+                              <p className="font-editorial text-xs font-semibold text-[var(--bt-ink-strong)] line-clamp-1 group-hover:text-[var(--bt-accent)]">
                                 {b.work.title}
                               </p>
                             </button>
@@ -682,16 +675,16 @@ export function LibraryView({
                         </div>
                       )}
 
-                      {/* Carved Heavy Walnut Shelf Ledge */}
+                      {/* Wooden Shelf Ledge */}
                       <div className="archive-shelf-ledge rounded-b-md" />
                     </div>
                   ))}
                 </div>
               )}
 
-              {/* Permanent Accessible Oak Lectern Preview Strip */}
+              {/* Focused Book Preview Strip */}
               {inspectedBook && (
-                <div className="archive-panel rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-[#B49A67]/45">
+                <div className="archive-panel rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-[var(--bt-border-strong)]">
                   <div className="flex items-center gap-3.5 min-w-0">
                     <div className="w-14 shrink-0">
                       <CoverImage
@@ -701,25 +694,25 @@ export function LibraryView({
                       />
                     </div>
                     <div className="min-w-0 space-y-1">
-                      <p className="text-[10px] font-mono uppercase tracking-widest text-[#B49A67]">
-                        Focused on Lectern · Tap any spine to pull &amp; open
+                      <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--bt-gold)]">
+                        Selected Book · Tap any spine to open
                       </p>
-                      <h3 className="font-editorial text-base font-bold text-[#F4EFE6] truncate">
+                      <h3 className="font-editorial text-base font-bold text-[var(--bt-ink-strong)] truncate">
                         {inspectedBook.work.title}
                       </h3>
-                      <p className="text-xs text-[#AEB9C9] truncate">
+                      <p className="text-xs text-[var(--bt-ink-muted)] truncate">
                         {inspectedBook.work.authors.join(', ') || 'Unknown Author'}
                         {inspectedBook.primaryEdition.publishers[0]
                           ? ` · ${inspectedBook.primaryEdition.publishers[0]}`
                           : ''}
                       </p>
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#AEB9C9]">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[var(--bt-ink-muted)]">
                         <span>{inspectedBook.ownedCopiesCount} owned</span>
                         {inspectedBook.isbns[0] && (
                           <span>· ID {inspectedBook.isbns[0].isbn13}</span>
                         )}
                         {inspectedBook.activeCycle && (
-                          <span className="rounded bg-[#141E30] border border-[#7797C9]/40 px-2 py-0.5 text-[#7797C9] capitalize">
+                          <span className="rounded bg-[var(--bt-sage-soft)] border border-[var(--bt-border)] px-2 py-0.5 text-[var(--bt-sage)] font-semibold capitalize">
                             {inspectedBook.activeCycle.status.replace('_', ' ')}
                           </span>
                         )}
@@ -730,10 +723,10 @@ export function LibraryView({
                   <button
                     type="button"
                     onClick={() => handlePullAndOpenBook(inspectedBook.work.id)}
-                    className="inline-flex min-h-[42px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[#B49A67] px-4 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] shrink-0"
+                    className="inline-flex min-h-[42px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-4 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 shrink-0"
                   >
                     <BookOpen className="h-3.5 w-3.5" />
-                    Pull &amp; Open Folio
+                    Pull &amp; Open Book
                   </button>
                 </div>
               )}
@@ -746,7 +739,7 @@ export function LibraryView({
       {viewMode === 'catalog' && (
         <>
           {filtered.length === 0 ? (
-            <div className="archive-panel rounded-2xl border-dashed p-10 text-center text-sm text-[#AEB9C9]">
+            <div className="archive-panel rounded-2xl border-dashed p-10 text-center text-sm text-[var(--bt-ink-muted)]">
               {t('library.empty')}
             </div>
           ) : (
@@ -756,7 +749,7 @@ export function LibraryView({
                   key={b.work.id}
                   type="button"
                   onClick={() => onOpenBook(b.work.id)}
-                  className="archive-panel group flex flex-col rounded-2xl p-3 text-left transition-all hover:border-[#D6BD8A]/70 hover:-translate-y-0.5"
+                  className="archive-panel group flex flex-col rounded-2xl p-3 text-left transition-all hover:border-[var(--bt-accent)] hover:-translate-y-0.5"
                 >
                   <CoverImage
                     title={b.work.title}
@@ -764,19 +757,19 @@ export function LibraryView({
                     edition={b.primaryEdition}
                   />
                   <div className="mt-2.5 space-y-1 flex-1">
-                    <h3 className="font-editorial text-sm font-semibold text-[#F4EFE6] line-clamp-2 group-hover:text-[#D6BD8A]">
+                    <h3 className="font-editorial text-sm font-semibold text-[var(--bt-ink-strong)] line-clamp-2 group-hover:text-[var(--bt-accent)]">
                       {b.work.title}
                     </h3>
-                    <p className="text-xs text-[#AEB9C9] truncate">
+                    <p className="text-xs text-[var(--bt-ink-muted)] truncate">
                       {b.work.authors.join(', ') || 'Unknown Author'}
                     </p>
                   </div>
-                  <div className="mt-2 pt-2 border-t border-[#B49A67]/20 flex items-center justify-between text-[11px] font-mono text-[#AEB9C9]">
+                  <div className="mt-2 pt-2 border-t border-[var(--bt-border)] flex items-center justify-between text-[11px] font-mono text-[var(--bt-ink-muted)]">
                     <span>
                       {b.ownedCopiesCount > 0 ? `${b.ownedCopiesCount} owned` : '0 owned'}
                     </span>
                     {b.activeCycle && (
-                      <span className="text-[#D6BD8A] capitalize">
+                      <span className="text-[var(--bt-gold)] font-semibold capitalize">
                         {b.activeCycle.status.replace('_', ' ')}
                       </span>
                     )}

@@ -139,25 +139,51 @@ export function ArchiveComputerModal({
 
   return (
     <div
-      className="archive-transition-zoom-shelf mx-auto flex w-full max-w-[960px] flex-col overflow-hidden rounded-[22px] border-[5px] border-[#241812] bg-[#0A101D] ring-1 ring-[#D6BD8A]/55 shadow-[0_28px_80px_rgba(0,0,0,0.92)]"
+      style={{
+        backgroundColor: 'var(--bt-bg)',
+        borderColor: 'var(--bt-border-strong)',
+        boxShadow: 'var(--bt-shadow)',
+        color: 'var(--bt-ink)',
+      }}
+      className="archive-transition-zoom-shelf mx-auto flex w-full max-w-[980px] flex-col overflow-hidden rounded-3xl border"
       role="region"
-      aria-label="Book Tracker Desk Workstation"
+      aria-label="Book Tracker Library Workstation"
     >
-      {/* Monitor Top Bezel & Workstation Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-[#B49A67]/30 bg-[#1B130F] px-3.5 sm:px-5 py-2.5">
+      {/* Clean Single Workstation Header */}
+      <div
+        style={{
+          backgroundColor: 'var(--bt-surface)',
+          borderColor: 'var(--bt-border)',
+        }}
+        className="flex flex-wrap items-center justify-between gap-2.5 border-b px-4 sm:px-6 py-3"
+      >
         <div className="flex flex-wrap items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onCloseToLibrary}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#D6BD8A]/60 bg-[#392A24] px-3 text-xs font-semibold text-[#F4EFE6] hover:bg-[#4A352D] whitespace-nowrap shrink-0"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border-strong)',
+              color: 'var(--bt-ink-strong)',
+            }}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <ArrowLeft className="h-3.5 w-3.5 text-[#D6BD8A]" />
+            <ArrowLeft
+              className="h-3.5 w-3.5"
+              style={{ color: 'var(--bt-accent)' }}
+            />
             <span>{t('room.returnLibrary')}</span>
           </button>
 
           <div className="flex items-center gap-2 min-w-0">
-            <Monitor className="h-4 w-4 text-[#7797C9] shrink-0" />
-            <span className="font-archive-display text-xs sm:text-sm font-bold text-[#F4EFE6] truncate">
+            <Monitor
+              className="h-4 w-4 shrink-0"
+              style={{ color: 'var(--bt-accent)' }}
+            />
+            <span
+              className="font-archive-display text-sm font-bold truncate"
+              style={{ color: 'var(--bt-ink-strong)' }}
+            >
               Library Workstation
             </span>
           </div>
@@ -166,7 +192,12 @@ export function ArchiveComputerModal({
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {!isOnline && (
             <span
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#B49A67]/30 bg-[#141E30] px-2 text-[11px] font-medium text-[#D6BD8A]"
+              style={{
+                backgroundColor: 'var(--bt-surface-soft)',
+                borderColor: 'var(--bt-border-strong)',
+                color: 'var(--bt-accent)',
+              }}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2 text-[11px] font-medium"
               title={t('status.offline')}
             >
               <WifiOff className="h-3.5 w-3.5" />
@@ -178,7 +209,12 @@ export function ArchiveComputerModal({
             <button
               type="button"
               onClick={onOpenConflicts}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#B49A67]/40 bg-[#392A24] px-2.5 text-xs font-semibold text-[#D6BD8A]"
+              style={{
+                backgroundColor: 'var(--bt-gold-soft)',
+                borderColor: 'var(--bt-border-strong)',
+                color: 'var(--bt-ink-strong)',
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold cursor-pointer"
               title="Resolve Sync Conflicts"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
@@ -189,7 +225,12 @@ export function ArchiveComputerModal({
           <button
             type="button"
             onClick={onToggleLocale}
-            className="min-h-[36px] rounded-lg border border-[#B49A67]/35 bg-[#101827] px-2.5 text-xs font-mono font-semibold text-[#D6BD8A] hover:border-[#B49A67]"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border)',
+              color: 'var(--bt-ink-strong)',
+            }}
+            className="min-h-[36px] rounded-lg border px-2.5 text-xs font-mono font-semibold cursor-pointer"
             title="Switch Language EN / VI"
           >
             {settings.language.toUpperCase()}
@@ -200,10 +241,16 @@ export function ArchiveComputerModal({
               type="button"
               onClick={onTriggerSync}
               disabled={syncing}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#B49A67]/35 bg-[#101827] px-2.5 text-xs font-semibold text-[#ECE6D8] hover:border-[#B49A67]"
+              style={{
+                backgroundColor: 'var(--bt-surface-soft)',
+                borderColor: 'var(--bt-border)',
+                color: 'var(--bt-ink-strong)',
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold cursor-pointer disabled:opacity-50"
             >
               <RefreshCw
-                className={`h-3.5 w-3.5 text-[#B49A67] ${syncing ? 'animate-spin' : ''}`}
+                className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`}
+                style={{ color: 'var(--bt-accent)' }}
               />
               <span className="hidden sm:inline">{t('action.syncNow')}</span>
             </button>
@@ -212,16 +259,28 @@ export function ArchiveComputerModal({
           <button
             type="button"
             onClick={() => onOpenAddBook('batch')}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[#7797C9]/45 bg-[#141E30] px-3 text-xs font-semibold text-[#AEB9C9] hover:border-[#7797C9] hover:text-[#F4EFE6] whitespace-nowrap shrink-0"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border-strong)',
+              color: 'var(--bt-ink-strong)',
+            }}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <ScanBarcode className="h-4 w-4 text-[#7797C9]" />
+            <ScanBarcode
+              className="h-4 w-4"
+              style={{ color: 'var(--bt-sage)' }}
+            />
             <span>{t('action.batchScan')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => onOpenAddBook('single')}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#B49A67] px-3.5 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] whitespace-nowrap shrink-0"
+            style={{
+              backgroundColor: 'var(--bt-accent)',
+              color: 'var(--bt-accent-ink)',
+            }}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
             <span>{t('action.addBook')}</span>
@@ -229,10 +288,14 @@ export function ArchiveComputerModal({
         </div>
       </div>
 
-      {/* Computer OS Tab Strip */}
+      {/* Single Clean Program Tab Bar */}
       <nav
-        aria-label="Computer Archive Programs"
-        className="flex overflow-x-auto gap-1 border-b border-[#B49A67]/25 bg-[#0F172A] px-3 pt-2"
+        aria-label="Workstation Sections"
+        style={{
+          backgroundColor: 'var(--bt-bg-elevated)',
+          borderColor: 'var(--bt-border)',
+        }}
+        className="flex overflow-x-auto gap-1 border-b px-4 pt-2"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -242,11 +305,19 @@ export function ArchiveComputerModal({
               key={tab.id}
               type="button"
               onClick={() => onChangeTab(tab.id)}
-              className={`flex min-h-[40px] items-center gap-1.5 rounded-t-xl border-x border-t px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              style={
                 active
-                  ? 'border-[#B49A67]/45 bg-[#0B1120] text-[#D6BD8A] -mb-px pb-2'
-                  : 'border-transparent text-[#AEB9C9] hover:text-[#F4EFE6]'
-              }`}
+                  ? {
+                      backgroundColor: 'var(--bt-bg)',
+                      borderColor: 'var(--bt-border-strong)',
+                      color: 'var(--bt-accent)',
+                    }
+                  : {
+                      borderColor: 'transparent',
+                      color: 'var(--bt-ink-muted)',
+                    }
+              }
+              className="flex min-h-[38px] items-center gap-1.5 rounded-t-xl border-x border-t px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer -mb-px pb-2"
             >
               <Icon className="h-3.5 w-3.5" />
               <span>{tab.label}</span>
@@ -255,8 +326,11 @@ export function ArchiveComputerModal({
         })}
       </nav>
 
-      {/* Monitor Screen Content Area */}
-      <div className="min-h-[54vh] max-h-[calc(100vh-225px)] overflow-y-auto bg-[#0B1120] p-4 sm:p-5">
+      {/* Content Area */}
+      <div
+        style={{ backgroundColor: 'var(--bt-bg)' }}
+        className="min-h-[54vh] max-h-[calc(100vh-225px)] overflow-y-auto p-4 sm:p-6"
+      >
         {activeTab === 'library' && (
           <LibraryView
             books={books}
@@ -313,9 +387,16 @@ export function ArchiveComputerModal({
         )}
       </div>
 
-      {/* Desk Monitor Chin */}
-      <div className="flex items-center justify-between border-t border-[#B49A67]/20 bg-[#140E0B] px-5 py-1.5 text-[10px] font-mono text-[#AEB9C9]/70">
-        <span>LOCAL-FIRST ARCHIVE WORKSTATION · ESC TO STEP BACK</span>
+      {/* Footer Status Strip */}
+      <div
+        style={{
+          backgroundColor: 'var(--bt-surface)',
+          borderColor: 'var(--bt-border)',
+          color: 'var(--bt-ink-muted)',
+        }}
+        className="flex items-center justify-between border-t px-5 py-2 text-[11px] font-mono"
+      >
+        <span>LOCAL-FIRST PERSONAL LIBRARY · ESC TO RETURN TO ROOM</span>
         <span className="tabular-nums">{books.length} works indexed</span>
       </div>
     </div>

@@ -29,14 +29,14 @@ export const BedroomLighting: React.FC<BedroomLightingProps> = ({
   }, [gl, scene]);
 
   useEffect(() => {
-    scene.environmentIntensity = atmosphere.isNight ? 0.30 : 0.44;
+    scene.environmentIntensity = atmosphere.isNight ? 0.32 : 0.48;
     invalidate();
   }, [scene, atmosphere.isNight, invalidate]);
 
   return (
     <>
       <color attach="background" args={[atmosphere.fogColor]} />
-      <fog attach="fog" args={[atmosphere.fogColor, 7.5, 16.5]} />
+      <fog attach="fog" args={[atmosphere.fogColor, 8.0, 17.5]} />
 
       <hemisphereLight
         color={atmosphere.hemiSky}
@@ -59,12 +59,22 @@ export const BedroomLighting: React.FC<BedroomLightingProps> = ({
         shadow-bias={-0.0005}
       />
 
+      {/* Warm Desk Fill Light */}
       <pointLight
         position={[-0.65, 1.48, -1.65]}
         color={atmosphere.interiorFillColor}
         intensity={atmosphere.interiorFillIntensity}
         distance={7.5}
         decay={1.8}
+      />
+
+      {/* Soft Bedside Lamp Fill */}
+      <pointLight
+        position={[0.42, 0.96, 1.55]}
+        color="#FFE2B3"
+        intensity={atmosphere.isNight ? 0.85 : 0.3}
+        distance={4.5}
+        decay={2.0}
       />
     </>
   );

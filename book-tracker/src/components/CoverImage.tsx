@@ -16,7 +16,12 @@ interface CoverImageProps {
   className?: string;
 }
 
-export function CoverImage({ title, author, edition, className = 'w-full aspect-[2/3]' }: CoverImageProps) {
+export function CoverImage({
+  title,
+  author,
+  edition,
+  className = 'w-full aspect-[2/3]',
+}: CoverImageProps) {
   const initialSafeUrl = sanitizeCoverUrl(edition?.coverUrl);
   const [sources, setSources] = useState<ResolvedCoverSource[]>(
     initialSafeUrl ? [{ src: initialSafeUrl, isObjectUrl: false }] : []
@@ -57,7 +62,13 @@ export function CoverImage({ title, author, edition, className = 'w-full aspect-
 
   if (currentSrc) {
     return (
-      <div className={`relative overflow-hidden rounded-lg bg-stone-200 dark:bg-slate-800 border border-stone-200/80 dark:border-slate-700/80 ${className}`}>
+      <div
+        style={{
+          backgroundColor: 'var(--bt-surface-soft)',
+          borderColor: 'var(--bt-border)',
+        }}
+        className={`relative overflow-hidden rounded-lg border ${className}`}
+      >
         <img
           src={currentSrc}
           alt={title}
@@ -71,16 +82,29 @@ export function CoverImage({ title, author, edition, className = 'w-full aspect-
 
   return (
     <div
-      className={`relative flex flex-col justify-between overflow-hidden rounded-lg border border-stone-300 dark:border-slate-700 bg-gradient-to-br from-stone-100 via-amber-50/40 to-stone-200 dark:from-slate-800 dark:via-slate-800 dark:to-slate-900 p-2.5 ${className}`}
+      style={{
+        backgroundColor: 'var(--bt-surface-soft)',
+        borderColor: 'var(--bt-border-strong)',
+      }}
+      className={`relative flex flex-col justify-between overflow-hidden rounded-lg border p-2.5 ${className}`}
     >
-      <div className="absolute inset-y-0 left-0 w-1.5 bg-[#C2410C]" />
+      <div
+        className="absolute inset-y-0 left-0 w-1.5"
+        style={{ backgroundColor: 'var(--bt-accent)' }}
+      />
       <div className="pl-1.5">
-        <p className="font-editorial text-xs font-semibold leading-snug text-stone-900 dark:text-slate-100 line-clamp-3">
+        <p
+          className="font-editorial text-xs font-semibold leading-snug line-clamp-3"
+          style={{ color: 'var(--bt-ink-strong)' }}
+        >
           {title}
         </p>
       </div>
       {author && (
-        <p className="pl-1.5 text-[10px] font-medium text-stone-600 dark:text-slate-400 truncate">
+        <p
+          className="pl-1.5 text-[10px] font-medium truncate"
+          style={{ color: 'var(--bt-ink-muted)' }}
+        >
           {author}
         </p>
       )}

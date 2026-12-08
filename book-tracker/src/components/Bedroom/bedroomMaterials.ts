@@ -1,25 +1,30 @@
 import * as THREE from 'three';
 import type { BedroomAtmosphereProfile } from './bedroomAtmosphere';
 
-function createCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+function createCanvas(
+  width: number,
+  height: number
+): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
-    throw new Error('Could not acquire 2D context for bedroom procedural texture.');
+    throw new Error(
+      'Could not acquire 2D context for bedroom procedural texture.'
+    );
   }
   return [canvas, ctx];
 }
 
 export function createHardwoodFloorTexture(): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(512, 512);
-  ctx.fillStyle = '#C9A47B';
+  ctx.fillStyle = '#CBA77E';
   ctx.fillRect(0, 0, 512, 512);
 
   const planks = 8;
   const plankW = 512 / planks;
-  const tones = ['#C8A074', '#C0966B', '#CFA97E', '#B98E63', '#C59C70'];
+  const tones = ['#CFA980', '#C59C72', '#D4B088', '#BE956B', '#CAA378'];
 
   for (let i = 0; i < planks; i++) {
     const x = i * plankW;
@@ -28,7 +33,8 @@ export function createHardwoodFloorTexture(): THREE.CanvasTexture {
 
     for (let g = 0; g < 26; g++) {
       const gx = x + ((g * 19 + i * 7) % (plankW - 4)) + 2;
-      ctx.strokeStyle = g % 3 === 0 ? 'rgba(95, 62, 34, 0.14)' : 'rgba(245, 224, 198, 0.10)';
+      ctx.strokeStyle =
+        g % 3 === 0 ? 'rgba(95, 62, 34, 0.13)' : 'rgba(250, 232, 208, 0.12)';
       ctx.lineWidth = g % 2 === 0 ? 1.2 : 0.8;
       ctx.beginPath();
       ctx.moveTo(gx, 0);
@@ -37,10 +43,10 @@ export function createHardwoodFloorTexture(): THREE.CanvasTexture {
     }
 
     const jointY = ((i * 173 + 96) % 420) + 46;
-    ctx.fillStyle = 'rgba(72, 46, 25, 0.42)';
+    ctx.fillStyle = 'rgba(72, 46, 25, 0.36)';
     ctx.fillRect(x, jointY, plankW, 2);
 
-    ctx.fillStyle = 'rgba(65, 42, 22, 0.36)';
+    ctx.fillStyle = 'rgba(65, 42, 22, 0.30)';
     ctx.fillRect(x, 0, 1.5, 512);
   }
 
@@ -53,14 +59,17 @@ export function createHardwoodFloorTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-export function createFurnitureWoodTexture(baseHex = '#B3855C', darkHex = '#8D623E'): THREE.CanvasTexture {
+export function createFurnitureWoodTexture(
+  baseHex = '#B88D63',
+  darkHex = '#916742'
+): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(256, 256);
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, 256, 256);
 
   for (let y = 0; y < 256; y += 3) {
-    const alpha = 0.04 + ((Math.sin(y * 0.17) + 1) * 0.04);
-    ctx.fillStyle = y % 6 === 0 ? darkHex : '#D4AE86';
+    const alpha = 0.04 + (Math.sin(y * 0.17) + 1) * 0.038;
+    ctx.fillStyle = y % 6 === 0 ? darkHex : '#DCBA94';
     ctx.globalAlpha = alpha;
     ctx.fillRect(0, y, 256, 2);
   }
@@ -74,7 +83,10 @@ export function createFurnitureWoodTexture(baseHex = '#B3855C', darkHex = '#8D62
   return tex;
 }
 
-export function createFabricTexture(baseHex: string, threadHex: string): THREE.CanvasTexture {
+export function createFabricTexture(
+  baseHex: string,
+  threadHex: string
+): THREE.CanvasTexture {
   const [canvas, ctx] = createCanvas(256, 256);
   ctx.fillStyle = baseHex;
   ctx.fillRect(0, 0, 256, 256);
@@ -149,7 +161,25 @@ export function drawWindowSkyCanvas(
     ctx.fill();
   }
 
-  ctx.fillStyle = atmosphere.isNight ? 'rgba(9, 14, 28, 0.76)' : 'rgba(116, 134, 156, 0.34)';
+  // Soft sakura blossom tree silhouettes outside during petals season
+  if (atmosphere.weatherKind === 'petals') {
+    ctx.fillStyle = 'rgba(242, 184, 202, 0.55)';
+    const blooms = [
+      [w * 0.14, h * 0.72, 46],
+      [w * 0.24, h * 0.68, 34],
+      [w * 0.86, h * 0.70, 52],
+      [w * 0.75, h * 0.76, 36],
+    ];
+    for (const [bx, by, br] of blooms) {
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.fillStyle = atmosphere.isNight
+    ? 'rgba(9, 14, 28, 0.76)'
+    : 'rgba(116, 134, 156, 0.30)';
   ctx.beginPath();
   ctx.moveTo(0, h);
   ctx.lineTo(0, h * 0.80);
@@ -159,7 +189,9 @@ export function drawWindowSkyCanvas(
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = atmosphere.isNight ? 'rgba(7, 11, 22, 0.88)' : 'rgba(92, 108, 128, 0.28)';
+  ctx.fillStyle = atmosphere.isNight
+    ? 'rgba(7, 11, 22, 0.88)'
+    : 'rgba(92, 108, 128, 0.24)';
   const roofs = [
     [0.06, 0.82, 0.16, 0.18],
     [0.24, 0.85, 0.13, 0.15],
@@ -177,6 +209,7 @@ export interface BookMonitorScreenPayload {
   completedCount: number;
   wishlistCount: number;
   accentHex: string;
+  isNight: boolean;
   recentTitles: string[];
 }
 
@@ -189,10 +222,17 @@ export function drawBookMonitorScreenCanvas(
   const w = canvas.width;
   const h = canvas.height;
 
-  ctx.fillStyle = '#141522';
+  const bg = data.isNight ? '#141522' : '#FAF5EE';
+  const headerBg = data.isNight ? '#1E2033' : '#EFE5D8';
+  const cardBg = data.isNight ? '#1E2033' : '#FFFDF9';
+  const rowBg = data.isNight ? '#282B42' : '#F3E9DC';
+  const inkStrong = data.isNight ? '#F3F4FA' : '#2C211B';
+  const inkMuted = data.isNight ? '#9BA1BA' : '#7A685B';
+
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = '#1E2033';
+  ctx.fillStyle = headerBg;
   ctx.fillRect(0, 0, w, 52);
 
   ctx.fillStyle = data.accentHex;
@@ -200,25 +240,25 @@ export function drawBookMonitorScreenCanvas(
   ctx.arc(28, 26, 7, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#F3F4FA';
+  ctx.fillStyle = inkStrong;
   ctx.font = '700 18px system-ui, -apple-system, sans-serif';
   ctx.fillText('Book Tracker', 46, 32);
 
-  ctx.fillStyle = '#9BA1BA';
+  ctx.fillStyle = inkMuted;
   ctx.font = '600 13px system-ui, -apple-system, sans-serif';
   ctx.fillText(`Personal Library · ${data.totalBooks} Volumes`, 188, 31);
 
   const cards = [
-    { label: 'READING', value: String(data.readingCount), color: '#6D9B7C' },
+    { label: 'READING', value: String(data.readingCount), color: '#6D8B74' },
     { label: 'FINISHED', value: String(data.completedCount), color: data.accentHex },
-    { label: 'WISHLIST', value: String(data.wishlistCount), color: '#E5B869' },
+    { label: 'WISHLIST', value: String(data.wishlistCount), color: '#C49855' },
   ];
   const cardW = 148;
   const gap = 14;
   const startX = 24;
   cards.forEach((c, idx) => {
     const cx = startX + idx * (cardW + gap);
-    ctx.fillStyle = '#1E2033';
+    ctx.fillStyle = cardBg;
     ctx.beginPath();
     ctx.roundRect(cx, 72, cardW, 76, 10);
     ctx.fill();
@@ -226,31 +266,31 @@ export function drawBookMonitorScreenCanvas(
     ctx.fillStyle = c.color;
     ctx.fillRect(cx + 14, 86, 28, 4);
 
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = inkStrong;
     ctx.font = '700 26px system-ui, -apple-system, sans-serif';
     ctx.fillText(c.value, cx + 14, 122);
 
-    ctx.fillStyle = '#9BA1BA';
+    ctx.fillStyle = inkMuted;
     ctx.font = '600 10px system-ui, -apple-system, sans-serif';
     ctx.fillText(c.label, cx + 14, 138);
   });
 
-  ctx.fillStyle = '#1E2033';
+  ctx.fillStyle = cardBg;
   ctx.beginPath();
   ctx.roundRect(24, 164, w - 48, 130, 12);
   ctx.fill();
 
-  ctx.fillStyle = '#C6CBE0';
+  ctx.fillStyle = inkMuted;
   ctx.font = '700 12px system-ui, -apple-system, sans-serif';
-  ctx.fillText('LIBRARY SHELVES', 40, 188);
+  ctx.fillText('RECENTLY ADDED VOLUMES', 40, 188);
 
   const titles =
     data.recentTitles.length > 0
       ? data.recentTitles.slice(0, 3)
-      : ['Click monitor to open Book Archive Terminal'];
+      : ['Click monitor to open Library Workstation'];
   titles.forEach((title, idx) => {
     const rowY = 204 + idx * 28;
-    ctx.fillStyle = '#282B42';
+    ctx.fillStyle = rowBg;
     ctx.beginPath();
     ctx.roundRect(38, rowY, w - 76, 22, 6);
     ctx.fill();
@@ -260,7 +300,7 @@ export function drawBookMonitorScreenCanvas(
     ctx.arc(52, rowY + 11, 3.5, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#EEF0FA';
+    ctx.fillStyle = inkStrong;
     ctx.font = '500 12px system-ui, -apple-system, sans-serif';
     const trimmed = title.length > 44 ? `${title.slice(0, 42)}…` : title;
     ctx.fillText(trimmed, 64, rowY + 15);

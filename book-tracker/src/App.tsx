@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -19,8 +19,6 @@ import { ConflictResolutionModal } from './components/ConflictResolutionModal';
 import { BedroomHomeScene } from './components/Bedroom/BedroomHomeScene';
 import { PhysicalBookshelfView } from './components/PhysicalBookshelfView';
 import { PWAInstallPrompt } from './components/PWAInstallBanner';
-import type { Selected3DBookState } from './scene/MidnightArchive3DCanvas';
-import type { RoomCameraViewpoint } from './components/FirstPersonLibraryRoom';
 import { db } from './db/dexie';
 import { useLibrarySnapshot } from './hooks/useLibraryData';
 import { I18nProvider, useI18n } from './i18n/useI18n';
@@ -29,6 +27,7 @@ import { restoreSoftDeletedEntity } from './services/libraryService';
 import { runSyncCycle } from './sync/syncEngine';
 import type { BookshelfPosition } from './types/domain';
 import { BOOKSHELF_META } from './utils/bookshelfPlacement';
+import { resolveBookTrackerTheme } from './utils/bookTrackerTheme';
 import type { ShelfBucketKey } from './views/LibraryView';
 
 import {
@@ -37,6 +36,14 @@ import {
   type CustomThemeConfig,
   type RainIntensityLevel,
 } from '../../src/types/theme';
+
+export type BookViewpoint =
+  | 'room'
+  | 'shelf_left'
+  | 'shelf_middle'
+  | 'shelf_right'
+  | 'computer'
+  | 'inspect_book';
 
 export type NavTab =
   | 'dashboard'
@@ -84,7 +91,7 @@ export function App({
 }
 
 function viewpointToShelfPosition(
-  vp: RoomCameraViewpoint
+  vp: BookViewpoint
 ): BookshelfPosition | null {
   if (vp === 'shelf_left') return 'left';
   if (vp === 'shelf_middle') return 'middle';
@@ -92,9 +99,7 @@ function viewpointToShelfPosition(
   return null;
 }
 
-function shelfPositionToViewpoint(
-  pos: BookshelfPosition
-): RoomCameraViewpoint {
+function shelfPositionToViewpoint(pos: BookshelfPosition): BookViewpoint {
   if (pos === 'left') return 'shelf_left';
   if (pos === 'right') return 'shelf_right';
   return 'shelf_middle';
@@ -118,12 +123,14 @@ function AppShell({
   embedded: boolean;
 }) {
   const { t } = useI18n();
-  const [viewpoint, setViewpoint] = useState<RoomCameraViewpoint>('room');
+  const [viewpoint, setViewpoint] = useState<BookViewpoint>('room');
   const [inspectShelf, setInspectShelf] = useState<BookshelfPosition>('middle');
-  const [selected3DBook, setSelected3DBook] = useState<Selected3DBookState | null>(null);
-  const [fallbackShelfPos, setFallbackShelfPos] = useState<BookshelfPosition | null>(null);
+  const [fallbackShelfPos, setFallbackShelfPos] =
+    useState<BookshelfPosition | null>(null);
   const [computerTab, setComputerTab] = useState<ComputerTab>('library');
-  const [libraryViewMode, setLibraryViewMode] = useState<'shelves' | 'catalog'>('shelves');
+  const [libraryViewMode, setLibraryViewMode] = useState<'shelves' | 'catalog'>(
+    'shelves'
+  );
   const [selectedShelfKey, setSelectedShelfKey] =
     useState<ShelfBucketKey>('__all__');
 
@@ -133,8 +140,6 @@ function AppShell({
     useState<BookshelfPosition>('middle');
   const [selectedWorkId, setSelectedWorkId] = useState<string | null>(null);
   const [conflictsOpen, setConflictsOpen] = useState(false);
-  const [floatingPlacement, setFloatingPlacement] =
-    useState<RegisteredBookPlacementEvent | null>(null);
 
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
@@ -146,6 +151,11 @@ function AppShell({
   } | null>(null);
 
   const settings = snapshot.settings;
+
+  const bookTheme = useMemo(
+    () => resolveBookTrackerTheme(activeTheme, customThemeConfig),
+    [activeTheme, customThemeConfig]
+  );
 
   useEffect(() => {
     if (embedded) return;
@@ -176,23 +186,19 @@ function AppShell({
     if (typeof window === 'undefined' || !window.history) return;
     const onPopState = (ev: PopStateEvent) => {
       const state = ev.state as {
-        archiveViewpoint?: RoomCameraViewpoint;
+        archiveViewpoint?: BookViewpoint;
         archiveComputerTab?: ComputerTab;
         archiveWorkId?: string | null;
       } | null;
 
       if (!state || !state.archiveViewpoint) {
         setSelectedWorkId(null);
-        setSelected3DBook(null);
         setFallbackShelfPos(null);
         setViewpoint('room');
         return;
       }
 
       setSelectedWorkId(state.archiveWorkId ?? null);
-      if (!state.archiveWorkId) {
-        setSelected3DBook(null);
-      }
       setViewpoint(state.archiveViewpoint);
       if (state.archiveComputerTab) {
         setComputerTab(state.archiveComputerTab);
@@ -205,7 +211,7 @@ function AppShell({
 
   const pushArchiveHistory = useCallback(
     (next: {
-      viewpoint: RoomCameraViewpoint;
+      viewpoint: BookViewpoint;
       computerTab: ComputerTab;
       workId: string | null;
     }) => {
@@ -233,14 +239,19 @@ function AppShell({
 
   const navigateViewpoint = useCallback(
     (
-      nextViewpoint: RoomCameraViewpoint,
-      options?: { computerTab?: ComputerTab; shelf?: BookshelfPosition }
+      nextViewpoint: BookViewpoint,
+      options?: {
+        computerTab?: ComputerTab;
+        shelf?: BookshelfPosition;
+        shelfKey?: ShelfBucketKey;
+      }
     ) => {
       const nextTab = options?.computerTab ?? computerTab;
       if (options?.computerTab) setComputerTab(options.computerTab);
       if (options?.shelf) setInspectShelf(options.shelf);
-      if (nextViewpoint !== 'inspect_book') {
-        setSelected3DBook(null);
+      if (options?.shelfKey) {
+        setSelectedShelfKey(options.shelfKey);
+        setLibraryViewMode('shelves');
       }
       setFallbackShelfPos(null);
       setViewpoint(nextViewpoint);
@@ -255,8 +266,14 @@ function AppShell({
 
   if (!settings) {
     return (
-      <div className="midnight-archive-shell archive-backdrop flex min-h-screen items-center justify-center text-sm text-[#AEB9C9]">
-        Loading AniVerse Book Tracker...
+      <div
+        style={bookTheme.vars}
+        data-bt-dark={bookTheme.isDark ? 'true' : 'false'}
+        className="midnight-archive-shell archive-backdrop flex min-h-screen items-center justify-center text-sm"
+      >
+        <span style={{ color: 'var(--bt-ink-muted)' }}>
+          Loading AniVerse Book Tracker...
+        </span>
       </div>
     );
   }
@@ -265,6 +282,7 @@ function AppShell({
     snapshot.books.find((b) => b.work.id === selectedWorkId) ?? null;
 
   const activeShelfPos =
+    fallbackShelfPos ??
     viewpointToShelfPosition(viewpoint) ??
     (viewpoint === 'inspect_book' ? inspectShelf : null);
 
@@ -283,7 +301,6 @@ function AppShell({
   };
 
   const handleOpenBook = (workId: string) => {
-    setSelected3DBook(null);
     setSelectedWorkId(workId);
     pushArchiveHistory({
       viewpoint,
@@ -295,7 +312,6 @@ function AppShell({
   const handleCloseBook = () => {
     const was3DInspect = viewpoint === 'inspect_book';
     setSelectedWorkId(null);
-    setSelected3DBook(null);
     if (was3DInspect) {
       setViewpoint(shelfPositionToViewpoint(inspectShelf));
     }
@@ -324,10 +340,8 @@ function AppShell({
     if (!placement) return;
     setAddOpen(false);
     setSelectedWorkId(null);
-    setSelected3DBook(null);
     setFallbackShelfPos(null);
     setViewpoint('room');
-    setFloatingPlacement(placement);
   };
 
   const handleBatchRegistered = (
@@ -335,18 +349,15 @@ function AppShell({
     placements?: RegisteredBookPlacementEvent[]
   ) => {
     if (!placements || placements.length === 0) return;
-    const latest = placements[placements.length - 1];
     setAddOpen(false);
     setSelectedWorkId(null);
-    setSelected3DBook(null);
     setFallbackShelfPos(null);
     setViewpoint('room');
-    setFloatingPlacement(latest);
   };
 
   const viewpointLabel =
     viewpoint === 'computer'
-      ? 'Desk Workstation'
+      ? 'Library Workstation'
       : viewpoint === 'inspect_book' && selectedBook
         ? selectedBook.work.title
         : activeShelfPos
@@ -355,40 +366,66 @@ function AppShell({
 
   return (
     <div
+      style={bookTheme.vars}
+      data-bt-dark={bookTheme.isDark ? 'true' : 'false'}
       className={`midnight-archive-shell min-h-screen flex flex-col relative z-20 ${
         embedded ? 'archive-backdrop-embedded' : 'archive-backdrop'
-      } text-[#F4EFE6]`}
+      }`}
     >
-      {/* Minimal Ambient Top Utility Strip (Solid Dark Background, No Blur Over WebGL) */}
-      <header className="sticky top-0 z-30 flex min-h-[52px] items-center justify-between gap-3 border-b border-[#B49A67]/20 bg-[#0B1120]/96 px-3 sm:px-5 lg:px-8">
+      {/* Clean Single Top Utility Header */}
+      <header
+        style={{
+          backgroundColor: 'var(--bt-header-bg)',
+          borderColor: 'var(--bt-border)',
+        }}
+        className="sticky top-0 z-30 flex min-h-[52px] items-center justify-between gap-3 border-b px-3 sm:px-5 lg:px-8"
+      >
         <div className="flex items-center gap-2.5 min-w-0">
           {worldSwitcher && (
             <div className="shrink-0 flex items-center gap-2">
               {worldSwitcher}
               <span
                 aria-hidden="true"
-                className="hidden sm:inline-block h-4 w-px bg-[#B49A67]/30"
+                className="hidden sm:inline-block h-4 w-px"
+                style={{ backgroundColor: 'var(--bt-border-strong)' }}
               />
             </div>
           )}
 
-          {viewpoint !== 'room' ? (
+          {viewpoint !== 'room' || fallbackShelfPos !== null ? (
             <button
               type="button"
-              onClick={() => navigateViewpoint('room')}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#D6BD8A]/50 bg-[#392A24]/80 px-3 text-xs font-semibold text-[#F4EFE6] hover:bg-[#4A352D] whitespace-nowrap shrink-0"
+              onClick={() => {
+                setFallbackShelfPos(null);
+                navigateViewpoint('room');
+              }}
+              style={{
+                backgroundColor: 'var(--bt-surface-soft)',
+                borderColor: 'var(--bt-border-strong)',
+                color: 'var(--bt-ink-strong)',
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <ArrowLeft className="h-3.5 w-3.5 text-[#D6BD8A]" />
+              <ArrowLeft
+                className="h-3.5 w-3.5"
+                style={{ color: 'var(--bt-accent)' }}
+              />
               <span>{t('room.returnLibrary')}</span>
             </button>
           ) : (
-            <span className="font-archive-display text-sm sm:text-base font-bold text-[#F4EFE6] truncate">
+            <span
+              className="font-archive-display text-sm sm:text-base font-bold truncate"
+              style={{ color: 'var(--bt-ink-strong)' }}
+            >
               Book Tracker
             </span>
           )}
 
-          {viewpoint !== 'room' && (
-            <h1 className="hidden sm:block font-archive-display text-xs sm:text-sm font-semibold tracking-wide truncate text-[#D6BD8A]">
+          {(viewpoint !== 'room' || fallbackShelfPos !== null) && (
+            <h1
+              className="hidden sm:block font-archive-display text-xs sm:text-sm font-semibold tracking-wide truncate"
+              style={{ color: 'var(--bt-accent)' }}
+            >
               {viewpointLabel}
             </h1>
           )}
@@ -397,7 +434,12 @@ function AppShell({
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {!isOnline && (
             <span
-              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#B49A67]/30 bg-[#141E30] px-2 text-[11px] font-medium text-[#D6BD8A]"
+              style={{
+                backgroundColor: 'var(--bt-surface-soft)',
+                borderColor: 'var(--bt-border-strong)',
+                color: 'var(--bt-accent)',
+              }}
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2 text-[11px] font-medium"
               title={t('status.offline')}
             >
               <WifiOff className="h-3.5 w-3.5" />
@@ -409,7 +451,12 @@ function AppShell({
             <button
               type="button"
               onClick={() => setConflictsOpen(true)}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#B49A67]/40 bg-[#392A24] px-2.5 text-xs font-semibold text-[#D6BD8A]"
+              style={{
+                backgroundColor: 'var(--bt-gold-soft)',
+                borderColor: 'var(--bt-border-strong)',
+                color: 'var(--bt-ink-strong)',
+              }}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold cursor-pointer"
               title="Sync Conflicts"
             >
               <AlertTriangle className="h-3.5 w-3.5" />
@@ -430,7 +477,12 @@ function AppShell({
           <button
             type="button"
             onClick={toggleLocale}
-            className="min-h-[36px] rounded-lg border border-[#B49A67]/35 bg-[#101827] px-2.5 text-xs font-mono font-semibold text-[#D6BD8A] hover:border-[#B49A67]"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border-strong)',
+              color: 'var(--bt-ink-strong)',
+            }}
+            className="min-h-[36px] rounded-lg border px-2.5 text-xs font-mono font-semibold cursor-pointer"
             title="Switch Language EN / VI"
           >
             {settings.language.toUpperCase()}
@@ -438,11 +490,20 @@ function AppShell({
         </div>
       </header>
 
-      {/* Main First-Person Library Space */}
+      {/* Main First-Person Room Space */}
       <main className="relative z-10 flex flex-1 flex-col min-w-0">
         {undoToast && (
-          <div className="mx-auto mt-3 flex w-full max-w-4xl items-center justify-between rounded-xl border border-[#B49A67]/45 bg-[#141E30] text-[#F4EFE6] px-4 py-2.5 text-xs shadow-lg">
-            <span>Removed &ldquo;{undoToast.title}&rdquo; from the archive.</span>
+          <div
+            style={{
+              backgroundColor: 'var(--bt-surface)',
+              borderColor: 'var(--bt-border-strong)',
+              color: 'var(--bt-ink)',
+            }}
+            className="mx-auto mt-3 flex w-full max-w-4xl items-center justify-between rounded-xl border px-4 py-2.5 text-xs shadow-lg"
+          >
+            <span>
+              Removed &ldquo;{undoToast.title}&rdquo; from your library.
+            </span>
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -450,18 +511,21 @@ function AppShell({
                   await restoreSoftDeletedEntity('works', undoToast.workId);
                   setUndoToast(null);
                 }}
-                className="font-semibold text-[#D6BD8A] hover:underline"
+                style={{ color: 'var(--bt-accent)' }}
+                className="font-semibold hover:underline cursor-pointer"
               >
                 Restore Volume
               </button>
               <button type="button" onClick={() => setUndoToast(null)}>
-                <X className="h-3.5 w-3.5 text-[#AEB9C9]" />
+                <X
+                  className="h-3.5 w-3.5"
+                  style={{ color: 'var(--bt-ink-muted)' }}
+                />
               </button>
             </div>
           </div>
         )}
 
-        {/* Interactive 3D Bedroom Home inside Book Tracker */}
         <BedroomHomeScene
           books={snapshot.books}
           shelves={snapshot.shelves}
@@ -470,16 +534,24 @@ function AppShell({
           rainIntensity={rainIntensity}
           isOnline={isOnline}
           syncing={syncing}
-          onOpenComputer={(tab) => navigateViewpoint('computer', { computerTab: tab ?? 'library' })}
+          onOpenComputer={(tab, opts) =>
+            navigateViewpoint('computer', {
+              computerTab: tab ?? 'library',
+              shelfKey: opts?.shelfKey,
+            })
+          }
           onInspectShelfView={(pos) => handleSelectBookshelf(pos)}
           onOpenBook={handleOpenBook}
           onQuickAddBook={(mode, shelf) => openAddBook(mode, shelf)}
           onTriggerSync={() => void handleTriggerSync()}
         />
 
-        {/* 2D Physical Bookshelf View when inspecting a shelf or using Shelf View */}
+        {/* Physical Bookshelf View Overlay */}
         {fallbackShelfPos && (
-          <div className="fixed inset-0 top-[52px] z-30 overflow-y-auto bg-[#060912]/88 p-3 sm:p-6">
+          <div
+            style={{ backgroundColor: 'var(--bt-scrim)' }}
+            className="fixed inset-0 top-[52px] z-30 overflow-y-auto p-3 sm:p-6"
+          >
             <PhysicalBookshelfView
               position={fallbackShelfPos}
               books={snapshot.books}
@@ -496,10 +568,13 @@ function AppShell({
           </div>
         )}
 
-        {/* Desk Computer Monitor Screen Framing (Surrounded by Live 3D Desk & Library) */}
+        {/* Library Workstation Screen Overlay */}
         {viewpoint === 'computer' && (
-          <div className="pointer-events-none fixed inset-0 top-[52px] z-30 flex items-center justify-center overflow-y-auto p-2 sm:p-5 md:p-8">
-            <div className="pointer-events-auto w-full flex justify-center">
+          <div
+            style={{ backgroundColor: 'var(--bt-scrim)' }}
+            className="fixed inset-0 top-[52px] z-30 flex items-center justify-center overflow-y-auto p-2 sm:p-5 md:p-8"
+          >
+            <div className="w-full flex justify-center">
               <ArchiveComputerModal
                 open
                 activeTab={computerTab}
@@ -557,14 +632,14 @@ function AppShell({
         onCreatedBatch={handleBatchRegistered}
       />
 
-      {/* Open Ancient Archive Folio Modal */}
+      {/* Open Folio Detail Modal */}
       <BookDetailModal
         book={selectedBook}
         allWorks={snapshot.works}
         allEditions={snapshot.editions}
         shelves={snapshot.shelves}
         defaultCurrency={settings.defaultCurrency}
-        inspecting3DBook={viewpoint === 'inspect_book' && selected3DBook !== null}
+        inspecting3DBook={viewpoint === 'inspect_book'}
         onClose={handleCloseBook}
         onSelectWork={handleOpenBook}
         onDeletedWork={(workId, title) => setUndoToast({ workId, title })}

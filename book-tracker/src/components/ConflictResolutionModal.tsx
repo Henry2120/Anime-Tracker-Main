@@ -48,19 +48,19 @@ export function ConflictResolutionModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
-      <div className="archive-modal archive-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#B49A67]/40 bg-[#0B1120] text-[#F4EFE6] shadow-2xl">
-        <div className="archive-walnut-panel flex items-center justify-between border-b border-[#B49A67]/30 px-5 py-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--bt-scrim)] backdrop-blur-sm p-4">
+      <div className="archive-modal archive-panel flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--bt-border-strong)] bg-[var(--bt-bg)] text-[var(--bt-ink)] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[var(--bt-border)] bg-[var(--bt-bg-elevated)] px-5 py-4">
           <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-[#D6BD8A]" />
-            <h2 className="font-editorial text-lg font-semibold text-[#F4EFE6]">
+            <AlertTriangle className="h-5 w-5 text-[var(--bt-warning)]" />
+            <h2 className="font-editorial text-lg font-semibold text-[var(--bt-ink-strong)]">
               Sync Conflict Resolution ({conflicts.length})
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[#AEB9C9] hover:bg-[#0B1120]/60 hover:text-[#F4EFE6]"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[var(--bt-ink-muted)] hover:bg-[var(--bt-surface-soft)] hover:text-[var(--bt-ink-strong)]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -68,19 +68,21 @@ export function ConflictResolutionModal({
 
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {conflicts.length === 0 ? (
-            <p className="text-sm text-[#AEB9C9] py-8 text-center">
+            <p className="text-sm text-[var(--bt-ink-muted)] py-8 text-center">
               All sync conflicts are resolved.
             </p>
           ) : (
             conflicts.map((c) => (
               <div
                 key={c.id}
-                className="archive-panel rounded-xl border border-[#B49A67]/40 p-4 space-y-3"
+                className="archive-panel rounded-xl border border-[var(--bt-border-strong)] p-4 space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold text-[#F4EFE6]">{c.entityLabel}</p>
-                    <p className="text-xs text-[#AEB9C9] font-mono">
+                    <p className="text-sm font-semibold text-[var(--bt-ink-strong)]">
+                      {c.entityLabel}
+                    </p>
+                    <p className="text-xs text-[var(--bt-ink-muted)] font-mono">
                       {c.entityType} · Detected {new Date(c.detectedAt).toLocaleString()}
                     </p>
                   </div>
@@ -89,7 +91,7 @@ export function ConflictResolutionModal({
                       type="button"
                       disabled={busyId === c.id}
                       onClick={() => handleResolve(c, 'keep_local')}
-                      className="rounded-lg border border-[#B49A67]/35 bg-[#0B1120]/70 px-3 py-1.5 text-xs font-semibold text-[#F4EFE6] hover:border-[#D6BD8A]"
+                      className="rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-ink-strong)] hover:border-[var(--bt-accent)]"
                     >
                       Keep Local
                     </button>
@@ -97,7 +99,7 @@ export function ConflictResolutionModal({
                       type="button"
                       disabled={busyId === c.id}
                       onClick={() => handleResolve(c, 'keep_remote')}
-                      className="rounded-lg border border-[#B49A67]/35 bg-[#0B1120]/70 px-3 py-1.5 text-xs font-semibold text-[#F4EFE6] hover:border-[#D6BD8A]"
+                      className="rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-ink-strong)] hover:border-[var(--bt-accent)]"
                     >
                       Keep Remote
                     </button>
@@ -105,14 +107,14 @@ export function ConflictResolutionModal({
                       type="button"
                       disabled={busyId === c.id}
                       onClick={() => handleResolve(c, 'merged')}
-                      className="rounded-lg bg-[#B49A67] px-3 py-1.5 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A]"
+                      className="rounded-lg bg-[var(--bt-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90"
                     >
                       Save Merged
                     </button>
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-[#B49A67]/20 pt-3">
+                <div className="space-y-2 border-t border-[var(--bt-border)] pt-3">
                   {c.conflictingFields.map((field) => {
                     const key = `${c.id}:${field}`;
                     const picked = selectedFields[key] ?? 'local';
@@ -121,13 +123,13 @@ export function ConflictResolutionModal({
                         <button
                           type="button"
                           onClick={() => setSelectedFields((p) => ({ ...p, [key]: 'local' }))}
-                          className={`rounded-lg border p-2.5 text-left ${
+                          className={`rounded-lg border p-2.5 text-left transition-colors ${
                             picked === 'local'
-                              ? 'border-[#D6BD8A] bg-[#B49A67]/15 text-[#F4EFE6]'
-                              : 'border-[#B49A67]/25 bg-[#0B1120]/60 text-[#AEB9C9]'
+                              ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                              : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)]'
                           }`}
                         >
-                          <p className="font-mono text-[10px] uppercase text-[#D6BD8A]">
+                          <p className="font-mono text-[10px] uppercase font-semibold text-[var(--bt-gold)]">
                             Local · {field}
                           </p>
                           <p className="mt-1 font-medium break-words">
@@ -137,13 +139,13 @@ export function ConflictResolutionModal({
                         <button
                           type="button"
                           onClick={() => setSelectedFields((p) => ({ ...p, [key]: 'remote' }))}
-                          className={`rounded-lg border p-2.5 text-left ${
+                          className={`rounded-lg border p-2.5 text-left transition-colors ${
                             picked === 'remote'
-                              ? 'border-[#D6BD8A] bg-[#B49A67]/15 text-[#F4EFE6]'
-                              : 'border-[#B49A67]/25 bg-[#0B1120]/60 text-[#AEB9C9]'
+                              ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                              : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)]'
                           }`}
                         >
-                          <p className="font-mono text-[10px] uppercase text-[#D6BD8A]">
+                          <p className="font-mono text-[10px] uppercase font-semibold text-[var(--bt-gold)]">
                             Remote · {field}
                           </p>
                           <p className="mt-1 font-medium break-words">

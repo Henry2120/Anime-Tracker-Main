@@ -222,14 +222,14 @@ export function SettingsView({
 
   return (
     <div className="space-y-6 max-w-5xl">
-      {/* The Archive Office & Interactive Furniture Stations */}
-      <section className="archive-walnut-panel rounded-3xl p-5 sm:p-6 space-y-4">
+      {/* Library Settings & Section Filter */}
+      <section className="archive-panel rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[#B49A67]">
-              The Archive Office · Registry, Ledgers &amp; Sealed Iron Vault
+            <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[var(--bt-gold)]">
+              Preferences, Sync &amp; Data Management
             </p>
-            <h2 className="font-archive-display text-xl font-bold text-[#F4EFE6]">
+            <h2 className="font-archive-display text-xl font-bold text-[var(--bt-ink-strong)]">
               {t('nav.settings')}
             </h2>
           </div>
@@ -237,22 +237,22 @@ export function SettingsView({
             <button
               type="button"
               onClick={() => setStation('all')}
-              className="min-h-[36px] rounded-lg border border-[#B49A67]/40 bg-[#0B1120]/70 px-3 text-xs font-semibold text-[#D6BD8A]"
+              className="min-h-[36px] rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 text-xs font-semibold text-[var(--bt-ink-strong)]"
             >
-              Show Entire Office
+              Show All Sections
             </button>
           )}
         </div>
 
-        {/* Interactive Room Objects Directory */}
+        {/* Interactive Section Selector */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-left">
           {(
             [
-              ['cabinets', 'Archive Cabinets', 'Language & currency', Sliders],
-              ['cloud', 'Cloud Astrolabe', 'Sync & conflicts', Cloud],
-              ['devices', 'Key Drawer', `${devices.length} registered`, Laptop],
-              ['ledger', 'Backup Ledger', 'JSON & CSV export', BookMarked],
-              ['vault', 'Sealed Iron Vault', 'Data erasure', ShieldAlert],
+              ['cabinets', 'Preferences', 'Language & currency', Sliders],
+              ['cloud', 'Cloud Sync', 'Account & conflicts', Cloud],
+              ['devices', 'Devices', `${devices.length} registered`, Laptop],
+              ['ledger', 'Backups & Export', 'JSON & CSV export', BookMarked],
+              ['vault', 'Data Management', 'Local or cloud erase', ShieldAlert],
             ] as const
           ).map(([id, title, sub, Icon]) => {
             const active = station === id;
@@ -263,22 +263,22 @@ export function SettingsView({
                 onClick={() => setStation((prev) => (prev === id ? 'all' : id))}
                 className={`rounded-2xl border p-3 transition-all min-h-[78px] flex flex-col justify-between ${
                   active
-                    ? 'border-[#D6BD8A] bg-[#392A24] shadow-[0_0_16px_rgba(214,189,138,0.22)]'
+                    ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] shadow-sm'
                     : id === 'vault'
-                      ? 'border-red-500/35 bg-[#0B1120]/75 hover:border-red-400/70'
-                      : 'border-[#B49A67]/25 bg-[#0B1120]/75 hover:border-[#B49A67]/60'
+                      ? 'border-rose-500/35 bg-[var(--bt-danger-soft)] hover:border-rose-500/65'
+                      : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] hover:border-[var(--bt-border-strong)]'
                 }`}
               >
                 <Icon
                   className={`h-4 w-4 ${
-                    id === 'vault' ? 'text-red-400' : 'text-[#D6BD8A]'
+                    id === 'vault' ? 'text-[var(--bt-danger)]' : 'text-[var(--bt-accent)]'
                   }`}
                 />
                 <div className="mt-1.5">
-                  <span className="block font-archive-display text-xs font-bold text-[#F4EFE6]">
+                  <span className="block font-archive-display text-xs font-bold text-[var(--bt-ink-strong)]">
                     {title}
                   </span>
-                  <span className="block text-[10px] text-[#AEB9C9] truncate">{sub}</span>
+                  <span className="block text-[10px] text-[var(--bt-ink-muted)] truncate">{sub}</span>
                 </div>
               </button>
             );
@@ -286,16 +286,16 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Preferences (Archive Cabinets) */}
+      {/* Preferences */}
       {showSection('cabinets') && (
         <section className="archive-panel rounded-2xl p-5 space-y-4">
-          <h2 className="font-archive-display text-base font-semibold flex items-center gap-2 text-[#F4EFE6]">
-            <Archive className="h-4.5 w-4.5 text-[#B49A67]" />
+          <h2 className="font-archive-display text-base font-semibold flex items-center gap-2 text-[var(--bt-ink-strong)]">
+            <Archive className="h-4.5 w-4.5 text-[var(--bt-gold)]" />
             {t('settings.preferences')}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#AEB9C9] mb-1">
+              <label className="block text-xs font-semibold text-[var(--bt-ink-muted)] mb-1">
                 Language / Ngôn ngữ
               </label>
               <select
@@ -308,7 +308,7 @@ export function SettingsView({
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#AEB9C9] mb-1">
+              <label className="block text-xs font-semibold text-[var(--bt-ink-muted)] mb-1">
                 Default Currency
               </label>
               <select
@@ -327,10 +327,12 @@ export function SettingsView({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#B49A67]/20 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--bt-border)] pt-3">
             <div>
-              <p className="text-xs font-semibold text-[#F4EFE6]">{t('settings.aiAssist')}</p>
-              <p className="text-[11px] text-[#AEB9C9]">
+              <p className="text-xs font-semibold text-[var(--bt-ink-strong)]">
+                {t('settings.aiAssist')}
+              </p>
+              <p className="text-[11px] text-[var(--bt-ink-muted)]">
                 Disabled by default. When enabled, only runs when you explicitly click AI Assist on a cover photo.
               </p>
             </div>
@@ -338,18 +340,18 @@ export function SettingsView({
               type="checkbox"
               checked={settings.aiCoverAssistOptIn}
               onChange={(e) => updateSettings({ aiCoverAssistOptIn: e.target.checked })}
-              className="h-4 w-4 accent-[#B49A67]"
+              className="h-4 w-4 accent-[var(--bt-accent)]"
             />
           </div>
         </section>
       )}
 
-      {/* Cloud Sync & Supabase Auth (Cloud Astrolabe) */}
+      {/* Cloud Sync & Supabase Auth */}
       {showSection('cloud') && (
         <section className="archive-panel rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-archive-display text-base font-semibold flex items-center gap-2 text-[#F4EFE6]">
-              <Cloud className="h-5 w-5 text-[#7797C9]" />
+            <h2 className="font-archive-display text-base font-semibold flex items-center gap-2 text-[var(--bt-ink-strong)]">
+              <Cloud className="h-5 w-5 text-[var(--bt-info)]" />
               {t('settings.account')}
             </h2>
             <div className="flex items-center gap-2">
@@ -357,7 +359,7 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={onOpenConflicts}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#B49A67]/40 bg-[#392A24] px-3 py-1.5 text-xs font-semibold text-[#D6BD8A]"
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-500/45 bg-[var(--bt-warning-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-warning)]"
                 >
                   <AlertTriangle className="h-3.5 w-3.5" />
                   Resolve Conflicts ({conflicts.length})
@@ -367,7 +369,7 @@ export function SettingsView({
                 type="button"
                 onClick={handleManualSync}
                 disabled={syncing}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#B49A67] px-3.5 py-2 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 disabled:opacity-50"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
                 {t('action.syncNow')}
@@ -376,59 +378,59 @@ export function SettingsView({
           </div>
 
           {settings.cloudSyncPausedAfterWipe && (
-            <div className="rounded-xl border border-[#B49A67]/45 bg-[#392A24]/70 px-3 py-2 text-xs text-[#D6BD8A]">
+            <div className="rounded-xl border border-amber-500/40 bg-[var(--bt-warning-soft)] px-3 py-2 text-xs text-[var(--bt-warning)]">
               Automatic background cloud sync is paused following your recent cloud wipe so local data is not silently re-uploaded. Click &ldquo;{t('action.syncNow')}&rdquo; when you want to resume cloud synchronization.
             </div>
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div className="rounded-xl border border-[#B49A67]/20 bg-[#0B1120]/70 p-3">
-              <span className="text-[#AEB9C9]">Outbox Queue</span>
-              <p className="mt-1 font-mono font-semibold tabular-nums text-[#F4EFE6]">
+            <div className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-3">
+              <span className="text-[var(--bt-ink-muted)]">Outbox Queue</span>
+              <p className="mt-1 font-mono font-semibold tabular-nums text-[var(--bt-ink-strong)]">
                 {pendingOps.length} pending operations
               </p>
             </div>
-            <div className="rounded-xl border border-[#B49A67]/20 bg-[#0B1120]/70 p-3">
-              <span className="text-[#AEB9C9]">Server Cursor</span>
-              <p className="mt-1 font-mono font-semibold tabular-nums text-[#F4EFE6]">
+            <div className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-3">
+              <span className="text-[var(--bt-ink-muted)]">Server Cursor</span>
+              <p className="mt-1 font-mono font-semibold tabular-nums text-[var(--bt-ink-strong)]">
                 seq #{settings.lastSyncedSeq}
               </p>
             </div>
-            <div className="rounded-xl border border-[#B49A67]/20 bg-[#0B1120]/70 p-3">
-              <span className="text-[#AEB9C9]">Last Synced</span>
-              <p className="mt-1 font-mono font-semibold text-[#F4EFE6]">
+            <div className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-3">
+              <span className="text-[var(--bt-ink-muted)]">Last Synced</span>
+              <p className="mt-1 font-mono font-semibold text-[var(--bt-ink-strong)]">
                 {settings.lastSyncedAt ? new Date(settings.lastSyncedAt).toLocaleString() : 'Never'}
               </p>
             </div>
           </div>
 
           {syncMsg && (
-            <p className="rounded-lg bg-[#0B1120] border border-[#B49A67]/25 px-3 py-2 text-xs font-mono text-[#D6BD8A]">
+            <p className="rounded-lg bg-[var(--bt-surface-soft)] border border-[var(--bt-border)] px-3 py-2 text-xs font-mono text-[var(--bt-ink-strong)]">
               {syncMsg}
             </p>
           )}
 
           {!supabaseConfigured ? (
-            <div className="rounded-xl border border-dashed border-[#B49A67]/35 bg-[#0B1120]/50 p-4 text-xs text-[#AEB9C9] space-y-1">
-              <p className="font-semibold flex items-center gap-1.5 text-[#F4EFE6]">
-                <HardDrive className="h-4 w-4 text-[#B49A67]" />
+            <div className="rounded-xl border border-dashed border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] p-4 text-xs text-[var(--bt-ink-muted)] space-y-1">
+              <p className="font-semibold flex items-center gap-1.5 text-[var(--bt-ink-strong)]">
+                <HardDrive className="h-4 w-4 text-[var(--bt-gold)]" />
                 Running in Local-First Offline Mode
               </p>
               <p>
                 To enable multi-device Supabase cloud sync, configure{' '}
-                <code className="font-mono text-[#D6BD8A]">VITE_SUPABASE_URL</code> and{' '}
-                <code className="font-mono text-[#D6BD8A]">VITE_SUPABASE_ANON_KEY</code>.
+                <code className="font-mono text-[var(--bt-ink-strong)]">VITE_SUPABASE_URL</code> and{' '}
+                <code className="font-mono text-[var(--bt-ink-strong)]">VITE_SUPABASE_ANON_KEY</code>.
               </p>
             </div>
           ) : settings.userEmail ? (
-            <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-3 text-xs">
-              <span className="font-medium text-[#ECE6D8]">
-                Signed in as <strong className="text-[#D6BD8A]">{settings.userEmail}</strong>
+            <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-[var(--bt-success-soft)] p-3 text-xs">
+              <span className="font-medium text-[var(--bt-ink-strong)]">
+                Signed in as <strong className="text-[var(--bt-success)]">{settings.userEmail}</strong>
               </span>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#B49A67]/35 px-3 py-1.5 font-semibold text-[#D6BD8A]"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface)] px-3 py-1.5 font-semibold text-[var(--bt-ink-strong)]"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign Out
@@ -454,50 +456,50 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={() => handleAuth('signin')}
-                  className="flex-1 rounded-xl bg-[#B49A67] px-3 py-2 text-xs font-semibold text-[#0B1120]"
+                  className="flex-1 rounded-xl bg-[var(--bt-accent)] px-3 py-2 text-xs font-semibold text-[var(--bt-accent-ink)]"
                 >
                   Sign In
                 </button>
                 <button
                   type="button"
                   onClick={() => handleAuth('signup')}
-                  className="flex-1 rounded-xl border border-[#B49A67]/35 px-3 py-2 text-xs font-semibold text-[#D6BD8A]"
+                  className="flex-1 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 py-2 text-xs font-semibold text-[var(--bt-ink-strong)]"
                 >
                   Sign Up
                 </button>
               </div>
             </div>
           )}
-          {authMsg && <p className="text-xs text-[#D6BD8A]">{authMsg}</p>}
+          {authMsg && <p className="text-xs text-[var(--bt-gold)] font-medium">{authMsg}</p>}
         </section>
       )}
 
-      {/* Devices Management (Key Drawer) */}
+      {/* Devices Management */}
       {showSection('devices') && (
         <section className="archive-panel rounded-2xl p-5 space-y-3">
-          <h2 className="font-archive-display text-base font-semibold flex items-center gap-2 text-[#F4EFE6]">
-            <Laptop className="h-5 w-5 text-[#B49A67]" />
+          <h2 className="font-archive-display text-base font-semibold flex items-center gap-2 text-[var(--bt-ink-strong)]">
+            <Laptop className="h-5 w-5 text-[var(--bt-gold)]" />
             {t('settings.devices')} ({devices.length})
           </h2>
-          <div className="divide-y divide-[#B49A67]/20">
+          <div className="divide-y divide-[var(--bt-border)]">
             {devices.map((d) => (
               <div key={d.id} className="flex items-center justify-between py-2.5 text-xs">
                 <div>
-                  <p className="font-semibold text-[#F4EFE6]">
+                  <p className="font-semibold text-[var(--bt-ink-strong)]">
                     {d.deviceName} {d.isCurrent ? '(This Device)' : ''}
                   </p>
-                  <p className="text-[#AEB9C9] font-mono">
+                  <p className="text-[var(--bt-ink-muted)] font-mono">
                     {d.platform} · seq #{d.lastSyncedSeq} · {new Date(d.lastSeenAt).toLocaleString()}
                   </p>
                 </div>
                 {d.revokedAt ? (
-                  <span className="font-mono text-red-400">Revoked</span>
+                  <span className="font-mono text-[var(--bt-danger)]">Revoked</span>
                 ) : (
                   !d.isCurrent && (
                     <button
                       type="button"
                       onClick={() => revokeDevice(d.id)}
-                      className="rounded-lg border border-red-400/50 px-2.5 py-1 text-red-300 font-semibold"
+                      className="rounded-lg border border-rose-500/45 bg-[var(--bt-danger-soft)] px-2.5 py-1 text-[var(--bt-danger)] font-semibold"
                     >
                       Revoke
                     </button>
@@ -509,11 +511,11 @@ export function SettingsView({
         </section>
       )}
 
-      {/* Backups & Portability (Bound Backup Ledger) */}
+      {/* Backups & Portability */}
       {showSection('ledger') && (
         <section className="archive-panel rounded-2xl p-5 space-y-4">
-          <h2 className="font-archive-display text-base font-semibold flex items-center gap-2 text-[#F4EFE6]">
-            <ShieldCheck className="h-5 w-5 text-emerald-400" />
+          <h2 className="font-archive-display text-base font-semibold flex items-center gap-2 text-[var(--bt-ink-strong)]">
+            <ShieldCheck className="h-5 w-5 text-[var(--bt-success)]" />
             {t('settings.backups')}
           </h2>
 
@@ -521,7 +523,7 @@ export function SettingsView({
             <button
               type="button"
               onClick={handleQuickBackup}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#B49A67] px-3.5 py-2 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-3.5 py-2 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90"
             >
               <Download className="h-3.5 w-3.5" />
               Export Full JSON
@@ -533,7 +535,7 @@ export function SettingsView({
                 const { filename, csv } = await exportCollectionCsv();
                 triggerFileDownload(filename, csv, 'text/csv;charset=utf-8');
               }}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B49A67]/35 bg-[#0B1120]/70 px-3 py-2 text-xs font-semibold text-[#ECE6D8]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 py-2 text-xs font-semibold text-[var(--bt-ink-strong)]"
             >
               CSV: Physical Collection
             </button>
@@ -544,13 +546,13 @@ export function SettingsView({
                 const { filename, csv } = await exportJournalCsv();
                 triggerFileDownload(filename, csv, 'text/csv;charset=utf-8');
               }}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B49A67]/35 bg-[#0B1120]/70 px-3 py-2 text-xs font-semibold text-[#ECE6D8]"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 py-2 text-xs font-semibold text-[var(--bt-ink-strong)]"
             >
               CSV: Journal &amp; Quotes
             </button>
 
-            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#B49A67]/60 bg-[#392A24]/70 px-3 py-2 text-xs font-semibold text-[#D6BD8A]">
-              <Upload className="h-3.5 w-3.5" />
+            <label className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-gold-soft)] px-3 py-2 text-xs font-semibold text-[var(--bt-ink-strong)]">
+              <Upload className="h-3.5 w-3.5 text-[var(--bt-gold)]" />
               Import / Restore JSON
               <input type="file" accept="application/json" onChange={handleImportFile} className="hidden" />
             </label>
@@ -566,21 +568,21 @@ export function SettingsView({
                     setBackupMsg(err instanceof Error ? err.message : 'Cloud snapshot failed');
                   }
                 }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#B49A67]/35 bg-[#0B1120]/70 px-3 py-2 text-xs font-semibold text-[#ECE6D8]"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 py-2 text-xs font-semibold text-[var(--bt-ink-strong)]"
               >
                 Cloud Snapshot
               </button>
             )}
           </div>
 
-          {backupMsg && <p className="text-xs text-emerald-300">{backupMsg}</p>}
+          {backupMsg && <p className="text-xs font-medium text-[var(--bt-success)]">{backupMsg}</p>}
 
           {importPreview && (
-            <div className="rounded-xl border border-[#B49A67]/45 bg-[#392A24]/60 p-4 space-y-3 text-xs">
-              <p className="font-semibold text-[#F4EFE6]">
+            <div className="rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] p-4 space-y-3 text-xs">
+              <p className="font-semibold text-[var(--bt-ink-strong)]">
                 Import Preview ({importPreview.payload.exportedAt})
               </p>
-              <p className="font-mono text-[#AEB9C9]">
+              <p className="font-mono text-[var(--bt-ink-muted)]">
                 Works: {importPreview.counts.works} ({importPreview.newWorkCount} new,{' '}
                 {importPreview.duplicateWorkCount} existing UUIDs) · Duplicate ISBNs:{' '}
                 {importPreview.duplicateIsbnCount} · Cycles: {importPreview.counts.reading_cycles}
@@ -593,7 +595,7 @@ export function SettingsView({
                     setBackupMsg(`Merged ${res.importedRecords} new records safely.`);
                     setImportPreview(null);
                   }}
-                  className="rounded-lg bg-[#141E30] border border-[#B49A67]/40 px-3 py-1.5 font-semibold text-[#F4EFE6]"
+                  className="rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface)] px-3 py-1.5 font-semibold text-[var(--bt-ink-strong)]"
                 >
                   Merge (Keep Existing)
                 </button>
@@ -604,7 +606,7 @@ export function SettingsView({
                     setBackupMsg(`Restored & updated ${res.importedRecords} records.`);
                     setImportPreview(null);
                   }}
-                  className="rounded-lg bg-[#B49A67] px-3 py-1.5 font-semibold text-[#0B1120]"
+                  className="rounded-lg bg-[var(--bt-accent)] px-3 py-1.5 font-semibold text-[var(--bt-accent-ink)]"
                 >
                   Merge (Overwrite Duplicates)
                 </button>
@@ -615,14 +617,14 @@ export function SettingsView({
                     setBackupMsg(`Full restore replaced local DB (${res.importedRecords} records).`);
                     setImportPreview(null);
                   }}
-                  className="rounded-lg border border-red-400/60 px-3 py-1.5 font-semibold text-red-300"
+                  className="rounded-lg border border-rose-500/45 bg-[var(--bt-danger-soft)] px-3 py-1.5 font-semibold text-[var(--bt-danger)]"
                 >
                   Replace All Local Data
                 </button>
                 <button
                   type="button"
                   onClick={() => setImportPreview(null)}
-                  className="rounded-lg border border-[#B49A67]/30 px-3 py-1.5 text-[#AEB9C9]"
+                  className="rounded-lg border border-[var(--bt-border)] px-3 py-1.5 text-[var(--bt-ink-muted)]"
                 >
                   Cancel
                 </button>
@@ -631,10 +633,10 @@ export function SettingsView({
           )}
 
           {backupRecords.length > 0 && (
-            <div className="space-y-1 border-t border-[#B49A67]/20 pt-3">
-              <p className="text-xs font-semibold text-[#AEB9C9]">Recent Backup Records</p>
+            <div className="space-y-1 border-t border-[var(--bt-border)] pt-3">
+              <p className="text-xs font-semibold text-[var(--bt-ink-muted)]">Recent Backup Records</p>
               {backupRecords.slice(0, 5).map((r) => (
-                <div key={r.id} className="flex justify-between text-[11px] font-mono text-[#AEB9C9]">
+                <div key={r.id} className="flex justify-between text-[11px] font-mono text-[var(--bt-ink-muted)]">
                   <span className="truncate pr-2">{r.filename}</span>
                   <span className="shrink-0">{Math.round(r.byteSize / 1024)} KB</span>
                 </div>
@@ -644,23 +646,23 @@ export function SettingsView({
         </section>
       )}
 
-      {/* Configurable Book Tracker Data Deletion (Sealed Iron Vault) */}
+      {/* Configurable Book Tracker Data Deletion */}
       {showSection('vault') && (
-        <section className="archive-panel rounded-2xl border-red-500/40 p-5 space-y-4">
+        <section className="archive-panel rounded-2xl border-rose-500/40 p-5 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1">
-              <h2 className="font-archive-display text-base font-semibold flex items-center gap-2 text-red-300">
+              <h2 className="font-archive-display text-base font-semibold flex items-center gap-2 text-[var(--bt-danger)]">
                 <Trash2 className="h-5 w-5" />
                 {t('settings.dataManagement')}
               </h2>
-              <p className="text-xs text-[#AEB9C9]">
+              <p className="text-xs text-[var(--bt-ink-muted)]">
                 Permanently erase Book Tracker data on this device, in your Supabase cloud account, or both. Anime Tracker, 3D Viewer, Music Lab, MAL authentication, and AniVerse themes remain completely untouched.
               </p>
             </div>
             <button
               type="button"
               onClick={handleQuickBackup}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#B49A67]/35 bg-[#0B1120]/70 px-3 py-1.5 text-xs font-semibold text-[#D6BD8A] shrink-0"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-ink-strong)] shrink-0"
             >
               <Download className="h-3.5 w-3.5" />
               Download Backup First
@@ -697,18 +699,18 @@ export function SettingsView({
                 }}
                 className={`rounded-xl border p-3 text-left transition-colors ${
                   deleteScope === opt.id
-                    ? 'border-red-400 bg-red-950/40'
-                    : 'border-[#B49A67]/25 bg-[#0B1120]/60 hover:border-[#B49A67]/50'
+                    ? 'border-rose-500/70 bg-[var(--bt-danger-soft)]'
+                    : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] hover:border-[var(--bt-border-strong)]'
                 }`}
               >
-                <p className="font-semibold text-[#F4EFE6]">{opt.title}</p>
-                <p className="mt-1 text-[11px] text-[#AEB9C9]">{opt.desc}</p>
+                <p className="font-semibold text-[var(--bt-ink-strong)]">{opt.title}</p>
+                <p className="mt-1 text-[11px] text-[var(--bt-ink-muted)]">{opt.desc}</p>
               </button>
             ))}
           </div>
 
           {scopeNeedsCloud && !cloudReadyForDelete && (
-            <p className="rounded-lg border border-[#B49A67]/40 bg-[#392A24]/60 px-3 py-2 text-xs text-[#D6BD8A]">
+            <p className="rounded-lg border border-amber-500/40 bg-[var(--bt-warning-soft)] px-3 py-2 text-xs text-[var(--bt-warning)]">
               {!supabaseConfigured
                 ? 'Cloud sync is not configured in this environment, so cloud deletion is unavailable.'
                 : 'Sign in above to enable Cloud Book Tracker deletion.'}
@@ -728,12 +730,12 @@ export function SettingsView({
               </button>
             </div>
           ) : (
-            <div className="rounded-xl border border-red-400/50 bg-red-950/40 p-4 space-y-3 text-xs">
-              <p className="font-semibold text-red-200 flex items-center gap-1.5">
+            <div className="rounded-xl border border-rose-500/50 bg-[var(--bt-danger-soft)] p-4 space-y-3 text-xs">
+              <p className="font-semibold text-[var(--bt-danger)] flex items-center gap-1.5">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
                 Confirm Permanent Deletion ({deleteScope.replace('_', ' ')})
               </p>
-              <label className="flex items-start gap-2 cursor-pointer text-[#ECE6D8]">
+              <label className="flex items-start gap-2 cursor-pointer text-[var(--bt-ink-strong)]">
                 <input
                   type="checkbox"
                   checked={confirmChecked}
@@ -751,7 +753,7 @@ export function SettingsView({
                     setConfirmStepOpen(false);
                     setConfirmChecked(false);
                   }}
-                  className="rounded-lg border border-[#B49A67]/30 px-3 py-1.5 font-medium text-[#AEB9C9]"
+                  className="rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface)] px-3 py-1.5 font-medium text-[var(--bt-ink-muted)]"
                 >
                   Cancel
                 </button>
@@ -771,8 +773,8 @@ export function SettingsView({
             <div
               className={`rounded-xl border p-3 text-xs space-y-1 ${
                 deleteFeedback.ok
-                  ? 'border-emerald-400/40 bg-emerald-950/40 text-emerald-200'
-                  : 'border-[#B49A67]/40 bg-[#392A24]/60 text-[#D6BD8A]'
+                  ? 'border-emerald-500/40 bg-[var(--bt-success-soft)] text-[var(--bt-success)]'
+                  : 'border-amber-500/40 bg-[var(--bt-warning-soft)] text-[var(--bt-warning)]'
               }`}
             >
               <p className="font-semibold">{deleteFeedback.message}</p>
@@ -788,7 +790,7 @@ export function SettingsView({
                 </p>
               )}
               {deleteFeedback.errors.length > 0 && (
-                <ul className="list-disc pl-4 text-red-300">
+                <ul className="list-disc pl-4 text-[var(--bt-danger)]">
                   {deleteFeedback.errors.map((er, i) => (
                     <li key={i}>{er}</li>
                   ))}

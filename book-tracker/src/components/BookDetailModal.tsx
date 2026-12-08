@@ -303,29 +303,31 @@ export function BookDetailModal({
   return (
     <div
       className={`fixed inset-0 z-50 flex items-end sm:items-center ${
-        inspecting3DBook ? 'justify-center lg:justify-end bg-black/52 lg:pr-8' : 'justify-center bg-black/72'
+        inspecting3DBook
+          ? 'justify-center lg:justify-end bg-[var(--bt-scrim)] backdrop-blur-sm lg:pr-8'
+          : 'justify-center bg-[var(--bt-scrim)] backdrop-blur-sm'
       } p-0 sm:p-4`}
       onClick={(e) => {
         if (e.target === e.currentTarget) triggerFolioClose();
       }}
     >
-      {/* Physical Open Leather-Bound Ancient Folio Spread */}
+      {/* Two-Page Book Spread Dialog */}
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Open Folio: ${book.work.title}`}
-        className={`archive-modal archive-walnut-panel flex max-h-[92vh] w-full ${
+        aria-label={`Book Details: ${book.work.title}`}
+        className={`archive-modal archive-panel flex max-h-[92vh] w-full ${
           inspecting3DBook ? 'max-w-4xl lg:max-w-[760px]' : 'max-w-5xl'
-        } flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border-2 border-[#B49A67]/50 text-[#F4EFE6] shadow-[0_28px_72px_rgba(0,0,0,0.92)] ${
+        } flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl border border-[var(--bt-border-strong)] bg-[var(--bt-bg)] text-[var(--bt-ink)] shadow-2xl ${
           closing ? 'archive-folio-closing' : 'archive-folio-spread'
         }`}
       >
-        {/* Top Carved Spine Crown Bar */}
-        <div className="flex items-center justify-between gap-3 border-b border-[#B49A67]/30 bg-[#1B120D]/90 px-4 sm:px-6 py-2.5">
+        {/* Top Spine Header Bar */}
+        <div className="flex items-center justify-between gap-3 border-b border-[var(--bt-border)] bg-[var(--bt-bg-elevated)] px-4 sm:px-6 py-2.5">
           <div className="flex items-center gap-2 min-w-0">
-            <Bookmark className="h-4 w-4 text-[#D6BD8A] shrink-0" />
-            <span className="font-archive-display text-[11px] uppercase tracking-[0.2em] text-[#D6BD8A] truncate">
-              Open Ancient Archive Folio · Accession Spread
+            <Bookmark className="h-4 w-4 text-[var(--bt-accent)] shrink-0" />
+            <span className="font-archive-display text-[11px] uppercase tracking-[0.2em] text-[var(--bt-gold)] truncate">
+              Book Details &amp; Reading Log
             </span>
           </div>
           <div className="flex items-center gap-1 shrink-0">
@@ -335,8 +337,8 @@ export function BookDetailModal({
               title="Edit Work Metadata"
               className={`min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border transition-colors ${
                 editingMeta
-                  ? 'border-[#D6BD8A] bg-[#392A24] text-[#D6BD8A]'
-                  : 'border-transparent text-[#AEB9C9] hover:border-[#B49A67]/30 hover:text-[#D6BD8A]'
+                  ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]'
+                  : 'border-transparent text-[var(--bt-ink-muted)] hover:border-[var(--bt-border)] hover:text-[var(--bt-ink-strong)]'
               }`}
             >
               <Edit3 className="h-4 w-4" />
@@ -349,15 +351,15 @@ export function BookDetailModal({
                 onDeletedWork?.(book.work.id, book.work.title);
                 onClose();
               }}
-              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-transparent text-rose-400 hover:border-rose-400/30 hover:bg-rose-950/40 transition-colors"
+              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-transparent text-[var(--bt-danger)] hover:border-rose-500/35 hover:bg-[var(--bt-danger-soft)] transition-colors"
             >
               <Trash2 className="h-4 w-4" />
             </button>
             <button
               type="button"
               onClick={triggerFolioClose}
-              aria-label="Close Folio and Return to Shelf"
-              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-transparent text-[#AEB9C9] hover:border-[#B49A67]/30 hover:text-[#F4EFE6] transition-colors"
+              aria-label="Close Book Details"
+              className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg border border-transparent text-[var(--bt-ink-muted)] hover:border-[var(--bt-border)] hover:text-[var(--bt-ink-strong)] transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
@@ -368,61 +370,61 @@ export function BookDetailModal({
         {editingMeta && (
           <form
             onSubmit={handleSaveMetadataEdit}
-            className="border-b border-[#B49A67]/25 bg-[#11192B] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3"
+            className="border-b border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3"
           >
             <input
               value={metaTitle}
               onChange={(e) => setMetaTitle(e.target.value)}
               placeholder="Title"
-              className="archive-input rounded-lg border border-[#B49A67]/30 px-3 py-1.5 text-xs"
+              className="archive-input rounded-lg border px-3 py-1.5 text-xs"
             />
             <input
               value={metaAuthors}
               onChange={(e) => setMetaAuthors(e.target.value)}
               placeholder="Authors (comma-separated)"
-              className="archive-input rounded-lg border border-[#B49A67]/30 px-3 py-1.5 text-xs"
+              className="archive-input rounded-lg border px-3 py-1.5 text-xs"
             />
             <input
               value={metaIllustrators}
               onChange={(e) => setMetaIllustrators(e.target.value)}
               placeholder="Illustrators (comma-separated)"
-              className="archive-input rounded-lg border border-[#B49A67]/30 px-3 py-1.5 text-xs"
+              className="archive-input rounded-lg border px-3 py-1.5 text-xs"
             />
             <input
               value={metaTranslators}
               onChange={(e) => setMetaTranslators(e.target.value)}
               placeholder="Translators (comma-separated)"
-              className="archive-input rounded-lg border border-[#B49A67]/30 px-3 py-1.5 text-xs"
+              className="archive-input rounded-lg border px-3 py-1.5 text-xs"
             />
             <input
               value={metaGenres}
               onChange={(e) => setMetaGenres(e.target.value)}
               placeholder="Genres (comma-separated)"
-              className="archive-input rounded-lg border border-[#B49A67]/30 px-3 py-1.5 text-xs"
+              className="archive-input rounded-lg border px-3 py-1.5 text-xs"
             />
             <input
               value={metaPublisher}
               onChange={(e) => setMetaPublisher(e.target.value)}
               placeholder="Publishers"
-              className="archive-input rounded-lg border border-[#B49A67]/30 px-3 py-1.5 text-xs"
+              className="archive-input rounded-lg border px-3 py-1.5 text-xs"
             />
             <input
               type="number"
               value={metaPages}
               onChange={(e) => setMetaPages(e.target.value)}
               placeholder="Page count"
-              className="archive-input rounded-lg border border-[#B49A67]/30 px-3 py-1.5 text-xs"
+              className="archive-input rounded-lg border px-3 py-1.5 text-xs"
             />
             <div className="flex gap-2 sm:col-span-2">
               <input
                 value={newIsbn}
                 onChange={(e) => setNewIsbn(e.target.value)}
                 placeholder="Add ISBN-13 / ISBN-10 / EAN-13"
-                className="archive-input flex-1 rounded-lg border border-[#B49A67]/30 px-3 py-1.5 text-xs font-mono"
+                className="archive-input flex-1 rounded-lg border px-3 py-1.5 text-xs font-mono"
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 rounded-lg bg-[#B49A67] px-3 py-1.5 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] transition-colors"
+                className="inline-flex items-center gap-1 rounded-lg bg-[var(--bt-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 transition-colors"
               >
                 <Save className="h-3.5 w-3.5" />
                 Save
@@ -432,25 +434,25 @@ export function BookDetailModal({
         )}
 
         {/* Two-Page Book Spread Body */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 relative bg-[#0B1120]/96">
+        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 relative bg-[var(--bt-bg)]">
           {/* Central Book Binding Crease Line (Desktop) */}
           <div
             aria-hidden="true"
             className="hidden lg:block pointer-events-none absolute inset-y-0 left-[33.333%] w-8 -translate-x-1/2 archive-folio-gutter z-10"
           />
 
-          {/* LEFT FOLIO PAGE: Illumination Plate, Accession Ledger & Shelf Bookmarks */}
-          <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[#B49A67]/25 bg-gradient-to-br from-[#141D30]/95 via-[#0E1626] to-[#0B1120] p-5 space-y-4">
+          {/* LEFT PAGE: Cover Plate, Metadata Summary & Shelf Placement */}
+          <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[var(--bt-border)] bg-[var(--bt-bg-elevated)] p-5 space-y-4">
             <div className="flex lg:flex-col items-start lg:items-center gap-4 lg:text-center">
               <div className="relative w-24 sm:w-28 lg:w-36 shrink-0">
-                <div className="overflow-hidden rounded-lg border border-[#B49A67]/45 shadow-xl">
+                <div className="overflow-hidden rounded-lg border border-[var(--bt-border-strong)] shadow-md">
                   <CoverImage
                     title={book.work.title}
                     author={book.work.authors[0]}
                     edition={activeEdition}
                   />
                 </div>
-                <label className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-md border border-[#B49A67]/35 bg-[#0B1120]/80 py-1 text-[10px] font-medium text-[#D6BD8A] hover:bg-[#141E30] transition-colors">
+                <label className="mt-2 inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-md border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] py-1 text-[10px] font-medium text-[var(--bt-ink-strong)] hover:border-[var(--bt-accent)] transition-colors">
                   <Upload className="h-3 w-3" />
                   Replace Cover
                   <input type="file" accept="image/*" onChange={handleCoverUpload} className="hidden" />
@@ -458,17 +460,17 @@ export function BookDetailModal({
               </div>
 
               <div className="min-w-0 space-y-1.5">
-                <h2 className="font-editorial text-xl sm:text-2xl font-bold text-[#F4EFE6] leading-tight">
+                <h2 className="font-editorial text-xl sm:text-2xl font-bold text-[var(--bt-ink-strong)] leading-tight">
                   {book.work.title}
                 </h2>
-                <p className="text-sm text-[#D6BD8A]">
+                <p className="text-sm text-[var(--bt-gold)] font-medium">
                   {book.work.authors.join(', ') || 'Unknown Author'}
                 </p>
 
                 {((book.work.illustrators && book.work.illustrators.length > 0) ||
                   (activeEdition.illustrators && activeEdition.illustrators.length > 0) ||
                   activeEdition.translators.length > 0) && (
-                  <p className="text-xs text-[#AEB9C9]">
+                  <p className="text-xs text-[var(--bt-ink-muted)]">
                     {((book.work.illustrators?.length
                       ? book.work.illustrators
                       : activeEdition.illustrators) ?? []).length > 0 && (
@@ -493,37 +495,37 @@ export function BookDetailModal({
               </div>
             </div>
 
-            {/* Folio Colophon Stamp */}
-            <div className="rounded-xl border border-[#B49A67]/25 bg-[#0B1120]/70 p-3 space-y-1.5 text-xs font-mono text-[#AEB9C9]">
+            {/* Book Facts Summary */}
+            <div className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-3 space-y-1.5 text-xs font-mono text-[var(--bt-ink-muted)]">
               <div className="flex justify-between">
                 <span>Owned Copies</span>
-                <span className="font-bold text-[#F4EFE6]">{book.ownedCopiesCount}</span>
+                <span className="font-bold text-[var(--bt-ink-strong)]">{book.ownedCopiesCount}</span>
               </div>
               <div className="flex justify-between">
-                <span>Cataloged Editions</span>
-                <span className="font-bold text-[#F4EFE6]">{book.editions.length}</span>
+                <span>Editions</span>
+                <span className="font-bold text-[var(--bt-ink-strong)]">{book.editions.length}</span>
               </div>
               {book.isbns[0] && (
                 <div className="flex justify-between">
-                  <span>Registry ID</span>
-                  <span className="font-bold text-[#D6BD8A]">{book.isbns[0].isbn13}</span>
+                  <span>ISBN / ID</span>
+                  <span className="font-bold text-[var(--bt-ink-strong)]">{book.isbns[0].isbn13}</span>
                 </div>
               )}
               {book.latestRating != null && (
                 <div className="flex justify-between">
-                  <span>Latest Seal</span>
-                  <span className="inline-flex items-center gap-1 text-[#D6BD8A] font-bold">
-                    <Star className="h-3.5 w-3.5 fill-[#D6BD8A] text-[#D6BD8A]" />
+                  <span>Latest Rating</span>
+                  <span className="inline-flex items-center gap-1 text-[var(--bt-gold)] font-bold">
+                    <Star className="h-3.5 w-3.5 fill-current" />
                     {book.latestRating}
                   </span>
                 </div>
               )}
             </div>
 
-            {/* Physical Library Wing Placement (Left / Middle / Right Bookshelf) */}
+            {/* Physical Room Bookshelf Placement (Left / Middle / Right Bookshelf) */}
             <div className="space-y-1.5">
-              <p className="text-[10px] font-archive-display uppercase tracking-widest text-[#B49A67]">
-                Library Bookshelf Wing
+              <p className="text-[10px] font-archive-display uppercase tracking-widest text-[var(--bt-gold)]">
+                Room Bookshelf Location
               </p>
               <div className="grid grid-cols-3 gap-1.5">
                 {BOOKSHELF_POSITIONS.map((pos) => {
@@ -542,8 +544,8 @@ export function BookDetailModal({
                       }
                       className={`min-h-[34px] rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
                         active
-                          ? 'border-[#D6BD8A] bg-[#392A24] text-[#D6BD8A]'
-                          : 'border-[#B49A67]/25 bg-[#0B1120]/70 text-[#AEB9C9] hover:border-[#B49A67]/60'
+                          ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                          : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)]'
                       }`}
                     >
                       {BOOKSHELF_META[pos].shortLabel.replace(' Shelf', '')}
@@ -553,10 +555,10 @@ export function BookDetailModal({
               </div>
             </div>
 
-            {/* Shelf Placement Ribbons */}
+            {/* Custom Shelves */}
             {shelves.length > 0 && (
               <div className="space-y-1.5">
-                <p className="text-[10px] font-archive-display uppercase tracking-widest text-[#B49A67]">
+                <p className="text-[10px] font-archive-display uppercase tracking-widest text-[var(--bt-gold)]">
                   Custom Shelves
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -569,8 +571,8 @@ export function BookDetailModal({
                         onClick={() => toggleWorkOnShelf(s.id, book.work.id, activeEdition.id)}
                         className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           active
-                            ? 'border-[#D6BD8A] bg-[#B49A67]/25 text-[#D6BD8A]'
-                            : 'border-[#B49A67]/25 bg-[#0B1120]/70 text-[#AEB9C9] hover:border-[#B49A67]/60'
+                            ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                            : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)]'
                         }`}
                       >
                         {active ? '✓ ' : '+ '}
@@ -583,10 +585,9 @@ export function BookDetailModal({
             )}
           </aside>
 
-          {/* RIGHT FOLIO PAGE: Woven Ribbon Tabs + Page-Turning Chapters */}
+          {/* RIGHT PAGE: Section Tabs + Content */}
           <div className="lg:col-span-8 flex flex-col min-w-0">
-            {/* Bookmark Ribbon Tabs */}
-            <div className="flex overflow-x-auto border-b border-[#B49A67]/30 bg-[#101827] px-3 sm:px-5 pt-2 gap-1.5">
+            <div className="flex overflow-x-auto border-b border-[var(--bt-border)] bg-[var(--bt-surface-soft)] px-3 sm:px-5 pt-2 gap-1.5">
               {(
                 [
                   ['reading', t('book.readingCycles'), BookOpen],
@@ -607,8 +608,8 @@ export function BookDetailModal({
                     onClick={() => setTab(id)}
                     className={`flex min-h-[42px] items-center gap-1.5 rounded-t-xl border-x border-t px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition-colors ${
                       active
-                        ? 'border-[#B49A67]/50 bg-[#0B1120] text-[#D6BD8A] -mb-px pb-2.5'
-                        : 'border-transparent text-[#AEB9C9] hover:text-[#F4EFE6]'
+                        ? 'border-[var(--bt-border-strong)] bg-[var(--bt-bg)] text-[var(--bt-ink-strong)] -mb-px pb-2.5'
+                        : 'border-transparent text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -618,14 +619,14 @@ export function BookDetailModal({
               })}
             </div>
 
-            {/* Active Folio Page Leaf */}
+            {/* Active Leaf */}
             <div key={tab} className="animate-folio-page-turn flex-1 p-5 space-y-5">
               {tab === 'reading' && (
                 <div className="space-y-5">
                   <div className="archive-panel rounded-xl p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold uppercase tracking-wide text-[#D6BD8A]">
+                        <span className="text-xs font-semibold uppercase tracking-wide text-[var(--bt-gold)]">
                           Reading Cycles
                         </span>
                         {book.cycles.map((c) => (
@@ -635,8 +636,8 @@ export function BookDetailModal({
                             onClick={() => switchActiveCycle(book.work.id, c.id)}
                             className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors ${
                               c.id === activeCycle?.id
-                                ? 'border-[#D6BD8A] bg-[#B49A67]/20 text-[#D6BD8A]'
-                                : 'border-[#B49A67]/25 bg-[#0B1120]/60 text-[#AEB9C9] hover:border-[#B49A67]/50'
+                                ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                                : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)]'
                             }`}
                           >
                             Cycle #{c.cycleNumber} ({c.status.replace('_', ' ')})
@@ -652,7 +653,7 @@ export function BookDetailModal({
                             status: 'currently_reading',
                           })
                         }
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#B49A67] px-3 py-1.5 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] transition-colors"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[var(--bt-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 transition-colors"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         {book.cycles.length > 0 ? t('book.reread') : t('book.startNewCycle')}
@@ -660,10 +661,10 @@ export function BookDetailModal({
                     </div>
 
                     {activeCycle ? (
-                      <div className="space-y-4 pt-3 border-t border-[#B49A67]/20">
+                      <div className="space-y-4 pt-3 border-t border-[var(--bt-border)]">
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                           <div>
-                            <label className="block text-xs font-medium text-[#D6BD8A] mb-1">
+                            <label className="block text-xs font-medium text-[var(--bt-ink-muted)] mb-1">
                               Cycle Status
                             </label>
                             <select
@@ -681,7 +682,7 @@ export function BookDetailModal({
                             </select>
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-[#D6BD8A] mb-1">
+                            <label className="block text-xs font-medium text-[var(--bt-ink-muted)] mb-1">
                               Started
                             </label>
                             <input
@@ -696,7 +697,7 @@ export function BookDetailModal({
                             />
                           </div>
                           <div>
-                            <label className="block text-xs font-medium text-[#D6BD8A] mb-1">
+                            <label className="block text-xs font-medium text-[var(--bt-ink-muted)] mb-1">
                               Finished
                             </label>
                             <input
@@ -711,10 +712,12 @@ export function BookDetailModal({
                             />
                           </div>
                         </div>
-                        <p className="text-[11px] text-[#AEB9C9]">{t('book.trackCycleHint')}</p>
+                        <p className="text-[11px] text-[var(--bt-ink-muted)]">
+                          {t('book.trackCycleHint')}
+                        </p>
                       </div>
                     ) : (
-                      <p className="text-xs text-[#AEB9C9]">
+                      <p className="text-xs text-[var(--bt-ink-muted)]">
                         No reading cycle started yet. Click &ldquo;{t('book.startNewCycle')}&rdquo; to begin tracking.
                       </p>
                     )}
@@ -725,13 +728,13 @@ export function BookDetailModal({
               {tab === 'copies' && (
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-[#F4EFE6]">
+                    <h3 className="text-sm font-semibold text-[var(--bt-ink-strong)]">
                       Editions ({book.editions.length}) &amp; Physical Copies ({book.copies.length})
                     </h3>
                     <button
                       type="button"
                       onClick={() => setShowAddCopy((v) => !v)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#B49A67] px-3 py-1.5 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] transition-colors"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[var(--bt-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 transition-colors"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       {t('book.addCopy')}
@@ -744,7 +747,7 @@ export function BookDetailModal({
                       className="archive-panel rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3"
                     >
                       <div>
-                        <label className="block text-xs font-medium text-[#D6BD8A] mb-1">
+                        <label className="block text-xs font-medium text-[var(--bt-ink-muted)] mb-1">
                           Edition
                         </label>
                         <select
@@ -760,7 +763,7 @@ export function BookDetailModal({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#D6BD8A] mb-1">
+                        <label className="block text-xs font-medium text-[var(--bt-ink-muted)] mb-1">
                           Ownership Status
                         </label>
                         <select
@@ -777,7 +780,7 @@ export function BookDetailModal({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#D6BD8A] mb-1">
+                        <label className="block text-xs font-medium text-[var(--bt-ink-muted)] mb-1">
                           Format
                         </label>
                         <select
@@ -793,7 +796,7 @@ export function BookDetailModal({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#D6BD8A] mb-1">
+                        <label className="block text-xs font-medium text-[var(--bt-ink-muted)] mb-1">
                           Condition
                         </label>
                         <select
@@ -810,7 +813,7 @@ export function BookDetailModal({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#D6BD8A] mb-1">
+                        <label className="block text-xs font-medium text-[var(--bt-ink-muted)] mb-1">
                           Acquisition
                         </label>
                         <select
@@ -826,7 +829,7 @@ export function BookDetailModal({
                         </select>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-[#D6BD8A] mb-1">
+                        <label className="block text-xs font-medium text-[var(--bt-ink-muted)] mb-1">
                           Price
                         </label>
                         <div className="flex gap-1">
@@ -889,7 +892,7 @@ export function BookDetailModal({
                       </div>
                       <button
                         type="submit"
-                        className="rounded-lg bg-[#B49A67] px-4 py-2 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] transition-colors"
+                        className="rounded-lg bg-[var(--bt-accent)] px-4 py-2 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 transition-colors"
                       >
                         Save Copy
                       </button>
@@ -897,7 +900,7 @@ export function BookDetailModal({
                   )}
 
                   {book.copies.length === 0 ? (
-                    <p className="rounded-xl border border-dashed border-[#B49A67]/30 bg-[#101827]/70 p-6 text-center text-xs text-[#AEB9C9]">
+                    <p className="rounded-xl border border-dashed border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] p-6 text-center text-xs text-[var(--bt-ink-muted)]">
                       0 physical copies recorded. You can still track reading cycles and journal notes for this book.
                     </p>
                   ) : (
@@ -911,19 +914,19 @@ export function BookDetailModal({
                           >
                             <div className="space-y-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-semibold text-[#F4EFE6]">
+                                <span className="font-semibold text-[var(--bt-ink-strong)]">
                                   Copy #{idx + 1} · {c.ownershipStatus.replace('_', ' ')}
                                 </span>
-                                <span className="font-mono text-[#AEB9C9]">
+                                <span className="font-mono text-[var(--bt-ink-muted)]">
                                   {c.format} · {c.condition.replace('_', ' ')}
                                 </span>
                                 {c.purchasePrice != null && (
-                                  <span className="font-mono font-semibold text-[#D6BD8A]">
+                                  <span className="font-mono font-semibold text-[var(--bt-gold)]">
                                     {formatCurrency(c.purchasePrice, c.currency)}
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[#AEB9C9]">
+                              <p className="text-[var(--bt-ink-muted)]">
                                 {ed?.editionName || ed?.publishers.join(', ') || ed?.title}
                                 {c.seller ? ` · Seller: ${c.seller}` : ''}
                                 {getCopyBookshelfPosition(c)
@@ -933,12 +936,12 @@ export function BookDetailModal({
                                     : ''}
                                 {c.purchaseDate ? ` · ${c.purchaseDate}` : ''}
                               </p>
-                              {c.notes && <p className="text-[#F4EFE6]/85">{c.notes}</p>}
+                              {c.notes && <p className="text-[var(--bt-ink)]">{c.notes}</p>}
                             </div>
                             <button
                               type="button"
                               onClick={() => softDeleteEntity('physical_copies', c.id)}
-                              className="p-1.5 text-rose-400 hover:text-rose-300"
+                              className="p-1.5 text-[var(--bt-danger)] hover:opacity-80"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -957,10 +960,10 @@ export function BookDetailModal({
                     className="archive-panel rounded-xl p-4 space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-[#D6BD8A]">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-[var(--bt-gold)]">
                         {t('journal.addReview')}
                       </span>
-                      <span className="text-[11px] text-[#AEB9C9]">
+                      <span className="text-[11px] text-[var(--bt-ink-muted)]">
                         {t('journal.deleteReviewSafe')}
                       </span>
                     </div>
@@ -993,7 +996,7 @@ export function BookDetailModal({
                       className="archive-input w-full rounded-lg border px-3 py-2 text-xs"
                     />
                     <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs text-[#AEB9C9]">
+                      <label className="flex items-center gap-2 text-xs text-[var(--bt-ink-muted)]">
                         <input
                           type="checkbox"
                           checked={reviewSpoilers}
@@ -1003,7 +1006,7 @@ export function BookDetailModal({
                       </label>
                       <button
                         type="submit"
-                        className="rounded-lg bg-[#B49A67] px-4 py-1.5 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] transition-colors"
+                        className="rounded-lg bg-[var(--bt-accent)] px-4 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 transition-colors"
                       >
                         Save Review
                       </button>
@@ -1065,7 +1068,7 @@ export function BookDetailModal({
                       className="archive-input w-full rounded-lg border px-3 py-2 text-xs"
                     />
                     <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 text-xs text-[#AEB9C9]">
+                      <label className="flex items-center gap-2 text-xs text-[var(--bt-ink-muted)]">
                         <input
                           type="checkbox"
                           checked={entrySpoilers}
@@ -1075,14 +1078,14 @@ export function BookDetailModal({
                       </label>
                       <button
                         type="submit"
-                        className="rounded-lg border border-[#B49A67]/50 bg-[#1B2740] px-4 py-1.5 text-xs font-semibold text-[#D6BD8A] hover:bg-[#243354] transition-colors"
+                        className="rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-4 py-1.5 text-xs font-semibold text-[var(--bt-ink-strong)] hover:border-[var(--bt-accent)] transition-colors"
                       >
                         Add Journal Entry
                       </button>
                     </div>
                   </form>
 
-                  {/* Saved Reviews & Entries (Aged Parchment Folios) */}
+                  {/* Saved Reviews & Entries (Paper Cards) */}
                   <div className="space-y-2.5">
                     {book.reviews.map((r) => {
                       const hidden = r.hasSpoilers && !revealedIds[r.id];
@@ -1196,20 +1199,20 @@ export function BookDetailModal({
               {tab === 'discovery' && (
                 <div className="space-y-4">
                   <div className="archive-panel rounded-xl p-4 space-y-2">
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-[#D6BD8A]">
+                    <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--bt-gold)]">
                       Other Editions of this Work ({discovery.otherEditionsOfWork.length})
                     </h4>
                     {discovery.otherEditionsOfWork.length === 0 ? (
-                      <p className="text-xs text-[#AEB9C9]">
+                      <p className="text-xs text-[var(--bt-ink-muted)]">
                         Only one edition cataloged for this Work so far.
                       </p>
                     ) : (
                       discovery.otherEditionsOfWork.map((ed) => (
-                        <div key={ed.id} className="text-xs border-t border-[#B49A67]/20 pt-2">
-                          <p className="font-semibold text-[#F4EFE6]">
+                        <div key={ed.id} className="text-xs border-t border-[var(--bt-border)] pt-2">
+                          <p className="font-semibold text-[var(--bt-ink-strong)]">
                             {ed.editionName || ed.title}
                           </p>
-                          <p className="text-[#AEB9C9]">
+                          <p className="text-[var(--bt-ink-muted)]">
                             {ed.language.toUpperCase()} · {ed.format} ·{' '}
                             {ed.publishers.join(', ') || 'Unknown Publisher'}
                           </p>
@@ -1226,11 +1229,13 @@ export function BookDetailModal({
                     ] as const
                   ).map(([heading, list]) => (
                     <div key={heading} className="archive-panel rounded-xl p-4 space-y-2">
-                      <h4 className="text-xs font-semibold uppercase tracking-wide text-[#D6BD8A]">
+                      <h4 className="text-xs font-semibold uppercase tracking-wide text-[var(--bt-gold)]">
                         {heading} ({list.length})
                       </h4>
                       {list.length === 0 ? (
-                        <p className="text-xs text-[#AEB9C9]">No matches in your library yet.</p>
+                        <p className="text-xs text-[var(--bt-ink-muted)]">
+                          No matches in your library yet.
+                        </p>
                       ) : (
                         <div className="flex flex-wrap gap-2">
                           {list.map((w) => (
@@ -1238,7 +1243,7 @@ export function BookDetailModal({
                               key={w.id}
                               type="button"
                               onClick={() => onSelectWork?.(w.id)}
-                              className="rounded-lg border border-[#B49A67]/30 bg-[#0B1120]/70 px-3 py-1.5 text-xs font-medium text-[#F4EFE6] hover:border-[#D6BD8A] hover:text-[#D6BD8A] transition-colors"
+                              className="rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 py-1.5 text-xs font-medium text-[var(--bt-ink-strong)] hover:border-[var(--bt-accent)] hover:text-[var(--bt-accent)] transition-colors"
                             >
                               {w.title}
                             </button>

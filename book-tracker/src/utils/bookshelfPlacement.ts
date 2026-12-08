@@ -19,19 +19,19 @@ export const BOOKSHELF_META: Record<BookshelfPosition, BookshelfMeta> = {
     position: 'left',
     label: 'Left Bookshelf',
     shortLabel: 'Left Shelf',
-    subtitle: 'West Walnut Stacks',
+    subtitle: 'Left Wall · Left Section (Upper & Lower)',
   },
   middle: {
     position: 'middle',
     label: 'Middle Bookshelf',
     shortLabel: 'Middle Shelf',
-    subtitle: 'Center Alcove Behind Desk',
+    subtitle: 'East Wall · Reading Alcove Shelf',
   },
   right: {
     position: 'right',
     label: 'Right Bookshelf',
     shortLabel: 'Right Shelf',
-    subtitle: 'East Moonlit Stacks',
+    subtitle: 'Left Wall · Right Section (Upper & Lower)',
   },
 };
 

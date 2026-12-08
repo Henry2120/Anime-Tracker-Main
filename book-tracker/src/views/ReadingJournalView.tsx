@@ -61,28 +61,27 @@ export function ReadingJournalView({
 
   return (
     <div className="space-y-5">
-      {/* The Scholar's Study — Candlelit Oak Writing Desk */}
-      <section className="archive-walnut-panel rounded-3xl p-5 sm:p-6 space-y-4">
+      <section className="archive-panel rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[#B49A67]">
-              The Scholar&apos;s Study · Candlelit Oak Writing Desk
+            <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[var(--bt-gold)]">
+              Personal Reading Journal
             </p>
-            <h2 className="font-archive-display text-xl font-bold text-[#F4EFE6] flex items-center gap-2">
-              <Feather className="h-4.5 w-4.5 text-[#D6BD8A]" />
-              Reviews, Marginalia &amp; Quotations
+            <h2 className="font-archive-display text-xl font-bold text-[var(--bt-ink-strong)] flex items-center gap-2">
+              <Feather className="h-4.5 w-4.5 text-[var(--bt-accent)]" />
+              Reviews, Notes &amp; Quotations
             </h2>
           </div>
-          <span className="archive-brass-plaque rounded px-2.5 py-0.5 font-mono text-xs font-bold">
-            {filteredReviews.length + filteredEntries.length} manuscript(s)
+          <span className="archive-brass-plaque rounded px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums">
+            {filteredReviews.length + filteredEntries.length} note(s)
           </span>
         </div>
 
-        {/* Desk Quick Tome Selector: Draw a Volume to Inscribe Notes */}
+        {/* Quick Book Selector: Open a book to write notes */}
         {works.length > 0 && (
-          <div className="rounded-2xl border border-[#B49A67]/30 bg-[#0B1120]/70 p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
-            <span className="text-xs font-semibold text-[#D6BD8A] whitespace-nowrap">
-              Inscribe in Folio:
+          <div className="rounded-2xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-3 flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <span className="text-xs font-semibold text-[var(--bt-ink-strong)] whitespace-nowrap">
+              Write Note for Book:
             </span>
             <select
               value={activeWorkToOpen}
@@ -98,17 +97,17 @@ export function ReadingJournalView({
             <button
               type="button"
               onClick={() => activeWorkToOpen && onOpenBook(activeWorkToOpen)}
-              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[#B49A67] px-3.5 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] shrink-0"
+              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-3.5 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 shrink-0"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              Open Volume Folio
+              Open Book Details
             </button>
           </div>
         )}
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[220px]">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#AEB9C9]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--bt-ink-muted)]" />
             <input
               type="search"
               value={query}
@@ -122,7 +121,7 @@ export function ReadingJournalView({
             onChange={(e) => setFilterType(e.target.value as typeof filterType)}
             className="archive-input min-h-[44px] rounded-xl border px-3 text-xs font-semibold"
           >
-            <option value="all">All Manuscripts</option>
+            <option value="all">All Entries</option>
             <option value="review">Reviews</option>
             <option value="quote">Favourite Quotes</option>
             <option value="note">Reading Notes</option>
@@ -134,12 +133,12 @@ export function ReadingJournalView({
 
       {filteredReviews.length === 0 && filteredEntries.length === 0 ? (
         <div className="archive-panel rounded-2xl border-dashed p-10 text-center">
-          <Quote className="mx-auto h-8 w-8 text-[#B49A67] mb-2" />
-          <p className="font-archive-display text-base font-semibold text-[#F4EFE6]">
-            The Scholar&apos;s Desk is Clean
+          <Quote className="mx-auto h-8 w-8 text-[var(--bt-gold)] mb-2" />
+          <p className="font-archive-display text-base font-semibold text-[var(--bt-ink-strong)]">
+            Your Reading Journal is Empty
           </p>
-          <p className="text-xs text-[#AEB9C9] mt-1">
-            Select a volume above or open any book in The Grand Stacks to inscribe ratings, spoiler-sealed reviews, page quotes, or character notes.
+          <p className="text-xs text-[var(--bt-ink-muted)] mt-1">
+            Select a book above or open any book from your shelves to add ratings, spoiler-tagged reviews, page quotes, or character notes.
           </p>
         </div>
       ) : (

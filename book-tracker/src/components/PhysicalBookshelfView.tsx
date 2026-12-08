@@ -123,24 +123,39 @@ export function PhysicalBookshelfView({
 
   return (
     <div className="archive-transition-zoom-shelf mx-auto w-full max-w-6xl space-y-4">
-      {/* Top Library Navigation & Shelf Turning Strip */}
+      {/* Top Shelf Turning & Action Strip */}
       <div className="archive-panel flex flex-wrap items-center justify-between gap-2.5 rounded-2xl px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onReturnToLibrary}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-[#D6BD8A]/55 bg-[#392A24] px-3.5 text-xs font-semibold text-[#F4EFE6] hover:bg-[#4A352D] whitespace-nowrap shrink-0"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border-strong)',
+              color: 'var(--bt-ink-strong)',
+            }}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <ArrowLeft className="h-4 w-4 text-[#D6BD8A]" />
+            <ArrowLeft
+              className="h-4 w-4"
+              style={{ color: 'var(--bt-accent)' }}
+            />
             <span>{t('room.returnLibrary')}</span>
           </button>
 
           <div
             role="group"
-            aria-label="Turn toward another library bookshelf"
-            className="inline-flex items-center gap-1 rounded-xl border border-[#B49A67]/25 bg-[#0B1120] p-1"
+            aria-label="Turn toward another bookshelf"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border)',
+            }}
+            className="inline-flex items-center gap-1 rounded-xl border p-1"
           >
-            <Compass className="ml-1.5 mr-0.5 hidden h-3.5 w-3.5 text-[#B49A67] sm:inline" />
+            <Compass
+              className="ml-1.5 mr-0.5 hidden h-3.5 w-3.5 sm:inline"
+              style={{ color: 'var(--bt-gold)' }}
+            />
             {BOOKSHELF_POSITIONS.map((pos) => {
               const active = pos === position;
               return (
@@ -148,11 +163,15 @@ export function PhysicalBookshelfView({
                   key={pos}
                   type="button"
                   onClick={() => onSwitchShelf(pos)}
-                  className={`min-h-[34px] rounded-lg px-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  style={
                     active
-                      ? 'bg-[#B49A67] text-[#0B1120]'
-                      : 'text-[#AEB9C9] hover:text-[#F4EFE6]'
-                  }`}
+                      ? {
+                          backgroundColor: 'var(--bt-accent)',
+                          color: 'var(--bt-accent-ink)',
+                        }
+                      : { color: 'var(--bt-ink-muted)' }
+                  }
+                  className="min-h-[34px] rounded-lg px-2.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
                 >
                   {BOOKSHELF_META[pos].shortLabel}
                 </button>
@@ -165,44 +184,63 @@ export function PhysicalBookshelfView({
           <button
             type="button"
             onClick={onOpenComputer}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#7797C9]/45 bg-[#101827] px-3 text-xs font-semibold text-[#AEB9C9] hover:border-[#7797C9] hover:text-[#F4EFE6] whitespace-nowrap shrink-0"
+            style={{
+              backgroundColor: 'var(--bt-surface-soft)',
+              borderColor: 'var(--bt-border-strong)',
+              color: 'var(--bt-ink-strong)',
+            }}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Monitor className="h-3.5 w-3.5 text-[#7797C9]" />
-            Desk Computer
+            <Monitor
+              className="h-3.5 w-3.5"
+              style={{ color: 'var(--bt-sage)' }}
+            />
+            <span>Desk Computer</span>
           </button>
           <button
             type="button"
             onClick={() => onAddBookToShelf(position)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#B49A67] px-3.5 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] whitespace-nowrap shrink-0"
+            style={{
+              backgroundColor: 'var(--bt-accent)',
+              color: 'var(--bt-accent-ink)',
+            }}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            Add Book Here
+            <span>Add Book Here</span>
           </button>
         </div>
       </div>
 
-      {/* Physical Dark Walnut Bookcase Frame */}
+      {/* Physical Bookcase Frame */}
       <section
         aria-label={meta.label}
         className="archive-bookcase-frame relative overflow-hidden rounded-3xl p-4 sm:p-6 space-y-5"
       >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 -top-12 h-32 w-96 -translate-x-1/2 rounded-full bg-[#D6BD8A]/14 blur-2xl"
-        />
-
         {/* Bookcase Crown Header */}
-        <div className="relative z-10 flex flex-col gap-3 border-b border-[#B49A67]/30 pb-3.5 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          className="relative z-10 flex flex-col gap-3 border-b pb-3.5 sm:flex-row sm:items-center sm:justify-between"
+          style={{ borderColor: 'var(--bt-border-strong)' }}
+        >
           <div className="space-y-0.5">
-            <p className="flex items-center gap-1.5 font-archive-display text-[11px] uppercase tracking-[0.18em] text-[#B49A67]">
+            <p
+              className="flex items-center gap-1.5 font-archive-display text-[11px] uppercase tracking-[0.16em]"
+              style={{ color: 'var(--bt-gold)' }}
+            >
               <LampDesk className="h-3.5 w-3.5" />
               {meta.subtitle}
             </p>
             <div className="flex flex-wrap items-baseline gap-2.5">
-              <h2 className="font-archive-display text-xl font-bold text-[#F4EFE6]">
+              <h2
+                className="font-archive-display text-xl font-bold"
+                style={{ color: 'var(--bt-ink-strong)' }}
+              >
                 {meta.label}
               </h2>
-              <span className="font-mono text-xs text-[#D6BD8A] tabular-nums">
+              <span
+                className="font-mono text-xs font-semibold tabular-nums"
+                style={{ color: 'var(--bt-accent)' }}
+              >
                 {shelfBooks.length} volume{shelfBooks.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -210,7 +248,10 @@ export function PhysicalBookshelfView({
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex-1 sm:w-56">
-              <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#AEB9C9]" />
+              <Search
+                className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5"
+                style={{ color: 'var(--bt-ink-muted)' }}
+              />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -219,26 +260,40 @@ export function PhysicalBookshelfView({
               />
             </div>
 
-            <div className="inline-flex rounded-lg border border-[#B49A67]/30 bg-[#0B1120]/85 p-0.5 text-[11px]">
+            <div
+              style={{
+                backgroundColor: 'var(--bt-surface)',
+                borderColor: 'var(--bt-border)',
+              }}
+              className="inline-flex rounded-lg border p-0.5 text-[11px]"
+            >
               <button
                 type="button"
                 onClick={() => setDisplayMode('spines')}
-                className={`min-h-[32px] rounded-md px-3 font-semibold ${
+                style={
                   displayMode === 'spines'
-                    ? 'bg-[#B49A67] text-[#0B1120]'
-                    : 'text-[#AEB9C9]'
-                }`}
+                    ? {
+                        backgroundColor: 'var(--bt-accent)',
+                        color: 'var(--bt-accent-ink)',
+                      }
+                    : { color: 'var(--bt-ink-muted)' }
+                }
+                className="min-h-[32px] rounded-md px-3 font-semibold cursor-pointer"
               >
                 Spines
               </button>
               <button
                 type="button"
                 onClick={() => setDisplayMode('covers')}
-                className={`min-h-[32px] rounded-md px-3 font-semibold ${
+                style={
                   displayMode === 'covers'
-                    ? 'bg-[#B49A67] text-[#0B1120]'
-                    : 'text-[#AEB9C9]'
-                }`}
+                    ? {
+                        backgroundColor: 'var(--bt-accent)',
+                        color: 'var(--bt-accent-ink)',
+                      }
+                    : { color: 'var(--bt-ink-muted)' }
+                }
+                className="min-h-[32px] rounded-md px-3 font-semibold cursor-pointer"
               >
                 Covers
               </button>
@@ -246,10 +301,16 @@ export function PhysicalBookshelfView({
           </div>
         </div>
 
-        {/* Physical Books on Walnut Shelf Ledges */}
+        {/* Physical Books on Shelf Ledges */}
         {filteredBooks.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#B49A67]/35 bg-[#0B1120]/65 p-10 text-center space-y-3">
-            <p className="text-sm text-[#AEB9C9]">
+          <div
+            style={{
+              backgroundColor: 'var(--bt-surface)',
+              borderColor: 'var(--bt-border-strong)',
+            }}
+            className="rounded-2xl border border-dashed p-10 text-center space-y-3"
+          >
+            <p className="text-sm" style={{ color: 'var(--bt-ink-muted)' }}>
               {shelfBooks.length === 0
                 ? `${meta.label} is currently waiting for its first volume.`
                 : 'No books on this shelf match that filter.'}
@@ -257,10 +318,14 @@ export function PhysicalBookshelfView({
             <button
               type="button"
               onClick={() => onAddBookToShelf(position)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#B49A67] px-4 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A]"
+              style={{
+                backgroundColor: 'var(--bt-accent)',
+                color: 'var(--bt-accent-ink)',
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 text-xs font-semibold cursor-pointer"
             >
               <Plus className="h-4 w-4" />
-              Register a Book onto {meta.label}
+              <span>Register a Book onto {meta.label}</span>
             </button>
           </div>
         ) : (
@@ -271,7 +336,8 @@ export function PhysicalBookshelfView({
                   <div className="flex flex-wrap items-end gap-1.5 sm:gap-2 px-3 sm:px-4 pt-3 min-h-[224px]">
                     <div
                       aria-hidden="true"
-                      className="hidden sm:block h-28 w-2.5 rounded-t-sm bg-gradient-to-b from-[#B49A67] to-[#5C4720] opacity-75 shadow"
+                      className="hidden sm:block h-28 w-2.5 rounded-t-sm opacity-75 shadow"
+                      style={{ backgroundColor: 'var(--bt-gold)' }}
                     />
                     {row.map((b) => {
                       const spine = getDeterministicBookSpineStyle({
@@ -281,7 +347,8 @@ export function PhysicalBookshelfView({
                       });
                       const isSelected = inspectedBook?.work.id === b.work.id;
                       const isPulling = pullingWorkId === b.work.id;
-                      const isReading = b.activeCycle?.status === 'currently_reading';
+                      const isReading =
+                        b.activeCycle?.status === 'currently_reading';
 
                       return (
                         <button
@@ -292,17 +359,22 @@ export function PhysicalBookshelfView({
                           onClick={() => handlePullAndOpen(b.work.id)}
                           title={`${b.work.title} — ${b.work.authors[0] || 'Unknown Author'}`}
                           aria-label={`Open ${b.work.title} from ${meta.label}`}
-                          className={`archive-spine-item group relative flex flex-col items-center justify-between rounded-t-sm px-1 py-2.5 text-center select-none ${
+                          className={`archive-spine-item group relative flex flex-col items-center justify-between rounded-t-sm px-1 py-2.5 text-center select-none cursor-pointer ${
                             isPulling
-                              ? 'archive-spine-pulling ring-2 ring-[#D6BD8A]'
+                              ? 'archive-spine-pulling'
                               : isSelected
-                                ? 'ring-2 ring-[#D6BD8A]/85 -translate-y-1.5'
+                                ? '-translate-y-1.5 ring-2'
                                 : ''
                           }`}
                           style={{
                             background: spine.leatherBg,
                             width: `${spine.widthPx}px`,
                             height: `${spine.heightPx}px`,
+                            ...(isSelected
+                              ? ({
+                                  '--tw-ring-color': 'var(--bt-accent)',
+                                } as React.CSSProperties)
+                              : {}),
                           }}
                         >
                           <div className="w-full space-y-1.5">
@@ -339,7 +411,10 @@ export function PhysicalBookshelfView({
 
                           <div className="w-full space-y-1.5 flex flex-col items-center">
                             {isReading && (
-                              <Sparkles className="h-3 w-3 text-[#7797C9]" />
+                              <Sparkles
+                                className="h-3 w-3"
+                                style={{ color: '#FDE68A' }}
+                              />
                             )}
                             <div
                               className="h-[3px] w-full rounded-full"
@@ -358,7 +433,8 @@ export function PhysicalBookshelfView({
                     })}
                     <div
                       aria-hidden="true"
-                      className="hidden sm:block h-24 w-2.5 rounded-t-sm bg-gradient-to-b from-[#B49A67] to-[#5C4720] opacity-75 shadow"
+                      className="hidden sm:block h-24 w-2.5 rounded-t-sm opacity-75 shadow"
+                      style={{ backgroundColor: 'var(--bt-gold)' }}
                     />
                   </div>
                 ) : (
@@ -369,14 +445,17 @@ export function PhysicalBookshelfView({
                         type="button"
                         onMouseEnter={() => setInspectedWorkId(b.work.id)}
                         onClick={() => handlePullAndOpen(b.work.id)}
-                        className="group text-left space-y-1.5 transition-transform hover:-translate-y-1.5"
+                        className="group text-left space-y-1.5 transition-transform hover:-translate-y-1.5 cursor-pointer"
                       >
                         <CoverImage
                           title={b.work.title}
                           author={b.work.authors[0]}
                           edition={b.primaryEdition}
                         />
-                        <p className="font-editorial text-xs font-semibold text-[#ECE6D8] line-clamp-1 group-hover:text-[#D6BD8A]">
+                        <p
+                          className="font-editorial text-xs font-semibold line-clamp-1"
+                          style={{ color: 'var(--bt-ink-strong)' }}
+                        >
                           {b.work.title}
                         </p>
                       </button>
@@ -390,9 +469,9 @@ export function PhysicalBookshelfView({
           </div>
         )}
 
-        {/* Permanent Touch-Friendly Oak Lectern Preview & Quick Shelf Assignment */}
+        {/* Touch-Friendly Lectern Bar & Shelf Relocation */}
         {inspectedBook && (
-          <div className="archive-panel rounded-2xl p-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-[#B49A67]/45">
+          <div className="archive-panel rounded-2xl p-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
               <div className="w-14 shrink-0">
                 <CoverImage
@@ -402,19 +481,31 @@ export function PhysicalBookshelfView({
                 />
               </div>
               <div className="min-w-0 space-y-1">
-                <p className="text-[10px] font-mono uppercase tracking-widest text-[#B49A67]">
-                  Volume Selected on {meta.label}
+                <p
+                  className="text-[10px] font-mono uppercase tracking-widest"
+                  style={{ color: 'var(--bt-gold)' }}
+                >
+                  Selected on {meta.label}
                 </p>
-                <h3 className="font-editorial text-base font-bold text-[#F4EFE6] truncate">
+                <h3
+                  className="font-editorial text-base font-bold truncate"
+                  style={{ color: 'var(--bt-ink-strong)' }}
+                >
                   {inspectedBook.work.title}
                 </h3>
-                <p className="text-xs text-[#AEB9C9] truncate">
+                <p
+                  className="text-xs truncate"
+                  style={{ color: 'var(--bt-ink-muted)' }}
+                >
                   {inspectedBook.work.authors.join(', ') || 'Unknown Author'}
                   {inspectedBook.primaryEdition.publishers[0]
                     ? ` · ${inspectedBook.primaryEdition.publishers[0]}`
                     : ''}
                 </p>
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-[#AEB9C9]">
+                <div
+                  className="flex flex-wrap items-center gap-2 text-[11px] font-mono"
+                  style={{ color: 'var(--bt-ink-muted)' }}
+                >
                   <span>
                     {countCopiesOnShelfPosition(inspectedBook, position) ||
                       inspectedBook.ownedCopiesCount}{' '}
@@ -424,7 +515,14 @@ export function PhysicalBookshelfView({
                     <span>· ID {inspectedBook.isbns[0].isbn13}</span>
                   )}
                   {inspectedBook.activeCycle && (
-                    <span className="rounded bg-[#141E30] border border-[#7797C9]/40 px-2 py-0.5 text-[#7797C9] capitalize">
+                    <span
+                      style={{
+                        backgroundColor: 'var(--bt-sage-soft)',
+                        color: 'var(--bt-sage)',
+                        borderColor: 'var(--bt-border)',
+                      }}
+                      className="rounded border px-2 py-0.5 capitalize font-semibold"
+                    >
                       {inspectedBook.activeCycle.status.replace('_', ' ')}
                     </span>
                   )}
@@ -433,8 +531,19 @@ export function PhysicalBookshelfView({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
-              <div className="inline-flex items-center gap-1 rounded-xl border border-[#B49A67]/30 bg-[#0B1120] p-1 text-[11px]">
-                <span className="px-1.5 text-[#AEB9C9]">Move:</span>
+              <div
+                style={{
+                  backgroundColor: 'var(--bt-surface-soft)',
+                  borderColor: 'var(--bt-border)',
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border p-1 text-[11px]"
+              >
+                <span
+                  className="px-1.5"
+                  style={{ color: 'var(--bt-ink-muted)' }}
+                >
+                  Move:
+                </span>
                 {BOOKSHELF_POSITIONS.map((dest) => (
                   <button
                     key={dest}
@@ -447,11 +556,15 @@ export function PhysicalBookshelfView({
                         position: dest,
                       })
                     }
-                    className={`min-h-[30px] rounded-lg px-2 font-semibold transition-colors ${
+                    style={
                       dest === position
-                        ? 'bg-[#392A24] text-[#D6BD8A]'
-                        : 'text-[#AEB9C9] hover:bg-[#141E30] hover:text-[#F4EFE6]'
-                    }`}
+                        ? {
+                            backgroundColor: 'var(--bt-accent)',
+                            color: 'var(--bt-accent-ink)',
+                          }
+                        : { color: 'var(--bt-ink-muted)' }
+                    }
+                    className="min-h-[30px] rounded-lg px-2 font-semibold transition-colors cursor-pointer disabled:cursor-default"
                   >
                     {BOOKSHELF_META[dest].shortLabel.replace(' Shelf', '')}
                   </button>
@@ -461,10 +574,14 @@ export function PhysicalBookshelfView({
               <button
                 type="button"
                 onClick={() => handlePullAndOpen(inspectedBook.work.id)}
-                className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#B49A67] px-4 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] whitespace-nowrap shrink-0"
+                style={{
+                  backgroundColor: 'var(--bt-accent)',
+                  color: 'var(--bt-accent-ink)',
+                }}
+                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <BookOpen className="h-3.5 w-3.5" />
-                Pull &amp; Open Folio
+                <span>Open Details</span>
               </button>
             </div>
           </div>

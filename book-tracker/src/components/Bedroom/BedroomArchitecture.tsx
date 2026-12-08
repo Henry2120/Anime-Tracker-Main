@@ -21,6 +21,165 @@ interface BedroomArchitectureProps {
   onSelectTarget: (target: Exclude<BedroomFocusTarget, 'overview'>) => void;
 }
 
+interface PetalSeed {
+  x: number;
+  y: number;
+  z: number;
+  rotX: number;
+  rotY: number;
+  rotZ: number;
+  scale: number;
+  speedY: number;
+  swayPhase: number;
+  swayAmp: number;
+  zone: 'window' | 'door';
+}
+
+const PETAL_COUNT = 54;
+const PETAL_COLORS = ['#FAD4DF', '#F7B7CA', '#FDE7EE', '#F39DB8'];
+
+function createSakuraPetalGeometry(): THREE.ShapeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -0.022);
+  shape.bezierCurveTo(0.015, -0.014, 0.018, 0.006, 0.008, 0.021);
+  // Signature delicate sakura notch at top tip
+  shape.lineTo(0.001, 0.014);
+  shape.lineTo(-0.008, 0.021);
+  shape.bezierCurveTo(-0.018, 0.006, -0.015, -0.014, 0, -0.022);
+  const geom = new THREE.ShapeGeometry(shape, 5);
+  geom.center();
+  return geom;
+}
+
+const SakuraPetalsParticles: React.FC<{
+  reducedMotion: boolean;
+  isSoftwareGl: boolean;
+}> = ({ reducedMotion, isSoftwareGl }) => {
+  const { invalidate } = useThree();
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const petalGeom = useMemo(() => createSakuraPetalGeometry(), []);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  const seeds = useMemo<PetalSeed[]>(() => {
+    const list: PetalSeed[] = [];
+    for (let i = 0; i < PETAL_COUNT; i++) {
+      const isDoor = i >= 42;
+      if (isDoor) {
+        const dIdx = i - 42;
+        list.push({
+          x: -2.76 - (dIdx % 3) * 0.06,
+          y: 1.24 + ((dIdx * 19) % 100) / 100 * 0.92,
+          z: -2.14 + ((dIdx * 37) % 100) / 100 * 0.60,
+          rotX: (dIdx * 0.7) % Math.PI,
+          rotY: (dIdx * 1.1) % Math.PI,
+          rotZ: (dIdx * 0.5) % Math.PI,
+          scale: 0.85 + (dIdx % 4) * 0.14,
+          speedY: 0.19 + (dIdx % 3) * 0.05,
+          swayPhase: dIdx * 0.9,
+          swayAmp: 0.05 + (dIdx % 3) * 0.02,
+          zone: 'door',
+        });
+      } else {
+        list.push({
+          x: -1.06 + ((i * 29) % 100) / 100 * 2.12,
+          y: 0.86 + ((i * 53) % 100) / 100 * 1.48,
+          z: -2.54 - (i % 5) * 0.11,
+          rotX: (i * 0.6) % Math.PI,
+          rotY: (i * 0.9) % Math.PI,
+          rotZ: (i * 0.4) % Math.PI,
+          scale: 0.9 + (i % 5) * 0.16,
+          speedY: 0.22 + (i % 4) * 0.05,
+          swayPhase: i * 0.65,
+          swayAmp: 0.08 + (i % 4) * 0.025,
+          zone: 'window',
+        });
+      }
+    }
+    return list;
+  }, []);
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const color = new THREE.Color();
+    for (let i = 0; i < PETAL_COUNT; i++) {
+      const s = seeds[i];
+      dummy.position.set(s.x, s.y, s.z);
+      dummy.rotation.set(s.rotX, s.rotY, s.rotZ);
+      dummy.scale.setScalar(s.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      color.set(PETAL_COLORS[i % PETAL_COLORS.length]);
+      mesh.setColorAt(i, color);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    invalidate();
+  }, [seeds, dummy, invalidate]);
+
+  useEffect(() => {
+    return () => {
+      petalGeom.dispose();
+    };
+  }, [petalGeom]);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const stepMs = isSoftwareGl ? 170 : 42;
+    let elapsed = 0;
+    const timer = window.setInterval(() => {
+      const mesh = meshRef.current;
+      if (!mesh) return;
+      const dt = stepMs / 1000;
+      elapsed += dt;
+
+      for (let i = 0; i < PETAL_COUNT; i++) {
+        const s = seeds[i];
+        s.y -= dt * s.speedY;
+        s.rotX += dt * 0.85;
+        s.rotY += dt * 0.65;
+        s.rotZ += dt * 0.52;
+
+        if (s.zone === 'window') {
+          if (s.y < 0.84) {
+            s.y = 2.34;
+            s.x = -1.04 + ((i * 31 + Math.floor(elapsed * 13)) % 100) / 100 * 2.08;
+          }
+          const swayX = Math.sin(elapsed * 1.4 + s.swayPhase) * s.swayAmp;
+          dummy.position.set(s.x + swayX, s.y, s.z);
+        } else {
+          if (s.y < 1.18) {
+            s.y = 2.16;
+          }
+          const swayZ = Math.sin(elapsed * 1.3 + s.swayPhase) * s.swayAmp;
+          dummy.position.set(s.x, s.y, s.z + swayZ);
+        }
+
+        dummy.rotation.set(s.rotX, s.rotY, s.rotZ);
+        dummy.scale.setScalar(s.scale);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      invalidate();
+    }, stepMs);
+
+    return () => window.clearInterval(timer);
+  }, [reducedMotion, isSoftwareGl, seeds, dummy, invalidate]);
+
+  return (
+    <instancedMesh ref={meshRef} args={[petalGeom, undefined, PETAL_COUNT]}>
+      <meshStandardMaterial
+        side={THREE.DoubleSide}
+        roughness={0.62}
+        metalness={0.02}
+        emissive="#FADAE4"
+        emissiveIntensity={0.22}
+      />
+    </instancedMesh>
+  );
+};
+
 export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
   atmosphere,
   hoveredTarget,
@@ -33,8 +192,11 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
   const { invalidate } = useThree();
 
   const floorTex = useMemo(() => createHardwoodFloorTexture(), []);
-  const rugTex = useMemo(() => createFabricTexture('#DDD6CB', '#BEB4A5'), []);
-  const trimWoodTex = useMemo(() => createFurnitureWoodTexture('#8E6240', '#6E492D'), []);
+  const rugTex = useMemo(() => createFabricTexture('#E6DDD2', '#C9BBA8'), []);
+  const trimWoodTex = useMemo(
+    () => createFurnitureWoodTexture('#B4865C', '#8C623D'),
+    []
+  );
 
   const skyBundle = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -65,7 +227,7 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
     const arr = new Float32Array(weatherCount * 3);
     for (let i = 0; i < weatherCount; i++) {
       arr[i * 3 + 0] = (((i * 37) % 100) / 100) * 2.1 - 1.05;
-      arr[i * 3 + 1] = (((i * 53) % 100) / 100) * 1.32 + 0.90;
+      arr[i * 3 + 1] = (((i * 53) % 100) / 100) * 1.32 + 0.9;
       arr[i * 3 + 2] = -2.515 - (i % 3) * 0.012;
     }
     return arr;
@@ -73,7 +235,13 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
   const weatherPointsRef = useRef<THREE.Points>(null);
 
   useEffect(() => {
-    if (reducedMotion || atmosphere.weatherKind === 'none') return;
+    if (
+      reducedMotion ||
+      atmosphere.weatherKind === 'none' ||
+      atmosphere.weatherKind === 'petals'
+    ) {
+      return;
+    }
     const stepMs = isSoftwareGl ? 180 : 40;
     const timer = window.setInterval(() => {
       if (!weatherPointsRef.current) return;
@@ -88,18 +256,18 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
         if (atmosphere.weatherKind === 'rain') {
           arr[ix + 1] -= dt * 1.9 * speedFactor;
           arr[ix + 0] -= dt * 0.14;
-          if (arr[ix + 1] < 0.90) {
+          if (arr[ix + 1] < 0.9) {
             arr[ix + 1] = 2.22;
             arr[ix + 0] = (((i * 41) % 100) / 100) * 2.04 - 1.02;
           }
         } else if (
-          atmosphere.weatherKind === 'petals' ||
           atmosphere.weatherKind === 'leaves' ||
           atmosphere.weatherKind === 'snow'
         ) {
-          arr[ix + 1] -= dt * (atmosphere.weatherKind === 'snow' ? 0.26 : 0.32) * speedFactor;
+          arr[ix + 1] -=
+            dt * (atmosphere.weatherKind === 'snow' ? 0.26 : 0.32) * speedFactor;
           arr[ix + 0] += Math.sin(arr[ix + 1] * 4 + i) * dt * 0.16;
-          if (arr[ix + 1] < 0.90) {
+          if (arr[ix + 1] < 0.9) {
             arr[ix + 1] = 2.22;
             arr[ix + 0] = (((i * 29) % 100) / 100) * 2.04 - 1.02;
           }
@@ -124,12 +292,10 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
     switch (atmosphere.weatherKind) {
       case 'rain':
         return '#A5DBFF';
-      case 'petals':
-        return '#F9B8CB';
       case 'snow':
         return '#F0F9FF';
       case 'leaves':
-        return '#F59E0B';
+        return '#D97706';
       case 'stars':
       default:
         return '#EEF2FF';
@@ -162,6 +328,9 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
     onSelectTarget('door');
   };
 
+  const woodWindowFrame = atmosphere.isNight ? '#5C4A40' : '#BE956B';
+  const doorWoodColor = isDoorHighlighted ? '#E8D0B4' : '#CEAA84';
+
   return (
     <group name="bedroom-architecture">
       {/* HARDWOOD FLOOR */}
@@ -170,24 +339,40 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
         <meshStandardMaterial map={floorTex} roughness={0.68} metalness={0.04} />
       </mesh>
 
-      {/* WOVEN AREA RUG */}
-      <mesh position={[-0.08, 0.008, 0.25]} receiveShadow>
+      {/* WOVEN AREA RUG WITH MATCHA / SLATE BORDER */}
+      <mesh position={[-0.14, 0.008, 0.25]} receiveShadow>
         <boxGeometry args={[1.92, 0.016, 1.56]} />
-        <meshStandardMaterial map={rugTex} roughness={0.94} metalness={0.0} />
+        <meshStandardMaterial
+          map={rugTex}
+          color={atmosphere.isNight ? '#44465A' : '#EFE6DA'}
+          roughness={0.94}
+          metalness={0.0}
+        />
       </mesh>
-      <mesh position={[-0.08, 0.017, 0.25]} receiveShadow>
+      <mesh position={[-0.14, 0.017, 0.25]} receiveShadow>
         <boxGeometry args={[1.74, 0.003, 1.38]} />
-        <meshStandardMaterial color={atmosphere.isNight ? '#3B364A' : '#CFC7BC'} roughness={0.95} />
+        <meshStandardMaterial
+          color={atmosphere.isNight ? '#34364A' : '#DCE2D9'}
+          roughness={0.95}
+        />
       </mesh>
 
       {/* LEFT WALL (x = -halfW) */}
-      <mesh position={[-halfW, height / 2, 0]} rotation={[0, Math.PI / 2, 0]} receiveShadow>
+      <mesh
+        position={[-halfW, height / 2, 0]}
+        rotation={[0, Math.PI / 2, 0]}
+        receiveShadow
+      >
         <planeGeometry args={[depth, height]} />
         <meshStandardMaterial color={atmosphere.wallColor} roughness={0.88} />
       </mesh>
 
       {/* RIGHT WALL (x = +halfW) */}
-      <mesh position={[halfW, height / 2, 0]} rotation={[0, -Math.PI / 2, 0]} receiveShadow>
+      <mesh
+        position={[halfW, height / 2, 0]}
+        rotation={[0, -Math.PI / 2, 0]}
+        receiveShadow
+      >
         <planeGeometry args={[depth, height]} />
         <meshStandardMaterial color={atmosphere.wallColor} roughness={0.88} />
       </mesh>
@@ -230,11 +415,17 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
         <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.62} />
       </mesh>
 
-      {/* LARGE BACK WALL WINDOW (ENVIRONMENTAL) */}
+      {/* LARGE BACK WALL WINDOW (WARM TIMBER MULLIONS + ENGAWA SILL) */}
       <group name="back-wall-window" position={[win.x, win.y, -halfD]}>
-        <mesh position={[0, 0, -0.09]}>
-          <planeGeometry args={[win.width + 0.18, win.height + 0.14]} />
+        <mesh position={[0, 0, -0.82]}>
+          <planeGeometry args={[win.width + 1.1, win.height + 0.72]} />
           <meshBasicMaterial map={skyBundle.texture} toneMapped={false} />
+        </mesh>
+
+        {/* Subtle exterior engawa wooden veranda rail outside window */}
+        <mesh position={[0, -win.height / 2 + 0.06, -0.34]}>
+          <boxGeometry args={[win.width + 0.36, 0.028, 0.04]} />
+          <meshStandardMaterial color={woodWindowFrame} roughness={0.7} />
         </mesh>
 
         <mesh position={[0, 0, -0.015]}>
@@ -249,63 +440,109 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
           />
         </mesh>
 
+        {/* Natural Cedar/Oak Window Casing & Sill */}
         <mesh position={[0, win.height / 2 + 0.02, 0.02]} castShadow>
           <boxGeometry args={[win.width + 0.12, 0.07, 0.08]} />
-          <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={woodWindowFrame}
+            roughness={0.58}
+          />
         </mesh>
         <mesh position={[0, -win.height / 2 - 0.022, 0.05]} castShadow receiveShadow>
-          <boxGeometry args={[win.width + 0.16, 0.05, 0.14]} />
-          <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.52} />
+          <boxGeometry args={[win.width + 0.18, 0.05, 0.15]} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={woodWindowFrame}
+            roughness={0.55}
+          />
         </mesh>
         <mesh position={[-win.width / 2 - 0.025, 0, 0.02]} castShadow>
           <boxGeometry args={[0.06, win.height, 0.08]} />
-          <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={woodWindowFrame}
+            roughness={0.58}
+          />
         </mesh>
         <mesh position={[win.width / 2 + 0.025, 0, 0.02]} castShadow>
           <boxGeometry args={[0.06, win.height, 0.08]} />
-          <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={woodWindowFrame}
+            roughness={0.58}
+          />
         </mesh>
         <mesh position={[0, 0, 0.008]}>
-          <boxGeometry args={[0.036, win.height - 0.02, 0.04]} />
-          <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
+          <boxGeometry args={[0.032, win.height - 0.02, 0.038]} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={woodWindowFrame}
+            roughness={0.58}
+          />
         </mesh>
-        <mesh position={[0, 0.18, 0.008]}>
-          <boxGeometry args={[win.width - 0.02, 0.028, 0.036]} />
-          <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
+        <mesh position={[0, 0.20, 0.008]}>
+          <boxGeometry args={[win.width - 0.02, 0.026, 0.034]} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={woodWindowFrame}
+            roughness={0.58}
+          />
         </mesh>
 
-        <mesh position={[0, win.height / 2 + 0.12, 0.075]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.012, 0.012, win.width + 0.56, 12]} />
-          <meshStandardMaterial color="#4B4854" metalness={0.6} roughness={0.35} />
+        {/* Curtain Rail + Flowing Linen Drapes */}
+        <mesh
+          position={[0, win.height / 2 + 0.12, 0.075]}
+          rotation={[0, 0, Math.PI / 2]}
+        >
+          <cylinderGeometry args={[0.011, 0.011, win.width + 0.56, 12]} />
+          <meshStandardMaterial color="#4B433E" metalness={0.55} roughness={0.38} />
         </mesh>
         <mesh position={[-win.width / 2 - 0.16, -0.06, 0.068]} castShadow>
-          <boxGeometry args={[0.24, win.height + 0.30, 0.05]} />
-          <meshStandardMaterial color={atmosphere.isNight ? '#34364A' : '#C9C2BA'} roughness={0.92} />
+          <boxGeometry args={[0.24, win.height + 0.3, 0.048]} />
+          <meshStandardMaterial
+            color={atmosphere.isNight ? '#34364A' : '#EAE0D4'}
+            roughness={0.92}
+          />
         </mesh>
         <mesh position={[win.width / 2 + 0.16, -0.06, 0.068]} castShadow>
-          <boxGeometry args={[0.24, win.height + 0.30, 0.05]} />
-          <meshStandardMaterial color={atmosphere.isNight ? '#34364A' : '#C9C2BA'} roughness={0.92} />
+          <boxGeometry args={[0.24, win.height + 0.3, 0.048]} />
+          <meshStandardMaterial
+            color={atmosphere.isNight ? '#34364A' : '#EAE0D4'}
+            roughness={0.92}
+          />
         </mesh>
       </group>
 
-      {/* EXTERIOR WINDOW WEATHER PARTICLES */}
-      {atmosphere.weatherKind !== 'none' && (
-        <points ref={weatherPointsRef}>
-          <bufferGeometry>
-            <bufferAttribute attach="attributes-position" args={[weatherPositions, 3]} />
-          </bufferGeometry>
-          <pointsMaterial
-            color={weatherColor}
-            size={atmosphere.weatherKind === 'rain' ? 0.022 : 0.03}
-            transparent
-            opacity={atmosphere.weatherKind === 'stars' ? 0.65 : 0.8}
-            sizeAttenuation
-            depthWrite={false}
-          />
-        </points>
+      {/* EXTERIOR WEATHER: INSTANCED 3D SAKURA PETALS FOR SAKURA THEME, POINTS FOR OTHERS */}
+      {atmosphere.weatherKind === 'petals' && (
+        <SakuraPetalsParticles
+          reducedMotion={reducedMotion}
+          isSoftwareGl={isSoftwareGl}
+        />
       )}
 
-      {/* DOOR ON UPPER PART OF LEFT WALL */}
+      {atmosphere.weatherKind !== 'none' &&
+        atmosphere.weatherKind !== 'petals' && (
+          <points ref={weatherPointsRef}>
+            <bufferGeometry>
+              <bufferAttribute
+                attach="attributes-position"
+                args={[weatherPositions, 3]}
+              />
+            </bufferGeometry>
+            <pointsMaterial
+              color={weatherColor}
+              size={atmosphere.weatherKind === 'rain' ? 0.022 : 0.03}
+              transparent
+              opacity={atmosphere.weatherKind === 'stars' ? 0.65 : 0.8}
+              sizeAttenuation
+              depthWrite={false}
+            />
+          </points>
+        )}
+
+      {/* JAPANESE SHOJI-LATTICE BEDROOM DOOR ON UPPER PART OF LEFT WALL */}
       <group
         name="bedroom-door"
         position={[ROOM_LAYOUT.door.x, 0, ROOM_LAYOUT.door.z]}
@@ -314,46 +551,142 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
         onPointerOut={handleDoorPointerOut}
         onClick={handleDoorClick}
       >
-        <mesh position={[-ROOM_LAYOUT.door.width / 2 - 0.03, ROOM_LAYOUT.door.height / 2, 0.02]} castShadow>
-          <boxGeometry args={[0.06, ROOM_LAYOUT.door.height + 0.04, 0.07]} />
-          <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
+        {/* Subtle Exterior Sky / Veranda Glow Behind Door Shoji Glass */}
+        <mesh position={[0, 1.58, -0.26]}>
+          <planeGeometry args={[0.72, 0.82]} />
+          <meshBasicMaterial map={skyBundle.texture} toneMapped={false} />
         </mesh>
-        <mesh position={[ROOM_LAYOUT.door.width / 2 + 0.03, ROOM_LAYOUT.door.height / 2, 0.02]} castShadow>
+
+        {/* Door Frame Casing */}
+        <mesh
+          position={[
+            -ROOM_LAYOUT.door.width / 2 - 0.03,
+            ROOM_LAYOUT.door.height / 2,
+            0.02,
+          ]}
+          castShadow
+        >
           <boxGeometry args={[0.06, ROOM_LAYOUT.door.height + 0.04, 0.07]} />
-          <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={woodWindowFrame}
+            roughness={0.58}
+          />
+        </mesh>
+        <mesh
+          position={[
+            ROOM_LAYOUT.door.width / 2 + 0.03,
+            ROOM_LAYOUT.door.height / 2,
+            0.02,
+          ]}
+          castShadow
+        >
+          <boxGeometry args={[0.06, ROOM_LAYOUT.door.height + 0.04, 0.07]} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={woodWindowFrame}
+            roughness={0.58}
+          />
         </mesh>
         <mesh position={[0, ROOM_LAYOUT.door.height + 0.03, 0.02]} castShadow>
           <boxGeometry args={[ROOM_LAYOUT.door.width + 0.12, 0.06, 0.07]} />
-          <meshStandardMaterial color={atmosphere.wallTrimColor} roughness={0.55} />
-        </mesh>
-
-        <mesh position={[0, ROOM_LAYOUT.door.height / 2, 0.015]} castShadow receiveShadow>
-          <boxGeometry args={[ROOM_LAYOUT.door.width, ROOM_LAYOUT.door.height, 0.04]} />
           <meshStandardMaterial
             map={trimWoodTex}
-            color={isDoorHighlighted ? '#E5CBB0' : '#D2B494'}
-            emissive={isDoorHighlighted ? atmosphere.accentHex : '#000000'}
-            emissiveIntensity={isDoorHighlighted ? 0.18 : 0}
-            roughness={0.62}
+            color={woodWindowFrame}
+            roughness={0.58}
           />
         </mesh>
 
-        <mesh position={[0, 1.48, 0.037]}>
-          <boxGeometry args={[0.58, 0.68, 0.008]} />
-          <meshStandardMaterial color="#B58E68" roughness={0.68} />
+        {/* Lower Solid Wood Door Section & Framing Stiles */}
+        <mesh position={[0, 0.56, 0.015]} castShadow receiveShadow>
+          <boxGeometry args={[ROOM_LAYOUT.door.width, 1.12, 0.04]} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={doorWoodColor}
+            emissive={isDoorHighlighted ? atmosphere.accentHex : '#000000'}
+            emissiveIntensity={isDoorHighlighted ? 0.16 : 0}
+            roughness={0.64}
+          />
         </mesh>
-        <mesh position={[0, 0.58, 0.037]}>
-          <boxGeometry args={[0.58, 0.72, 0.008]} />
-          <meshStandardMaterial color="#B58E68" roughness={0.68} />
+        <mesh
+          position={[-ROOM_LAYOUT.door.width / 2 + 0.065, 1.62, 0.015]}
+          castShadow
+        >
+          <boxGeometry args={[0.13, 1.0, 0.04]} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={doorWoodColor}
+            roughness={0.64}
+          />
+        </mesh>
+        <mesh
+          position={[ROOM_LAYOUT.door.width / 2 - 0.065, 1.62, 0.015]}
+          castShadow
+        >
+          <boxGeometry args={[0.13, 1.0, 0.04]} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={doorWoodColor}
+            roughness={0.64}
+          />
+        </mesh>
+        <mesh position={[0, 2.04, 0.015]} castShadow>
+          <boxGeometry args={[ROOM_LAYOUT.door.width, 0.16, 0.04]} />
+          <meshStandardMaterial
+            map={trimWoodTex}
+            color={doorWoodColor}
+            roughness={0.64}
+          />
         </mesh>
 
-        <mesh position={[0.32, 1.02, 0.048]} castShadow>
-          <boxGeometry args={[0.045, 0.12, 0.016]} />
-          <meshStandardMaterial color="#C8C4BC" metalness={0.82} roughness={0.26} />
+        {/* Upper Translucent Frosted Shoji Glass Pane */}
+        <mesh position={[0, 1.54, 0.012]}>
+          <planeGeometry args={[0.60, 0.84]} />
+          <meshPhysicalMaterial
+            color={atmosphere.isNight ? '#9FA8C7' : '#FFF7EE'}
+            transparent
+            opacity={0.48}
+            roughness={0.55}
+            metalness={0.0}
+          />
         </mesh>
-        <mesh position={[0.27, 1.02, 0.075]} castShadow>
-          <boxGeometry args={[0.11, 0.022, 0.024]} />
-          <meshStandardMaterial color="#D6D3CD" metalness={0.85} roughness={0.22} />
+
+        {/* Kumiko Wooden Lattice Grid over Shoji Glass */}
+        {[-0.15, 0, 0.15].map((kx) => (
+          <mesh key={`v-${kx}`} position={[kx, 1.54, 0.022]}>
+            <boxGeometry args={[0.014, 0.84, 0.016]} />
+            <meshStandardMaterial
+              map={trimWoodTex}
+              color={doorWoodColor}
+              roughness={0.62}
+            />
+          </mesh>
+        ))}
+        {[1.32, 1.54, 1.76].map((ky) => (
+          <mesh key={`h-${ky}`} position={[0, ky, 0.022]}>
+            <boxGeometry args={[0.60, 0.014, 0.016]} />
+            <meshStandardMaterial
+              map={trimWoodTex}
+              color={doorWoodColor}
+              roughness={0.62}
+            />
+          </mesh>
+        ))}
+
+        {/* Lower Recessed Wood Kick Panel */}
+        <mesh position={[0, 0.56, 0.036]}>
+          <boxGeometry args={[0.58, 0.72, 0.008]} />
+          <meshStandardMaterial color="#B58D66" roughness={0.68} />
+        </mesh>
+
+        {/* Brass Lever Handle */}
+        <mesh position={[0.32, 1.0, 0.046]} castShadow>
+          <boxGeometry args={[0.042, 0.12, 0.016]} />
+          <meshStandardMaterial color="#C8A96E" metalness={0.78} roughness={0.28} />
+        </mesh>
+        <mesh position={[0.27, 1.0, 0.072]} castShadow>
+          <boxGeometry args={[0.105, 0.02, 0.022]} />
+          <meshStandardMaterial color="#D6BA82" metalness={0.82} roughness={0.24} />
         </mesh>
       </group>
     </group>

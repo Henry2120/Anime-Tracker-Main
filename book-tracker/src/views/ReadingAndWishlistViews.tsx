@@ -99,26 +99,26 @@ export function CurrentlyReadingView({
 
   return (
     <div className="space-y-5">
-      <section className="archive-walnut-panel relative overflow-hidden rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+      <section className="archive-panel relative overflow-hidden rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[#B49A67]">
-            Candlelit Reading Desks · Active Volumes
+          <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[var(--bt-gold)]">
+            Active Reading · Study Desk
           </p>
-          <h2 className="font-archive-display text-xl font-bold text-[#F4EFE6]">
+          <h2 className="font-archive-display text-xl font-bold text-[var(--bt-ink-strong)]">
             Currently Reading ({reading.length})
           </h2>
-          <p className="text-xs text-[#AEB9C9] mt-0.5">
-            Open folios resting on the walnut reading lecterns.
+          <p className="text-xs text-[var(--bt-ink-muted)] mt-0.5">
+            Books you have open and actively tracking right now.
           </p>
         </div>
-        <span className="archive-brass-plaque rounded px-2.5 py-0.5 font-mono text-xs font-bold">
-          {reading.length} on lectern
+        <span className="archive-brass-plaque rounded px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums">
+          {reading.length} active
         </span>
       </section>
 
       {reading.length === 0 ? (
-        <div className="archive-panel rounded-2xl border-dashed p-10 text-center text-sm text-[#AEB9C9]">
-          No books currently reading. Start one from The Grand Stacks or Acquisitions Room.
+        <div className="archive-panel rounded-2xl border-dashed p-10 text-center text-sm text-[var(--bt-ink-muted)]">
+          No books currently reading. Start one from your Library Shelves or Wishlist.
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -145,14 +145,14 @@ export function CurrentlyReadingView({
                 </button>
                 <div className="flex-1 flex flex-col justify-between min-w-0 space-y-3">
                   <div>
-                    <h3 className="font-editorial font-semibold text-lg text-[#F4EFE6] line-clamp-2">
+                    <h3 className="font-editorial font-semibold text-lg text-[var(--bt-ink-strong)] line-clamp-2">
                       {b.work.title}
                     </h3>
-                    <p className="text-xs text-[#AEB9C9]">
+                    <p className="text-xs text-[var(--bt-ink-muted)]">
                       {b.work.authors.join(', ') || 'Unknown Author'} · Cycle #{cycle.cycleNumber}
                     </p>
                     {cycle.startedAt && (
-                      <p className="mt-1 text-xs font-mono text-[#B49A67]">
+                      <p className="mt-1 text-xs font-mono text-[var(--bt-gold)]">
                         Started {cycle.startedAt}
                       </p>
                     )}
@@ -170,7 +170,7 @@ export function CurrentlyReadingView({
                     <button
                       type="button"
                       onClick={() => updateCycleStatus(cycle.id, 'on_hold')}
-                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#B49A67]/30 px-3 text-xs font-medium text-[#AEB9C9] hover:bg-[#141E30]"
+                      className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 text-xs font-medium text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]"
                     >
                       <Pause className="h-3.5 w-3.5" />
                       Pause
@@ -178,9 +178,9 @@ export function CurrentlyReadingView({
                     <button
                       type="button"
                       onClick={() => onOpenBook(b.work.id)}
-                      className="min-h-[38px] rounded-lg border border-[#B49A67]/35 px-3 text-xs font-semibold text-[#D6BD8A] hover:bg-[#392A24]/60"
+                      className="min-h-[38px] rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-accent-soft)] px-3 text-xs font-semibold text-[var(--bt-accent)] hover:opacity-90"
                     >
-                      Open Folio →
+                      Open Details →
                     </button>
                   </div>
                 </div>
@@ -492,27 +492,27 @@ export function WantToReadView({
 
   return (
     <div className="space-y-6">
-      {/* Acquisitions Counter — Brass Desk & Online Book Discovery */}
-      <section className="archive-walnut-panel rounded-3xl p-5 sm:p-6 space-y-4">
+      {/* Online Book Discovery & Wishlist Addition */}
+      <section className="archive-panel rounded-3xl p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[#B49A67]">
-              Acquisitions Wing · Brass Counter &amp; Catalogue Desk
+            <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[var(--bt-gold)]">
+              Online Book Lookup &amp; Wishlist
             </p>
-            <h2 className="font-archive-display text-lg sm:text-xl font-bold flex items-center gap-2 text-[#F4EFE6]">
-              <Search className="h-4 w-4 text-[#D6BD8A]" />
+            <h2 className="font-archive-display text-lg sm:text-xl font-bold flex items-center gap-2 text-[var(--bt-ink-strong)]">
+              <Search className="h-4 w-4 text-[var(--bt-accent)]" />
               {t('wishlist.discoverTitle')}
             </h2>
-            <p className="text-xs text-[#AEB9C9]">{t('wishlist.discoverSubtitle')}</p>
+            <p className="text-xs text-[var(--bt-ink-muted)]">{t('wishlist.discoverSubtitle')}</p>
           </div>
-          <span className="archive-brass-plaque rounded px-2.5 py-0.5 font-mono text-xs font-bold shrink-0">
-            {wishlist.length} reserved
+          <span className="archive-brass-plaque rounded px-2.5 py-0.5 font-mono text-xs font-bold shrink-0 tabular-nums">
+            {wishlist.length} saved
           </span>
         </div>
 
         <form onSubmit={handleDiscoverSearch} className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[#AEB9C9]" />
+            <Search className="pointer-events-none absolute left-3 top-3.5 h-4 w-4 text-[var(--bt-ink-muted)]" />
             <input
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -523,7 +523,7 @@ export function WantToReadView({
           <button
             type="submit"
             disabled={searching || !searchInput.trim()}
-            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[#B49A67] px-4 py-2 text-sm font-semibold text-[#0B1120] hover:bg-[#D6BD8A] disabled:opacity-50"
+            className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-4 py-2 text-sm font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 disabled:opacity-50"
           >
             {searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
             {t('wishlist.searchButton')}
@@ -531,21 +531,21 @@ export function WantToReadView({
         </form>
 
         {offlineError && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#B49A67]/45 bg-[#141E30] px-3 py-2 text-xs text-[#D6BD8A]">
+          <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-[var(--bt-warning-soft)] px-3 py-2 text-xs text-[var(--bt-warning)]">
             <WifiOff className="h-4 w-4 shrink-0" />
             <span>{offlineError}</span>
           </div>
         )}
 
         {searchError && (
-          <div className="flex items-center gap-2 rounded-xl border border-red-400/40 bg-red-950/50 px-3 py-2 text-xs text-red-200">
+          <div className="flex items-center gap-2 rounded-xl border border-rose-500/40 bg-[var(--bt-danger-soft)] px-3 py-2 text-xs text-[var(--bt-danger)]">
             <AlertTriangle className="h-4 w-4 shrink-0" />
             <span>{searchError}</span>
           </div>
         )}
 
         {saveMessage && (
-          <div className="flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-950/50 px-3 py-2 text-xs text-emerald-200">
+          <div className="flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-[var(--bt-success-soft)] px-3 py-2 text-xs text-[var(--bt-success)]">
             <CheckCircle2 className="h-4 w-4 shrink-0" />
             <span>{saveMessage}</span>
           </div>
@@ -555,34 +555,34 @@ export function WantToReadView({
         {selectedCandidate && (
           <form
             onSubmit={handleSaveToWishlist}
-            className="archive-panel rounded-2xl border-[#B49A67]/50 p-4 space-y-4"
+            className="archive-panel rounded-2xl border-[var(--bt-border-strong)] p-4 space-y-4"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="space-y-0.5">
-                <h3 className="font-archive-display text-sm font-semibold text-[#F4EFE6]">
-                  Inspect &amp; Edit Before Reserving to Wishlist
+                <h3 className="font-archive-display text-sm font-semibold text-[var(--bt-ink-strong)]">
+                  Inspect &amp; Edit Before Adding to Wishlist
                 </h3>
-                <p className="text-[11px] font-mono text-[#AEB9C9]">
+                <p className="text-[11px] font-mono text-[var(--bt-ink-muted)]">
                   Source: {(selectedCandidate.sources ?? [selectedCandidate.provider]).join(' + ')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={resetPreviewDraft}
-                className="rounded-lg p-1.5 text-[#AEB9C9] hover:bg-[#141E30]"
+                className="rounded-lg p-1.5 text-[var(--bt-ink-muted)] hover:bg-[var(--bt-surface-soft)]"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {draftDuplicate && (draftDuplicate.inLibrary || draftDuplicate.inWishlist) && (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#B49A67]/45 bg-[#392A24]/70 px-3 py-2 text-xs text-[#D6BD8A]">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/45 bg-[var(--bt-warning-soft)] px-3 py-2 text-xs text-[var(--bt-warning)]">
                 <span>
                   {draftDuplicate.inLibrary && draftDuplicate.inWishlist
                     ? 'Already in your Owned Library and Wishlist.'
                     : draftDuplicate.inLibrary
-                      ? 'This volume is already cataloged in your Owned Library.'
-                      : 'This volume is already reserved on your Wishlist.'}
+                      ? 'This book is already cataloged in your Owned Library.'
+                      : 'This book is already saved on your Wishlist.'}
                 </span>
                 {draftDuplicate.matchingBook && (
                   <button
@@ -590,7 +590,7 @@ export function WantToReadView({
                     onClick={() => onOpenBook(draftDuplicate.matchingBook!.work.id)}
                     className="font-semibold underline"
                   >
-                    Open Existing Folio
+                    Open Existing Book
                   </button>
                 )}
               </div>
@@ -602,14 +602,14 @@ export function WantToReadView({
                   <img
                     src={draftCoverPreview || sanitizeCoverUrl(draftCoverUrl)!}
                     alt={draftTitle || 'Cover preview'}
-                    className="w-24 h-36 rounded-lg object-cover border border-[#B49A67]/35"
+                    className="w-24 h-36 rounded-lg object-cover border border-[var(--bt-border-strong)]"
                   />
                 ) : (
-                  <div className="w-24 h-36 rounded-lg border border-dashed border-[#B49A67]/40 bg-[#0B1120] flex items-center justify-center text-[#AEB9C9]">
+                  <div className="w-24 h-36 rounded-lg border border-dashed border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] flex items-center justify-center text-[var(--bt-ink-muted)]">
                     <ImagePlus className="h-5 w-5" />
                   </div>
                 )}
-                <label className="block cursor-pointer rounded-md border border-[#B49A67]/35 bg-[#0B1120] py-1 text-center text-[10px] font-semibold text-[#D6BD8A] hover:border-[#B49A67]">
+                <label className="block cursor-pointer rounded-md border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] py-1 text-center text-[10px] font-semibold text-[var(--bt-ink-strong)] hover:border-[var(--bt-accent)]">
                   Upload Cover
                   <input
                     type="file"
@@ -622,7 +622,7 @@ export function WantToReadView({
 
               <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <div className="sm:col-span-2">
-                  <label className="block font-semibold text-[#AEB9C9] mb-1">Title *</label>
+                  <label className="block font-semibold text-[var(--bt-ink-muted)] mb-1">Title *</label>
                   <input
                     required
                     value={draftTitle}
@@ -631,7 +631,7 @@ export function WantToReadView({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#AEB9C9] mb-1">Authors</label>
+                  <label className="block font-semibold text-[var(--bt-ink-muted)] mb-1">Authors</label>
                   <input
                     value={draftAuthors}
                     onChange={(e) => setDraftAuthors(e.target.value)}
@@ -639,7 +639,7 @@ export function WantToReadView({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#AEB9C9] mb-1">Translators</label>
+                  <label className="block font-semibold text-[var(--bt-ink-muted)] mb-1">Translators</label>
                   <input
                     value={draftTranslators}
                     onChange={(e) => setDraftTranslators(e.target.value)}
@@ -647,7 +647,7 @@ export function WantToReadView({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#AEB9C9] mb-1">Publishers</label>
+                  <label className="block font-semibold text-[var(--bt-ink-muted)] mb-1">Publishers</label>
                   <input
                     value={draftPublishers}
                     onChange={(e) => setDraftPublishers(e.target.value)}
@@ -655,7 +655,9 @@ export function WantToReadView({
                   />
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#AEB9C9] mb-1">ISBN-13 / EAN-13</label>
+                  <label className="block font-semibold text-[var(--bt-ink-muted)] mb-1">
+                    ISBN-13 / EAN-13
+                  </label>
                   <input
                     value={draftIsbn}
                     onChange={(e) => setDraftIsbn(e.target.value)}
@@ -664,7 +666,7 @@ export function WantToReadView({
                 </div>
                 <div className="grid grid-cols-3 gap-2">
                   <div>
-                    <label className="block font-semibold text-[#AEB9C9] mb-1">Format</label>
+                    <label className="block font-semibold text-[var(--bt-ink-muted)] mb-1">Format</label>
                     <select
                       value={draftFormat}
                       onChange={(e) => setDraftFormat(e.target.value as BookFormat)}
@@ -678,7 +680,7 @@ export function WantToReadView({
                     </select>
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#AEB9C9] mb-1">Year</label>
+                    <label className="block font-semibold text-[var(--bt-ink-muted)] mb-1">Year</label>
                     <input
                       type="number"
                       value={draftYear}
@@ -687,7 +689,7 @@ export function WantToReadView({
                     />
                   </div>
                   <div>
-                    <label className="block font-semibold text-[#AEB9C9] mb-1">Pages</label>
+                    <label className="block font-semibold text-[var(--bt-ink-muted)] mb-1">Pages</label>
                     <input
                       type="number"
                       value={draftPages}
@@ -697,7 +699,9 @@ export function WantToReadView({
                   </div>
                 </div>
                 <div>
-                  <label className="block font-semibold text-[#AEB9C9] mb-1">Wishlist Note (optional)</label>
+                  <label className="block font-semibold text-[var(--bt-ink-muted)] mb-1">
+                    Wishlist Note (optional)
+                  </label>
                   <input
                     value={draftNotes}
                     onChange={(e) => setDraftNotes(e.target.value)}
@@ -712,14 +716,14 @@ export function WantToReadView({
               <button
                 type="button"
                 onClick={resetPreviewDraft}
-                className="rounded-lg border border-[#B49A67]/30 px-3 py-1.5 text-xs font-medium text-[#AEB9C9]"
+                className="rounded-lg border border-[var(--bt-border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--bt-ink-muted)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingWishlist || !draftTitle.trim()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#B49A67] px-4 py-1.5 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bt-accent)] px-4 py-1.5 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 disabled:opacity-50"
               >
                 <Plus className="h-3.5 w-3.5" />
                 {savingWishlist ? 'Adding...' : t('wishlist.addToWishlist')}
@@ -732,12 +736,12 @@ export function WantToReadView({
         {hasSearched && !searching && (
           <div className="space-y-2.5">
             {providerStatuses.length > 0 && (
-              <p className="text-[11px] font-mono text-[#AEB9C9]">
+              <p className="text-[11px] font-mono text-[var(--bt-ink-muted)]">
                 Checked {providerStatuses.length} providers · Found {combinedResults.length} candidate(s)
               </p>
             )}
             {combinedResults.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-[#B49A67]/35 bg-[#0B1120]/60 p-4 text-center text-xs text-[#AEB9C9]">
+              <p className="rounded-xl border border-dashed border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] p-4 text-center text-xs text-[var(--bt-ink-muted)]">
                 No matching books found online for &ldquo;{searchInput.trim()}&rdquo;. Try an ISBN-13, EAN-13, or different title/author keywords.
               </p>
             ) : (
@@ -754,23 +758,23 @@ export function WantToReadView({
                         <img
                           src={safeThumb}
                           alt={c.title}
-                          className="h-20 w-14 rounded object-cover border border-[#B49A67]/30 shrink-0"
+                          className="h-20 w-14 rounded object-cover border border-[var(--bt-border)] shrink-0"
                         />
                       ) : (
-                        <div className="h-20 w-14 rounded bg-[#0B1120] border border-[#B49A67]/20 shrink-0" />
+                        <div className="h-20 w-14 rounded bg-[var(--bt-surface-soft)] border border-[var(--bt-border)] shrink-0" />
                       )}
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded bg-[#0B1120] border border-[#B49A67]/25 px-1.5 py-0.5 text-[10px] font-mono text-[#AEB9C9]">
+                          <span className="rounded bg-[var(--bt-surface-soft)] border border-[var(--bt-border)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--bt-ink-muted)]">
                             {(c.sources ?? [c.provider]).join(' + ')}
                           </span>
                           {dup.inLibrary && (
-                            <span className="rounded bg-emerald-950/70 border border-emerald-500/40 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                            <span className="rounded bg-[var(--bt-success-soft)] border border-emerald-500/40 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--bt-success)]">
                               In Library
                             </span>
                           )}
                           {dup.inWishlist && (
-                            <span className="rounded bg-[#392A24] border border-[#B49A67]/40 px-1.5 py-0.5 text-[10px] font-semibold text-[#D6BD8A]">
+                            <span className="rounded bg-[var(--bt-gold-soft)] border border-[var(--bt-border-strong)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--bt-gold)]">
                               In Wishlist
                             </span>
                           )}
@@ -779,16 +783,16 @@ export function WantToReadView({
                               href={c.sourceUrl}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-0.5 text-[10px] text-[#7797C9] hover:underline"
+                              className="inline-flex items-center gap-0.5 text-[10px] text-[var(--bt-info)] hover:underline"
                             >
                               Source <ExternalLink className="h-2.5 w-2.5" />
                             </a>
                           )}
                         </div>
-                        <p className="text-sm font-semibold text-[#F4EFE6] line-clamp-1">
+                        <p className="text-sm font-semibold text-[var(--bt-ink-strong)] line-clamp-1">
                           {c.title}
                         </p>
-                        <p className="text-xs text-[#AEB9C9] truncate">
+                        <p className="text-xs text-[var(--bt-ink-muted)] truncate">
                           {c.authors.join(', ') || 'Unknown Author'}
                           {c.publishers.length > 0 ? ` · ${c.publishers[0]}` : ''}
                         </p>
@@ -796,7 +800,7 @@ export function WantToReadView({
                           <button
                             type="button"
                             onClick={() => handleSelectCandidate(c)}
-                            className="rounded-lg bg-[#B49A67] px-2.5 py-1 text-xs font-semibold text-[#0B1120] hover:bg-[#D6BD8A]"
+                            className="rounded-lg bg-[var(--bt-accent)] px-2.5 py-1 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90"
                           >
                             Preview &amp; Add to Wishlist
                           </button>
@@ -804,7 +808,7 @@ export function WantToReadView({
                             <button
                               type="button"
                               onClick={() => onOpenBook(dup.matchingBook!.work.id)}
-                              className="text-xs font-semibold text-[#7797C9] hover:underline"
+                              className="text-xs font-semibold text-[var(--bt-info)] hover:underline"
                             >
                               Open Existing
                             </button>
@@ -820,19 +824,19 @@ export function WantToReadView({
         )}
       </section>
 
-      {/* Standing Walnut Acquisitions Display Shelf */}
+      {/* Saved Wishlist Display Shelf */}
       <section className="archive-bookcase-frame rounded-3xl p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#B49A67]/25 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bt-border)] pb-3">
           <div>
-            <p className="font-archive-display text-[10px] uppercase tracking-[0.18em] text-[#B49A67]">
-              Standing Acquisitions Display
+            <p className="font-archive-display text-[10px] uppercase tracking-[0.18em] text-[var(--bt-gold)]">
+              Saved Wishlist
             </p>
-            <h2 className="font-archive-display text-lg sm:text-xl font-bold text-[#F4EFE6]">
-              {t('nav.wishlist')} Ledger ({wishlist.length})
+            <h2 className="font-archive-display text-lg sm:text-xl font-bold text-[var(--bt-ink-strong)]">
+              {t('nav.wishlist')} ({wishlist.length})
             </h2>
           </div>
           {acquireNotice && (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-950/60 px-3 py-1 text-xs text-emerald-200">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-[var(--bt-success-soft)] px-3 py-1 text-xs text-[var(--bt-success)]">
               <CheckCircle2 className="h-3.5 w-3.5" />
               {acquireNotice}
             </span>
@@ -840,8 +844,8 @@ export function WantToReadView({
         </div>
 
         {wishlist.length === 0 ? (
-          <div className="archive-panel rounded-2xl border-dashed p-10 text-center text-sm text-[#AEB9C9]">
-            Your acquisitions display is clear. Search at the brass desk above to reserve volumes online or add items via + Add Book.
+          <div className="archive-panel rounded-2xl border-dashed p-10 text-center text-sm text-[var(--bt-ink-muted)]">
+            Your wishlist is empty. Search above to save books online or add items via + Add Book.
           </div>
         ) : (
           <div className="space-y-0">
@@ -864,10 +868,10 @@ export function WantToReadView({
                   </button>
                   <div className="flex-1 min-w-0 flex flex-col justify-between">
                     <div>
-                      <h3 className="font-editorial font-semibold text-base text-[#F4EFE6] line-clamp-2">
+                      <h3 className="font-editorial font-semibold text-base text-[var(--bt-ink-strong)] line-clamp-2">
                         {b.work.title}
                       </h3>
-                      <p className="text-xs text-[#AEB9C9] truncate">
+                      <p className="text-xs text-[var(--bt-ink-muted)] truncate">
                         {b.work.authors.join(', ') || 'Unknown Author'}
                       </p>
                     </div>
@@ -875,8 +879,8 @@ export function WantToReadView({
                       <button
                         type="button"
                         onClick={() => handleMoveToOwned(b)}
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[#B49A67] px-2.5 text-[11px] font-semibold text-[#0B1120] hover:bg-[#D6BD8A]"
-                        title="Mark this volume as owned and move it into your Library"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-[var(--bt-accent)] px-2.5 text-[11px] font-semibold text-[var(--bt-accent-ink)] hover:opacity-90"
+                        title="Mark this book as owned and move it into your Library"
                       >
                         <Library className="h-3 w-3" />
                         {t('wishlist.acquireOwned')}
@@ -892,7 +896,7 @@ export function WantToReadView({
                                 status: 'currently_reading',
                               })
                         }
-                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#7797C9]/45 bg-[#141E30] px-2.5 text-[11px] font-semibold text-[#7797C9] hover:text-[#F4EFE6]"
+                        className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-sage-soft)] px-2.5 text-[11px] font-semibold text-[var(--bt-sage)] hover:opacity-90"
                       >
                         <Play className="h-3 w-3" />
                         Read
@@ -900,9 +904,9 @@ export function WantToReadView({
                       <button
                         type="button"
                         onClick={() => onOpenBook(b.work.id)}
-                        className="min-h-[34px] rounded-lg border border-[#B49A67]/30 px-2.5 text-[11px] font-medium text-[#AEB9C9] hover:text-[#F4EFE6]"
+                        className="min-h-[34px] rounded-lg border border-[var(--bt-border)] px-2.5 text-[11px] font-medium text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]"
                       >
-                        Folio
+                        Details
                       </button>
                     </div>
                   </div>
@@ -940,27 +944,27 @@ export function ReadingHistoryView({
 
   return (
     <div className="space-y-6">
-      <section className="archive-walnut-panel rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
+      <section className="archive-panel rounded-3xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[#B49A67]">
-            Upper Mezzanine Gallery · Archive Chronicles
+          <p className="font-archive-display text-[11px] uppercase tracking-[0.18em] text-[var(--bt-gold)]">
+            Personal Library · Reading History
           </p>
-          <h2 className="font-archive-display text-xl font-bold text-[#F4EFE6]">
+          <h2 className="font-archive-display text-xl font-bold text-[var(--bt-ink-strong)]">
             Reading History &amp; Re-Reads ({allCycles.length} cycles)
           </h2>
         </div>
-        <span className="archive-brass-plaque rounded px-2.5 py-0.5 font-mono text-xs font-bold">
+        <span className="archive-brass-plaque rounded px-2.5 py-0.5 font-mono text-xs font-bold tabular-nums">
           {allCycles.length} cycles
         </span>
       </section>
 
       <section className="space-y-2.5">
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-[#AEB9C9]">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-[var(--bt-ink-muted)]">
           Completed &amp; Logged Reading Cycles
         </h3>
         {allCycles.length === 0 ? (
-          <div className="archive-panel rounded-2xl border-dashed p-8 text-center text-sm text-[#AEB9C9]">
-            No reading cycles logged yet. Start reading any book in The Grand Stacks or Acquisitions Room to record history here.
+          <div className="archive-panel rounded-2xl border-dashed p-8 text-center text-sm text-[var(--bt-ink-muted)]">
+            No reading cycles logged yet. Start reading any book in your shelves or wishlist to record history here.
           </div>
         ) : (
           allCycles.map(({ cycle, book, edition }) => (
@@ -969,15 +973,15 @@ export function ReadingHistoryView({
               className="archive-panel flex flex-wrap items-center justify-between gap-3 rounded-xl p-3.5 text-xs"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <BookOpen className="h-4 w-4 text-[#B49A67] shrink-0" />
+                <BookOpen className="h-4 w-4 text-[var(--bt-gold)] shrink-0" />
                 <div className="min-w-0">
-                  <p className="font-editorial font-semibold text-base text-[#F4EFE6] truncate">
+                  <p className="font-editorial font-semibold text-base text-[var(--bt-ink-strong)] truncate">
                     {book.work.title}{' '}
-                    <span className="font-mono text-xs text-[#B49A67]">
+                    <span className="font-mono text-xs text-[var(--bt-gold)]">
                       (Cycle #{cycle.cycleNumber})
                     </span>
                   </p>
-                  <p className="text-[#AEB9C9] capitalize">
+                  <p className="text-[var(--bt-ink-muted)] capitalize">
                     {cycle.status.replace('_', ' ')}
                     {cycle.startedAt ? ` · Started ${cycle.startedAt}` : ''}
                     {cycle.finishedAt ? ` · Finished ${cycle.finishedAt}` : ''}
@@ -994,7 +998,7 @@ export function ReadingHistoryView({
                       status: 'currently_reading',
                     })
                   }
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[#B49A67]/35 bg-[#101827] px-3 py-1 font-semibold text-[#D6BD8A] hover:border-[#B49A67]"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 py-1 font-semibold text-[var(--bt-ink-strong)] hover:border-[var(--bt-accent)]"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Re-read
@@ -1002,9 +1006,9 @@ export function ReadingHistoryView({
                 <button
                   type="button"
                   onClick={() => onOpenBook(book.work.id)}
-                  className="min-h-[34px] rounded-lg bg-[#392A24] border border-[#B49A67]/40 px-3 py-1 font-semibold text-[#F4EFE6] hover:bg-[#4B362C]"
+                  className="min-h-[34px] rounded-lg bg-[var(--bt-accent)] px-3 py-1 font-semibold text-[var(--bt-accent-ink)] hover:opacity-90"
                 >
-                  Open Folio
+                  Open Book
                 </button>
               </div>
             </div>

@@ -1,39 +1,28 @@
 /* ============================================================================
-   THE MIDNIGHT ARCHIVE — 2.5D Spatial Architectural System
-   Deep moonlit navy, carved dark walnut, antique gold filigree, aged parchment
+   ANIVERSE BOOK TRACKER — Cozy Japanese Personal Library & Bedroom Theme System
+   Theme-reactive via CSS custom properties injected from resolveBookTrackerTheme
    ============================================================================ */
 
 .midnight-archive-shell {
-  --archive-navy: #101827;
-  --archive-abyss: #0B1120;
-  --archive-walnut: #392A24;
-  --archive-walnut-deep: #241914;
-  --archive-gold: #B49A67;
-  --archive-gold-bright: #D6BD8A;
-  --archive-silver: #AEB9C9;
-  --archive-magic-blue: #7797C9;
-  --archive-violet: #776B9C;
-  --archive-parchment: #D8C9A7;
-  --archive-parchment-ink: #241B12;
-  --archive-ivory: #F4EFE6;
-  --font-archive-display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  --font-archive-display: 'Fraunces', 'Cormorant Garamond', Georgia, serif;
   --font-archive-serif: 'Cormorant Garamond', 'Lora', 'Fraunces', Georgia, serif;
-  color: var(--archive-ivory);
+  color: var(--bt-ink, #362923);
+  background-color: var(--bt-bg, #fbf6ef);
   font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
 }
 
 .midnight-archive-shell .font-archive-display {
   font-family: var(--font-archive-display);
-  letter-spacing: 0.03em;
+  letter-spacing: -0.01em;
 }
 
 .midnight-archive-shell .font-editorial {
   font-family: var(--font-archive-serif);
 }
 
-/* Protect Book Tracker surfaces & contrast from root [data-theme] .bg-white / h1 overrides, while letting shared AppearanceSelector / CustomThemeEditorModal keep its own colors */
-.midnight-archive-shell :is(h1, h2, h3, h4):not(.aniverse-appearance-control *):not(#book-bedroom-environment *) {
-  color: #F4EFE6 !important;
+/* Protect headings inside Book Tracker shell from root global overrides without clobbering AppearanceSelector or 3D overlays */
+.midnight-archive-shell :is(h1, h2, h3, h4):not(.aniverse-appearance-control *):not(#book-bedroom-environment *):not(.archive-parchment-sheet *) {
+  color: var(--bt-ink-strong, #241913);
 }
 
 .midnight-archive-shell .archive-parchment-sheet h1,
@@ -41,170 +30,129 @@
 .midnight-archive-shell .archive-parchment-sheet h3,
 .midnight-archive-shell .archive-parchment-sheet h4,
 .midnight-archive-shell .archive-parchment-ink {
-  color: #231910 !important;
+  color: var(--bt-parchment-ink, #2d2118) !important;
 }
 
+/* Form controls inside modals & shelf filters */
 .midnight-archive-shell .archive-modal input,
 .midnight-archive-shell .archive-modal textarea,
 .midnight-archive-shell .archive-modal select,
 .midnight-archive-shell input.archive-input,
 .midnight-archive-shell textarea.archive-input,
 .midnight-archive-shell select.archive-input {
-  background-color: #0B1120 !important;
-  color: #F4EFE6 !important;
-  border-color: rgba(180, 154, 103, 0.36) !important;
+  background-color: var(--bt-input-bg, #ffffff);
+  color: var(--bt-ink-strong, #241913);
+  border-color: var(--bt-border-strong, rgba(168, 128, 92, 0.42));
 }
 
+.midnight-archive-shell .archive-modal input::placeholder,
+.midnight-archive-shell .archive-modal textarea::placeholder,
+.midnight-archive-shell input.archive-input::placeholder,
+.midnight-archive-shell textarea.archive-input::placeholder {
+  color: var(--bt-ink-muted, #766457);
+  opacity: 0.78;
+}
+
+/* Neutralize leftover Tailwind light/dark modal utility classes cleanly under active Book Tracker theme */
 .midnight-archive-shell .archive-modal .bg-white,
+.midnight-archive-shell .archive-modal .bg-white\/80,
 .midnight-archive-shell .archive-modal .bg-stone-50,
 .midnight-archive-shell .archive-modal .bg-stone-50\/70,
-.midnight-archive-shell .archive-modal .bg-white\/80 {
-  background-color: #141E30 !important;
-  border-color: rgba(180, 154, 103, 0.25) !important;
-  color: #ECE6D8 !important;
+.midnight-archive-shell .archive-modal .bg-slate-900 {
+  background-color: var(--bt-surface, #fffdf9) !important;
+  border-color: var(--bt-border, rgba(168, 128, 92, 0.24)) !important;
+  color: var(--bt-ink, #362923) !important;
+}
+
+.midnight-archive-shell .archive-modal .bg-stone-100,
+.midnight-archive-shell .archive-modal .bg-stone-200 {
+  background-color: var(--bt-surface-soft, #f7efe4) !important;
+  color: var(--bt-ink, #362923) !important;
 }
 
 .midnight-archive-shell .archive-modal .text-stone-900,
 .midnight-archive-shell .archive-modal .text-stone-800,
-.midnight-archive-shell .archive-modal .text-stone-700 {
-  color: #ECE6D8 !important;
+.midnight-archive-shell .archive-modal .text-stone-700,
+.midnight-archive-shell .archive-modal .text-slate-100 {
+  color: var(--bt-ink-strong, #241913) !important;
 }
 
 .midnight-archive-shell .archive-modal .text-stone-600,
-.midnight-archive-shell .archive-modal .text-stone-500 {
-  color: #AEB9C9 !important;
+.midnight-archive-shell .archive-modal .text-stone-500,
+.midnight-archive-shell .archive-modal .text-slate-400 {
+  color: var(--bt-ink-muted, #766457) !important;
 }
 
-/* Layered spatial backdrops */
-.archive-backdrop {
-  background:
-    radial-gradient(ellipse 92% 56% at 50% -6%, rgba(119, 151, 201, 0.24), transparent 68%),
-    radial-gradient(circle at 14% 26%, rgba(119, 107, 156, 0.16), transparent 46%),
-    radial-gradient(circle at 86% 74%, rgba(180, 154, 103, 0.12), transparent 50%),
-    linear-gradient(180deg, rgba(11, 17, 32, 0.95) 0%, rgba(16, 24, 39, 0.94) 55%, rgba(8, 12, 23, 0.98) 100%);
+.midnight-archive-shell .archive-modal .border-stone-200,
+.midnight-archive-shell .archive-modal .border-stone-300,
+.midnight-archive-shell .archive-modal .border-slate-700,
+.midnight-archive-shell .archive-modal .border-slate-800 {
+  border-color: var(--bt-border, rgba(168, 128, 92, 0.24)) !important;
 }
 
+/* Spatial Backdrops */
+.archive-backdrop,
 .archive-backdrop-embedded {
   background:
-    radial-gradient(ellipse 92% 56% at 50% -6%, rgba(119, 151, 201, 0.2), transparent 68%),
-    radial-gradient(circle at 14% 26%, rgba(119, 107, 156, 0.13), transparent 46%),
-    radial-gradient(circle at 86% 74%, rgba(180, 154, 103, 0.1), transparent 50%),
-    linear-gradient(180deg, rgba(11, 17, 32, 0.8) 0%, rgba(16, 24, 39, 0.78) 55%, rgba(8, 12, 23, 0.88) 100%);
+    radial-gradient(ellipse 90% 56% at 50% -6%, var(--bt-accent-soft, rgba(199, 91, 120, 0.14)), transparent 68%),
+    radial-gradient(circle at 14% 26%, var(--bt-sage-soft, rgba(109, 139, 116, 0.12)), transparent 46%),
+    linear-gradient(180deg, var(--bt-bg, #fbf6ef) 0%, var(--bt-bg-elevated, #f4ece1) 100%);
 }
 
-/* Warm candlelight boost overlay triggered by hanging lantern control */
-.archive-lantern-warm .archive-warm-veil {
-  opacity: 1;
-}
-
-.archive-warm-veil {
-  opacity: 0.22;
-  background:
-    radial-gradient(circle at 22% 35%, rgba(214, 165, 92, 0.22), transparent 48%),
-    radial-gradient(circle at 78% 35%, rgba(214, 165, 92, 0.22), transparent 48%),
-    radial-gradient(circle at 50% 82%, rgba(180, 130, 62, 0.18), transparent 52%);
-  transition: opacity 420ms ease;
-}
-
-/* Architectural 2.5D surfaces */
+/* Cozy Paper & Wood Panels */
 .archive-panel {
-  background: linear-gradient(165deg, rgba(20, 29, 48, 0.92) 0%, rgba(11, 17, 32, 0.96) 100%);
-  border: 1px solid rgba(180, 154, 103, 0.28);
-  box-shadow:
-    0 18px 42px -18px rgba(4, 7, 16, 0.85),
-    inset 0 1px 0 rgba(214, 189, 138, 0.12);
+  background: var(--bt-surface, #fffdf9);
+  border: 1px solid var(--bt-border, rgba(168, 128, 92, 0.24));
+  box-shadow: var(--bt-shadow, 0 20px 44px -18px rgba(68, 43, 28, 0.16));
 }
 
 .archive-walnut-panel {
   background:
     repeating-linear-gradient(
       90deg,
-      rgba(255, 255, 255, 0.016) 0px,
-      rgba(255, 255, 255, 0.016) 2px,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 2px,
       transparent 2px,
-      transparent 9px
+      transparent 11px
     ),
-    linear-gradient(180deg, #392A24 0%, #2A1D17 55%, #1D130F 100%);
-  border: 1px solid rgba(180, 154, 103, 0.36);
-  box-shadow:
-    0 22px 46px -18px rgba(3, 5, 12, 0.92),
-    inset 0 1px 0 rgba(214, 189, 138, 0.2);
-}
-
-.archive-stone-arch {
-  background:
-    linear-gradient(180deg, rgba(24, 34, 56, 0.96) 0%, rgba(14, 21, 37, 0.97) 65%, rgba(29, 20, 15, 0.95) 100%);
-  border: 1px solid rgba(180, 154, 103, 0.34);
-  border-radius: 999px 999px 1.25rem 1.25rem / 150px 150px 1.25rem 1.25rem;
-  box-shadow:
-    0 24px 48px -18px rgba(2, 5, 14, 0.92),
-    inset 0 2px 18px rgba(119, 151, 201, 0.12),
-    inset 0 1px 0 rgba(214, 189, 138, 0.26);
-  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 220ms ease, box-shadow 240ms ease;
-}
-
-.archive-stone-arch:hover,
-.archive-stone-arch:focus-visible {
-  transform: translateY(-4px) scale(1.012);
-  border-color: rgba(214, 189, 138, 0.72);
-  box-shadow:
-    0 28px 54px -16px rgba(2, 5, 14, 0.96),
-    0 0 26px rgba(180, 154, 103, 0.18),
-    inset 0 2px 22px rgba(119, 151, 201, 0.2),
-    inset 0 1px 0 rgba(214, 189, 138, 0.42);
+    linear-gradient(180deg, var(--bt-wood, #e6d5c1) 0%, var(--bt-wood-mid, #d7bfa4) 100%);
+  border: 1px solid var(--bt-border-strong, rgba(168, 128, 92, 0.42));
+  box-shadow: var(--bt-shadow, 0 18px 38px -16px rgba(68, 43, 28, 0.2));
 }
 
 .archive-parchment-sheet {
-  background:
-    radial-gradient(circle at 15% 18%, rgba(255, 248, 228, 0.44), transparent 52%),
-    radial-gradient(circle at 86% 82%, rgba(145, 114, 68, 0.2), transparent 48%),
-    linear-gradient(165deg, #E5D8B9 0%, #D8C9A7 55%, #C9B58C 100%);
-  border: 1px solid rgba(138, 108, 60, 0.56);
-  color: #241B12;
+  background: var(--bt-parchment, linear-gradient(165deg, #fbf4e6 0%, #f1e4cc 100%));
+  border: 1px solid var(--bt-border-strong, rgba(168, 128, 92, 0.36));
+  color: var(--bt-parchment-ink, #2d2118);
   box-shadow:
-    0 16px 32px -14px rgba(4, 7, 16, 0.75),
-    inset 0 0 28px rgba(102, 74, 34, 0.16);
+    0 14px 28px -14px rgba(54, 41, 35, 0.22),
+    inset 0 0 24px rgba(168, 128, 92, 0.12);
 }
 
 .archive-brass-plaque {
-  background: linear-gradient(180deg, #C7AC76 0%, #9E814D 52%, #7D6234 100%);
-  border: 1px solid rgba(244, 232, 198, 0.45);
-  color: #161008;
-  box-shadow:
-    0 4px 10px -2px rgba(0, 0, 0, 0.75),
-    inset 0 1px 0 rgba(255, 248, 224, 0.55);
+  background: var(--bt-gold-soft, rgba(196, 152, 85, 0.18));
+  border: 1px solid var(--bt-border-strong, rgba(168, 128, 92, 0.4));
+  color: var(--bt-ink-strong, #241913);
 }
 
-/* Bookcase framing & heavy walnut shelf ledge */
+/* Physical Bookcase Frame & Shelf Ledges */
 .archive-bookcase-frame {
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.08) 0px,
-      rgba(0, 0, 0, 0.08) 1px,
-      transparent 1px,
-      transparent 14px
-    ),
-    linear-gradient(180deg, #2D1F19 0%, #1F1511 60%, #160E0B 100%);
-  border: 2px solid rgba(180, 154, 103, 0.36);
-  box-shadow:
-    inset 0 18px 34px -10px rgba(0, 0, 0, 0.72),
-    0 26px 56px -18px rgba(2, 4, 10, 0.94);
+  background: var(--bt-bookcase-bg, linear-gradient(180deg, #ead8c3 0%, #dfc7ae 100%));
+  border: 1.5px solid var(--bt-border-strong, rgba(168, 128, 92, 0.42));
+  box-shadow: var(--bt-shadow, 0 24px 52px -18px rgba(68, 43, 28, 0.22));
 }
 
 .archive-shelf-alcove {
-  background: linear-gradient(180deg, rgba(9, 13, 24, 0.72) 0%, rgba(16, 11, 8, 0.42) 100%);
-  box-shadow: inset 0 12px 24px -8px rgba(0, 0, 0, 0.78);
+  background: var(--bt-bookcase-alcove, linear-gradient(180deg, rgba(112, 80, 56, 0.12) 0%, rgba(255, 253, 249, 0.25) 100%));
+  box-shadow: inset 0 8px 18px -10px rgba(64, 42, 24, 0.22);
 }
 
 .archive-shelf-ledge {
-  height: 16px;
-  background: linear-gradient(180deg, #563E33 0%, #392A24 45%, #1E140F 100%);
-  border-top: 1px solid rgba(214, 189, 138, 0.34);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.65);
-  box-shadow:
-    0 12px 20px -6px rgba(2, 4, 10, 0.95),
-    inset 0 2px 3px rgba(255, 232, 186, 0.1);
+  height: 15px;
+  background: var(--bt-wood-ledge, linear-gradient(180deg, #caa885 0%, #b18963 62%, #8e6744 100%));
+  border-top: 1px solid rgba(255, 250, 242, 0.45);
+  border-bottom: 1px solid rgba(64, 42, 24, 0.28);
+  box-shadow: 0 10px 18px -8px rgba(54, 41, 35, 0.34);
 }
 
 /* Book spine 2.5D depth, ribbing, and pull-out animation */
@@ -212,31 +160,31 @@
   position: relative;
   transform-origin: bottom center;
   box-shadow:
-    inset 3px 0 6px rgba(255, 255, 255, 0.16),
-    inset -5px 0 9px rgba(0, 0, 0, 0.52),
-    3px 6px 12px rgba(4, 7, 15, 0.75);
+    inset 3px 0 6px rgba(255, 255, 255, 0.18),
+    inset -4px 0 8px rgba(0, 0, 0, 0.36),
+    2px 5px 10px rgba(34, 22, 14, 0.28);
   transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease, filter 200ms ease;
 }
 
 .archive-spine-item:hover,
 .archive-spine-item:focus-visible {
-  transform: translateY(-10px) scale(1.03);
+  transform: translateY(-9px) scale(1.03);
   box-shadow:
     inset 3px 0 8px rgba(255, 255, 255, 0.22),
-    inset -5px 0 9px rgba(0, 0, 0, 0.5),
-    0 16px 26px -6px rgba(0, 0, 0, 0.88),
-    0 0 16px rgba(180, 154, 103, 0.34);
+    inset -4px 0 8px rgba(0, 0, 0, 0.34),
+    0 14px 22px -8px rgba(34, 22, 14, 0.38),
+    0 0 0 2px var(--bt-accent, #c75b78);
 }
 
 .archive-spine-pulling {
-  transform: translateY(-22px) scale(1.09) rotate(-2deg) !important;
+  transform: translateY(-20px) scale(1.08) rotate(-2deg) !important;
   box-shadow:
-    0 24px 36px -6px rgba(0, 0, 0, 0.94),
-    0 0 24px rgba(214, 189, 138, 0.52) !important;
+    0 20px 30px -8px rgba(34, 22, 14, 0.42),
+    0 0 0 2px var(--bt-gold, #c49855) !important;
   z-index: 20;
 }
 
-/* Open Ancient Folio gutter seam & ribbon tabs */
+/* Open Folio Spread Animations */
 .archive-folio-spread {
   animation: archiveFolioOpen 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -251,9 +199,9 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(0, 0, 0, 0.36) 48%,
-    rgba(180, 154, 103, 0.18) 50%,
-    rgba(0, 0, 0, 0.36) 52%,
+    rgba(64, 42, 24, 0.16) 48%,
+    var(--bt-border-strong, rgba(168, 128, 92, 0.25)) 50%,
+    rgba(64, 42, 24, 0.16) 52%,
     transparent 100%
   );
 }
@@ -262,44 +210,21 @@
   animation: archivePageTurn 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Cohesive room-to-room spatial camera transitions */
-@keyframes archiveEnterWing {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.975);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
 @keyframes archiveZoomShelf {
   from {
     opacity: 0;
-    transform: scale(0.94);
+    transform: scale(0.96) translateY(6px);
   }
   to {
     opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes archiveStepBack {
-  from {
-    opacity: 0;
-    transform: scale(1.035);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
+    transform: scale(1) translateY(0);
   }
 }
 
 @keyframes archiveFolioOpen {
   from {
     opacity: 0;
-    transform: scale(0.93) translateY(12px);
+    transform: scale(0.94) translateY(10px);
   }
   to {
     opacity: 1;
@@ -318,354 +243,17 @@
   }
 }
 
-@keyframes archiveFloat {
-  0%, 100% { transform: translateY(0px) rotate(-1.2deg); }
-  50% { transform: translateY(-9px) rotate(1.4deg); }
-}
-
-@keyframes archiveLanternSway {
-  0%, 100% { transform: rotate(-1.4deg); }
-  50% { transform: rotate(1.4deg); }
-}
-
-@keyframes archiveCandleFlicker {
-  0%, 100% { opacity: 0.85; transform: scale(1); }
-  45% { opacity: 1; transform: scale(1.06); }
-  75% { opacity: 0.78; transform: scale(0.97); }
-}
-
-@keyframes archiveMoteDrift {
-  0% { transform: translateY(0px) translateX(0px); opacity: 0.16; }
-  50% { transform: translateY(-20px) translateX(7px); opacity: 0.52; }
-  100% { transform: translateY(-40px) translateX(-4px); opacity: 0.12; }
-}
-
-.archive-transition-enter-wing {
-  animation: archiveEnterWing 260ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
 .archive-transition-zoom-shelf {
-  animation: archiveZoomShelf 260ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.archive-transition-step-back {
-  animation: archiveStepBack 260ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.animate-archive-float {
-  animation: archiveFloat 6.8s ease-in-out infinite;
-}
-
-.animate-archive-lantern {
-  transform-origin: top center;
-  animation: archiveLanternSway 5.5s ease-in-out infinite;
-}
-
-.animate-archive-candle {
-  animation: archiveCandleFlicker 3.2s ease-in-out infinite;
-}
-
-.animate-archive-mote {
-  animation: archiveMoteDrift 10s ease-in-out infinite;
-}
-
-/* Desktop subtle parallax driven by --archive-px / --archive-py */
-.archive-parallax-far {
-  transform: translate3d(calc(var(--archive-px, 0px) * 0.4), calc(var(--archive-py, 0px) * 0.4), 0);
-  transition: transform 240ms ease-out;
-}
-
-.archive-parallax-mid {
-  transform: translate3d(calc(var(--archive-px, 0px) * 0.9), calc(var(--archive-py, 0px) * 0.9), 0);
-  transition: transform 200ms ease-out;
-}
-
-/* ============================================================================
-   FIRST-PERSON MIDNIGHT ARCHIVE ROOM (Genuine 2.5D Perspective Room)
-   ============================================================================ */
-.archive-room-stage {
-  perspective: 980px;
-  perspective-origin: 50% 44%;
-  overflow: hidden;
-  background: radial-gradient(ellipse 85% 65% at 50% 34%, #15213B 0%, #090E1B 70%, #050811 100%);
-}
-
-.archive-room-camera {
-  transform-style: preserve-3d;
-  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1), filter 380ms ease;
-  will-change: transform;
-}
-
-.archive-room-camera-room {
-  transform: translate3d(0, 0, 0) scale(1) rotateY(0deg);
-}
-
-.archive-room-camera-computer {
-  transform: translate3d(0, -17%, 220px) scale(1.24);
-  filter: brightness(0.76);
-}
-
-.archive-room-camera-shelf_left {
-  transform: translate3d(25%, 2%, 170px) scale(1.18) rotateY(-18deg);
-  filter: brightness(0.76);
-}
-
-.archive-room-camera-shelf_middle {
-  transform: translate3d(0, 9%, 210px) scale(1.22);
-  filter: brightness(0.76);
-}
-
-.archive-room-camera-shelf_right {
-  transform: translate3d(-25%, 2%, 170px) scale(1.18) rotateY(18deg);
-  filter: brightness(0.76);
-}
-
-/* Vaulted Upper Ceiling & Side Architectural Walls */
-.archive-ceiling-vault {
-  background:
-    radial-gradient(ellipse 68% 95% at 50% 100%, transparent 48%, rgba(8, 11, 20, 0.88) 100%),
-    linear-gradient(180deg, #060912 0%, #101727 72%, rgba(16, 23, 39, 0) 100%);
-}
-
-.archive-back-wall {
-  background:
-    radial-gradient(ellipse 52% 62% at 50% 24%, rgba(119, 151, 201, 0.16), transparent 72%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.012) 0px,
-      rgba(255, 255, 255, 0.012) 1px,
-      transparent 1px,
-      transparent 64px
-    ),
-    linear-gradient(180deg, #0B1222 0%, #111A2E 52%, #1A1412 100%);
-}
-
-/* Perspective Herringbone Timber Floor & Runner Rug */
-.archive-floor-plane {
-  transform-origin: bottom center;
-  transform: perspective(640px) rotateX(62deg);
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(180, 154, 103, 0.055) 0px,
-      rgba(180, 154, 103, 0.055) 1px,
-      transparent 1px,
-      transparent 48px
-    ),
-    repeating-linear-gradient(
-      0deg,
-      rgba(0, 0, 0, 0.24) 0px,
-      rgba(0, 0, 0, 0.24) 2px,
-      transparent 2px,
-      transparent 34px
-    ),
-    radial-gradient(ellipse 65% 75% at 50% 15%, rgba(214, 189, 138, 0.12), transparent 72%),
-    linear-gradient(180deg, #120C0A 0%, #241812 58%, #312118 100%);
-  border-top: 2px solid rgba(180, 154, 103, 0.24);
-}
-
-.archive-floor-runner {
-  background:
-    linear-gradient(
-      90deg,
-      rgba(180, 154, 103, 0.35) 0%,
-      rgba(180, 154, 103, 0.35) 4%,
-      #131C31 4%,
-      #19233D 50%,
-      #131C31 96%,
-      rgba(180, 154, 103, 0.35) 96%,
-      rgba(180, 154, 103, 0.35) 100%
-    );
-  box-shadow: 0 0 28px rgba(0, 0, 0, 0.72);
-}
-
-/* Physical 2.5D Room Bookcases (Not Cards) */
-.archive-room-bookcase {
-  transform-style: preserve-3d;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.12) 0px,
-      rgba(0, 0, 0, 0.12) 1px,
-      transparent 1px,
-      transparent 18px
-    ),
-    linear-gradient(180deg, #2D1F18 0%, #201510 55%, #130C09 100%);
-  border: 2px solid rgba(154, 124, 72, 0.42);
-  box-shadow:
-    inset 0 20px 38px -10px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(232, 206, 152, 0.2),
-    0 24px 60px -12px rgba(2, 4, 10, 0.96);
-  transition: border-color 240ms ease, box-shadow 260ms ease, filter 240ms ease;
-}
-
-.archive-room-bookcase:hover,
-.archive-room-bookcase:focus-visible {
-  border-color: rgba(214, 189, 138, 0.88);
-  box-shadow:
-    inset 0 20px 38px -10px rgba(0, 0, 0, 0.72),
-    inset 0 0 34px rgba(214, 189, 138, 0.16),
-    0 0 40px rgba(214, 189, 138, 0.24),
-    0 26px 64px -10px rgba(2, 4, 10, 0.98);
-  filter: brightness(1.09);
-}
-
-.archive-room-bookcase-left {
-  transform-origin: left center;
-  transform: rotateY(22deg) translateZ(14px);
-}
-
-.archive-room-bookcase-middle {
-  transform: translateX(-50%) translateZ(-70px);
-}
-
-.archive-room-bookcase-right {
-  transform-origin: right center;
-  transform: rotateY(-22deg) translateZ(14px);
-}
-
-@media (min-width: 768px) {
-  .archive-room-bookcase-left {
-    transform: rotateY(33deg) translateZ(20px);
-  }
-
-  .archive-room-bookcase-right {
-    transform: rotateY(-33deg) translateZ(20px);
-  }
-}
-
-.archive-shelf-wing-target-glow {
-  border-color: rgba(214, 189, 138, 0.98) !important;
-  box-shadow:
-    0 0 46px rgba(214, 189, 138, 0.58),
-    0 22px 48px -10px rgba(0, 0, 0, 0.92),
-    inset 0 0 30px rgba(214, 189, 138, 0.28) !important;
-}
-
-/* Foreground Substantial Walnut Desk & Physical Objects */
-.archive-desk-surface {
-  background:
-    radial-gradient(ellipse 46% 70% at 18% 36%, var(--desk-lamp-glow, rgba(242, 198, 121, 0.22)), transparent 72%),
-    radial-gradient(ellipse 42% 60% at 50% 30%, rgba(119, 151, 201, 0.14), transparent 72%),
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.016) 0px,
-      rgba(255, 255, 255, 0.016) 2px,
-      transparent 2px,
-      transparent 22px
-    ),
-    linear-gradient(180deg, #4E372B 0%, #37251D 48%, #261812 100%);
-  border-top: 2px solid rgba(214, 189, 138, 0.44);
-  box-shadow:
-    0 -20px 52px rgba(2, 4, 11, 0.86),
-    inset 0 2px 8px rgba(255, 234, 190, 0.16);
-}
-
-.archive-desk-front-lip {
-  background: linear-gradient(180deg, #3D2A20 0%, #261913 55%, #160E0A 100%);
-  border-top: 1px solid rgba(214, 189, 138, 0.35);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.82);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.88);
-}
-
-.archive-desk-apron {
-  background: linear-gradient(180deg, #18100C 0%, #0C0806 100%);
-}
-
-.archive-desk-blotter {
-  background:
-    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.03), transparent 72%),
-    linear-gradient(180deg, #1A2233 0%, #101624 100%);
-  border: 1px solid rgba(180, 154, 103, 0.38);
-  box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.65),
-    inset 0 0 0 3px rgba(180, 154, 103, 0.1);
-}
-
-/* Physical Computer Monitor & Keyboard on Desk */
-.archive-physical-monitor {
-  background: linear-gradient(180deg, #2A211C 0%, #1A1411 100%);
-  border: 2px solid rgba(180, 154, 103, 0.54);
-  box-shadow:
-    0 18px 34px -8px rgba(0, 0, 0, 0.92),
-    0 0 30px rgba(119, 151, 201, 0.22),
-    inset 0 1px 0 rgba(244, 232, 198, 0.25);
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 220ms ease,
-    box-shadow 240ms ease;
-}
-
-.archive-physical-monitor:hover,
-.archive-physical-monitor:focus-visible {
-  transform: translateY(-3px) scale(1.018);
-  border-color: rgba(214, 189, 138, 0.94);
-  box-shadow:
-    0 22px 42px -8px rgba(0, 0, 0, 0.96),
-    0 0 38px rgba(214, 189, 138, 0.3),
-    0 0 26px rgba(119, 151, 201, 0.38);
-}
-
-.archive-physical-screen {
-  background:
-    radial-gradient(ellipse 80% 55% at 50% 25%, rgba(119, 151, 201, 0.26), transparent 72%),
-    linear-gradient(180deg, #0E172A 0%, #070C17 100%);
-  box-shadow: inset 0 0 18px rgba(119, 151, 201, 0.18);
-}
-
-.archive-physical-keyboard {
-  transform: perspective(260px) rotateX(34deg);
-  transform-origin: center bottom;
-  background: linear-gradient(180deg, #281E19 0%, #17110E 100%);
-  border: 1px solid rgba(180, 154, 103, 0.42);
-  box-shadow: 0 8px 14px rgba(0, 0, 0, 0.78);
-}
-
-/* Smooth delayed entrance for Shelf / Computer focus overlays after room camera glides */
-@keyframes archiveOverlayReveal {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.archive-overlay-reveal {
-  animation: archiveOverlayReveal 280ms cubic-bezier(0.22, 1, 0.36, 1) 110ms both;
-}
-
-/* Floating Newly Registered Book Flight Overlay (compositor-only transform/opacity) */
-.archive-floating-book {
-  transition: transform 1050ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 320ms ease,
-    filter 420ms ease;
-  will-change: transform, opacity;
+  animation: archiveZoomShelf 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-archive-float,
-  .animate-archive-lantern,
-  .animate-archive-candle,
-  .animate-archive-mote,
-  .archive-transition-enter-wing,
   .archive-transition-zoom-shelf,
-  .archive-transition-step-back,
-  .archive-overlay-reveal,
   .archive-folio-spread,
   .animate-folio-page-turn,
-  .archive-stone-arch,
-  .archive-spine-item,
-  .archive-parallax-far,
-  .archive-parallax-mid,
-  .archive-room-camera,
-  .archive-room-bookcase,
-  .archive-physical-monitor,
-  .archive-floating-book {
+  .archive-spine-item {
     animation: none !important;
     transition: none !important;
     transform: none !important;
   }
 }
-
