@@ -10,6 +10,7 @@ import type {
   Review,
   Work,
 } from '../types/domain';
+import { migrateLegacyStorageAssignments } from './storageMigration';
 
 export const BackupTablesSchema = z.object({
   works: z.array(z.record(z.unknown())).default([]),
@@ -214,6 +215,7 @@ export async function applyBackupRestore(
     }
   );
 
+  await migrateLegacyStorageAssignments();
   return { importedRecords };
 }
 

@@ -16,13 +16,22 @@ import {
 } from 'lucide-react';
 import { ArchiveTransitionStage } from '../components/ArchiveTransitionStage';
 import { CoverImage } from '../components/CoverImage';
+import { StorageMoveControl } from '../components/Bedroom/interfaces/StorageMoveControl';
 import type { EnrichedBookRecord } from '../hooks/useLibraryData';
 import { useI18n } from '../i18n/useI18n';
 import { deleteShelf, saveShelf } from '../services/libraryService';
-import type { BookFormat, Shelf } from '../types/domain';
+import type { BookFormat, BookStorageLocation, Shelf } from '../types/domain';
+import {
+  ALL_STORAGE_LOCATIONS,
+  getBooksForStorageLocation,
+  getPrimaryStorageLocation,
+  getUnassignedBooks,
+  normalizeStorageLocation,
+  STORAGE_LOCATION_META,
+} from '../utils/bookshelfPlacement';
 import { getDeterministicBookSpineStyle } from '../utils/bookSpine';
 
-export type ShelfBucketKey = '__all__' | '__unshelved__' | string;
+export type ShelfBucketKey = '__all__' | '__unshelved__' | '__unassigned__' | `__loc:${BookStorageLocation}` | string;
 
 interface LibraryViewProps {
   books: EnrichedBookRecord[];
@@ -89,12 +98,28 @@ export function LibraryView({
     return Array.from(set).sort();
   }, [books]);
 
+  const customShelves = useMemo(
+    () =>
+      shelves.filter(
+        (s) => !s.position && !normalizeStorageLocation(s.name)
+      ),
+    [shelves]
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return books.filter((b) => {
       if (ownershipFilter === 'owned' && b.ownedCopiesCount === 0) return false;
       if (ownershipFilter === 'wishlist' && b.wishlistCopiesCount === 0) return false;
-      if (shelfFilter !== 'all' && !b.shelfIds.includes(shelfFilter)) return false;
+      if (shelfFilter === '__unassigned__') {
+        const isUnassigned = getUnassignedBooks([b], shelves).length > 0;
+        if (!isUnassigned) return false;
+      } else if (shelfFilter.startsWith('__loc:')) {
+        const loc = shelfFilter.slice(6) as BookStorageLocation;
+        if (getBooksForStorageLocation([b], shelves, loc).length === 0) return false;
+      } else if (shelfFilter !== 'all' && !b.shelfIds.includes(shelfFilter)) {
+        return false;
+      }
       if (formatFilter !== 'all' && !b.editions.some((e) => e.format === formatFilter)) return false;
       if (langFilter !== 'all' && !b.editions.some((e) => e.language.toUpperCase() === langFilter)) {
         return false;
@@ -112,7 +137,7 @@ export function LibraryView({
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [books, query, ownershipFilter, formatFilter, langFilter, shelfFilter]);
+  }, [books, shelves, query, ownershipFilter, formatFilter, langFilter, shelfFilter]);
 
   const bookcaseBays = useMemo(
     () =>
@@ -122,28 +147,37 @@ export function LibraryView({
           label: 'All Volumes',
           bayBooks: filtered,
         },
-        ...shelves.map((s) => ({
+        ...ALL_STORAGE_LOCATIONS.map((loc) => ({
+          key: `__loc:${loc}` as ShelfBucketKey,
+          label: STORAGE_LOCATION_META[loc].label,
+          bayBooks: getBooksForStorageLocation(filtered, shelves, loc),
+        })),
+        {
+          key: '__unassigned__' as ShelfBucketKey,
+          label: 'Unassigned Storage',
+          bayBooks: getUnassignedBooks(filtered, shelves),
+        },
+        ...customShelves.map((s) => ({
           key: s.id as ShelfBucketKey,
           label: s.name,
           bayBooks: filtered.filter((b) => b.shelfIds.includes(s.id)),
         })),
-        {
-          key: '__unshelved__' as ShelfBucketKey,
-          label: 'Unshelved Books',
-          bayBooks: filtered.filter((b) => b.shelfIds.length === 0),
-        },
       ],
-    [filtered, shelves]
+    [filtered, shelves, customShelves]
   );
 
   // Books displayed inside the focused Bookcase
   const aisleBooks = useMemo(() => {
     if (selectedShelfKey === '__all__') return filtered;
-    if (selectedShelfKey === '__unshelved__') {
-      return filtered.filter((b) => b.shelfIds.length === 0);
+    if (selectedShelfKey === '__unshelved__' || selectedShelfKey === '__unassigned__') {
+      return getUnassignedBooks(filtered, shelves);
+    }
+    if (selectedShelfKey.startsWith('__loc:')) {
+      const loc = selectedShelfKey.slice(6) as BookStorageLocation;
+      return getBooksForStorageLocation(filtered, shelves, loc);
     }
     return filtered.filter((b) => b.shelfIds.includes(selectedShelfKey));
-  }, [filtered, selectedShelfKey]);
+  }, [filtered, shelves, selectedShelfKey]);
 
   const shelfRows = useMemo(() => {
     const chunkSize = aisleDisplay === 'spines' ? 11 : 6;
@@ -157,7 +191,10 @@ export function LibraryView({
   const inspectedBook =
     aisleBooks.find((b) => b.work.id === inspectedWorkId) ?? aisleBooks[0] ?? null;
 
-  const activeShelfObj = shelves.find((s) => s.id === selectedShelfKey) ?? null;
+  const activeShelfObj = customShelves.find((s) => s.id === selectedShelfKey) ?? null;
+  const activeStorageLoc: BookStorageLocation | null = selectedShelfKey.startsWith('__loc:')
+    ? (selectedShelfKey.slice(6) as BookStorageLocation)
+    : null;
 
   const handlePullAndOpenBook = (workId: string) => {
     setInspectedWorkId(workId);
@@ -317,12 +354,35 @@ export function LibraryView({
               onChange={(e) => setShelfFilter(e.target.value)}
               className="archive-input min-h-[34px] rounded-lg border px-2.5 py-1 text-xs font-medium"
             >
-              <option value="all">All Shelves</option>
-              {shelves.map((s) => (
-                <option key={s.id} value={s.id}>
-                  Shelf: {s.name}
-                </option>
-              ))}
+              <option value="all">All Storage &amp; Shelves</option>
+              <option value="__unassigned__">Unassigned Storage</option>
+              <optgroup label="Bedroom Bookshelves">
+                {ALL_STORAGE_LOCATIONS.filter((loc) =>
+                  loc.startsWith('top_') || loc.startsWith('bottom_')
+                ).map((loc) => (
+                  <option key={loc} value={`__loc:${loc}`}>
+                    {STORAGE_LOCATION_META[loc].label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Desk Cabinet Drawers">
+                {ALL_STORAGE_LOCATIONS.filter((loc) =>
+                  loc.startsWith('drawer_')
+                ).map((loc) => (
+                  <option key={loc} value={`__loc:${loc}`}>
+                    {STORAGE_LOCATION_META[loc].label}
+                  </option>
+                ))}
+              </optgroup>
+              {customShelves.length > 0 && (
+                <optgroup label="Custom Shelves">
+                  {customShelves.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      Shelf: {s.name}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           )}
 
@@ -461,9 +521,11 @@ export function LibraryView({
                     <h2 className="font-archive-display text-lg sm:text-xl font-bold text-[var(--bt-ink-strong)] truncate">
                       {selectedShelfKey === '__all__'
                         ? 'Complete Library'
-                        : selectedShelfKey === '__unshelved__'
-                          ? 'Unshelved Books'
-                          : activeShelfObj?.name ?? 'Shelf'}
+                        : selectedShelfKey === '__unshelved__' || selectedShelfKey === '__unassigned__'
+                          ? 'Unassigned Storage'
+                          : activeStorageLoc
+                            ? STORAGE_LOCATION_META[activeStorageLoc].label
+                            : activeShelfObj?.name ?? 'Shelf'}
                     </h2>
                   )}
                 </div>
@@ -720,14 +782,21 @@ export function LibraryView({
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handlePullAndOpenBook(inspectedBook.work.id)}
-                    className="inline-flex min-h-[42px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-4 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 shrink-0"
-                  >
-                    <BookOpen className="h-3.5 w-3.5" />
-                    Pull &amp; Open Book
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <StorageMoveControl
+                      book={inspectedBook}
+                      shelves={shelves}
+                      compact
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handlePullAndOpenBook(inspectedBook.work.id)}
+                      className="inline-flex min-h-[42px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-4 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 shrink-0"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" />
+                      Pull &amp; Open Book
+                    </button>
+                  </div>
                 </div>
               )}
             </section>
@@ -744,38 +813,46 @@ export function LibraryView({
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
-              {filtered.map((b) => (
-                <button
-                  key={b.work.id}
-                  type="button"
-                  onClick={() => onOpenBook(b.work.id)}
-                  className="archive-panel group flex flex-col rounded-2xl p-3 text-left transition-all hover:border-[var(--bt-accent)] hover:-translate-y-0.5"
-                >
-                  <CoverImage
-                    title={b.work.title}
-                    author={b.work.authors[0]}
-                    edition={b.primaryEdition}
-                  />
-                  <div className="mt-2.5 space-y-1 flex-1">
-                    <h3 className="font-editorial text-sm font-semibold text-[var(--bt-ink-strong)] line-clamp-2 group-hover:text-[var(--bt-accent)]">
-                      {b.work.title}
-                    </h3>
-                    <p className="text-xs text-[var(--bt-ink-muted)] truncate">
-                      {b.work.authors.join(', ') || 'Unknown Author'}
-                    </p>
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-[var(--bt-border)] flex items-center justify-between text-[11px] font-mono text-[var(--bt-ink-muted)]">
-                    <span>
-                      {b.ownedCopiesCount > 0 ? `${b.ownedCopiesCount} owned` : '0 owned'}
-                    </span>
-                    {b.activeCycle && (
-                      <span className="text-[var(--bt-gold)] font-semibold capitalize">
-                        {b.activeCycle.status.replace('_', ' ')}
+              {filtered.map((b) => {
+                const storageLoc = getPrimaryStorageLocation(b, shelves);
+                return (
+                  <button
+                    key={b.work.id}
+                    type="button"
+                    onClick={() => onOpenBook(b.work.id)}
+                    className="archive-panel group flex flex-col rounded-2xl p-3 text-left transition-all hover:border-[var(--bt-accent)] hover:-translate-y-0.5"
+                  >
+                    <CoverImage
+                      title={b.work.title}
+                      author={b.work.authors[0]}
+                      edition={b.primaryEdition}
+                    />
+                    <div className="mt-2.5 space-y-1 flex-1">
+                      <h3 className="font-editorial text-sm font-semibold text-[var(--bt-ink-strong)] line-clamp-2 group-hover:text-[var(--bt-accent)]">
+                        {b.work.title}
+                      </h3>
+                      <p className="text-xs text-[var(--bt-ink-muted)] truncate">
+                        {b.work.authors.join(', ') || 'Unknown Author'}
+                      </p>
+                      <p className="text-[10px] font-mono text-[var(--bt-gold)] truncate">
+                        {storageLoc
+                          ? STORAGE_LOCATION_META[storageLoc].shortLabel
+                          : 'Unassigned'}
+                      </p>
+                    </div>
+                    <div className="mt-2 pt-2 border-t border-[var(--bt-border)] flex items-center justify-between text-[11px] font-mono text-[var(--bt-ink-muted)]">
+                      <span>
+                        {b.ownedCopiesCount > 0 ? `${b.ownedCopiesCount} owned` : '0 owned'}
                       </span>
-                    )}
-                  </div>
-                </button>
-              ))}
+                      {b.activeCycle && (
+                        <span className="text-[var(--bt-gold)] font-semibold capitalize">
+                          {b.activeCycle.status.replace('_', ' ')}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
         </>

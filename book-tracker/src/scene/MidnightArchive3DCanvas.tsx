@@ -114,15 +114,17 @@ export function MidnightArchive3DCanvas({
   }, [materials, books.length, lanternWarmth, atmosphere]);
 
   const activeShelf: BookshelfPosition | null =
-    viewpoint === 'shelf_left'
-      ? 'left'
-      : viewpoint === 'shelf_middle'
-        ? 'middle'
-        : viewpoint === 'shelf_right'
-          ? 'right'
-          : viewpoint === 'inspect_book'
-            ? inspectShelf
-            : null;
+    viewpoint === 'shelf_top_left'
+      ? 'top_left'
+      : viewpoint === 'shelf_top_right'
+        ? 'top_right'
+        : viewpoint === 'shelf_bottom_left'
+          ? 'bottom_left'
+          : viewpoint === 'shelf_bottom_right'
+            ? 'bottom_right'
+            : viewpoint === 'inspect_book'
+              ? inspectShelf
+              : null;
 
   const targetSlotIndex = useMemo(() => {
     if (!floatingPlacement) return 0;
@@ -170,7 +172,7 @@ export function MidnightArchive3DCanvas({
       }}
       onCreated={handleCreated}
       className="h-full w-full block"
-      aria-label={`Interactive 3D library interior showing desk workstation and ${BOOKSHELF_META.left.label}, ${BOOKSHELF_META.middle.label}, and ${BOOKSHELF_META.right.label}`}
+      aria-label={`Interactive 3D library interior showing desk workstation and ${BOOKSHELF_META.top_left.label}, ${BOOKSHELF_META.top_right.label}, ${BOOKSHELF_META.bottom_left.label}, and ${BOOKSHELF_META.bottom_right.label}`}
     >
       <LibraryCameraRig
         viewpoint={viewpoint}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -17,6 +17,10 @@ import {
 import { BookDetailModal } from './components/BookDetailModal';
 import { ConflictResolutionModal } from './components/ConflictResolutionModal';
 import { BedroomHomeScene } from './components/Bedroom/BedroomHomeScene';
+import type { BedroomFocusTarget } from './components/Bedroom/bedroomTypes';
+import { DedicatedDrawerInterface } from './components/Bedroom/interfaces/DedicatedDrawerInterface';
+import { DedicatedJournalInterface } from './components/Bedroom/interfaces/DedicatedJournalInterface';
+import { DedicatedScannerInterface } from './components/Bedroom/interfaces/DedicatedScannerInterface';
 import { PhysicalBookshelfView } from './components/PhysicalBookshelfView';
 import { PWAInstallPrompt } from './components/PWAInstallBanner';
 import { db } from './db/dexie';
@@ -24,9 +28,17 @@ import { useLibrarySnapshot } from './hooks/useLibraryData';
 import { I18nProvider, useI18n } from './i18n/useI18n';
 import { isSupabaseConfigured } from './lib/supabase';
 import { restoreSoftDeletedEntity } from './services/libraryService';
+import { migrateLegacyStorageAssignments } from './services/storageMigration';
 import { runSyncCycle } from './sync/syncEngine';
-import type { BookshelfPosition } from './types/domain';
-import { BOOKSHELF_META } from './utils/bookshelfPlacement';
+import type {
+  BookStorageLocation,
+  BookshelfPosition,
+  CabinetDrawerPosition,
+} from './types/domain';
+import {
+  BOOKSHELF_META,
+  CABINET_DRAWER_META,
+} from './utils/bookshelfPlacement';
 import { resolveBookTrackerTheme } from './utils/bookTrackerTheme';
 import type { ShelfBucketKey } from './views/LibraryView';
 
@@ -39,9 +51,16 @@ import {
 
 export type BookViewpoint =
   | 'room'
-  | 'shelf_left'
-  | 'shelf_middle'
-  | 'shelf_right'
+  | 'shelf_top_left'
+  | 'shelf_top_right'
+  | 'shelf_bottom_left'
+  | 'shelf_bottom_right'
+  | 'drawer_left_upper'
+  | 'drawer_left_lower'
+  | 'drawer_right_upper'
+  | 'drawer_right_lower'
+  | 'journal'
+  | 'scanner'
   | 'computer'
   | 'inspect_book';
 
@@ -93,16 +112,22 @@ export function App({
 function viewpointToShelfPosition(
   vp: BookViewpoint
 ): BookshelfPosition | null {
-  if (vp === 'shelf_left') return 'left';
-  if (vp === 'shelf_middle') return 'middle';
-  if (vp === 'shelf_right') return 'right';
+  if (vp === 'shelf_top_left') return 'top_left';
+  if (vp === 'shelf_top_right') return 'top_right';
+  if (vp === 'shelf_bottom_left') return 'bottom_left';
+  if (vp === 'shelf_bottom_right') return 'bottom_right';
   return null;
 }
 
 function shelfPositionToViewpoint(pos: BookshelfPosition): BookViewpoint {
-  if (pos === 'left') return 'shelf_left';
-  if (pos === 'right') return 'shelf_right';
-  return 'shelf_middle';
+  if (pos === 'top_left') return 'shelf_top_left';
+  if (pos === 'top_right') return 'shelf_top_right';
+  if (pos === 'bottom_left') return 'shelf_bottom_left';
+  return 'shelf_bottom_right';
+}
+
+function drawerToViewpoint(drawer: CabinetDrawerPosition): BookViewpoint {
+  return drawer;
 }
 
 function AppShell({
@@ -124,9 +149,17 @@ function AppShell({
 }) {
   const { t } = useI18n();
   const [viewpoint, setViewpoint] = useState<BookViewpoint>('room');
-  const [inspectShelf, setInspectShelf] = useState<BookshelfPosition>('middle');
-  const [fallbackShelfPos, setFallbackShelfPos] =
+  const [bedroomFocus, setBedroomFocus] =
+    useState<BedroomFocusTarget>('overview');
+  const [inspectShelf, setInspectShelf] =
+    useState<BookshelfPosition>('top_left');
+  const [activeShelfPosOverlay, setActiveShelfPosOverlay] =
     useState<BookshelfPosition | null>(null);
+  const [activeDrawerOverlay, setActiveDrawerOverlay] =
+    useState<CabinetDrawerPosition | null>(null);
+  const [journalOpen, setJournalOpen] = useState(false);
+  const [scannerOpen, setScannerOpen] = useState(false);
+
   const [computerTab, setComputerTab] = useState<ComputerTab>('library');
   const [libraryViewMode, setLibraryViewMode] = useState<'shelves' | 'catalog'>(
     'shelves'
@@ -137,7 +170,7 @@ function AppShell({
   const [addOpen, setAddOpen] = useState(false);
   const [addModalMode, setAddModalMode] = useState<'single' | 'batch'>('single');
   const [addShelfTarget, setAddShelfTarget] =
-    useState<BookshelfPosition>('middle');
+    useState<BookStorageLocation | undefined>(undefined);
   const [selectedWorkId, setSelectedWorkId] = useState<string | null>(null);
   const [conflictsOpen, setConflictsOpen] = useState(false);
 
@@ -149,6 +182,7 @@ function AppShell({
     workId: string;
     title: string;
   } | null>(null);
+  const migratedOnceRef = useRef(false);
 
   const settings = snapshot.settings;
 
@@ -156,6 +190,13 @@ function AppShell({
     () => resolveBookTrackerTheme(activeTheme, customThemeConfig),
     [activeTheme, customThemeConfig]
   );
+
+  // Run idempotent legacy storage migration once settings are loaded
+  useEffect(() => {
+    if (!settings || migratedOnceRef.current) return;
+    migratedOnceRef.current = true;
+    void migrateLegacyStorageAssignments();
+  }, [settings]);
 
   useEffect(() => {
     if (embedded) return;
@@ -181,7 +222,7 @@ function AppShell({
     };
   }, []);
 
-  // Browser Back support across Room -> Shelf/Computer -> Open Folio without mutating ?world=books
+  // Browser Back support across Room -> Dedicated Object Interface -> Open Folio
   useEffect(() => {
     if (typeof window === 'undefined' || !window.history) return;
     const onPopState = (ev: PopStateEvent) => {
@@ -191,10 +232,14 @@ function AppShell({
         archiveWorkId?: string | null;
       } | null;
 
-      if (!state || !state.archiveViewpoint) {
+      if (!state || !state.archiveViewpoint || state.archiveViewpoint === 'room') {
         setSelectedWorkId(null);
-        setFallbackShelfPos(null);
+        setActiveShelfPosOverlay(null);
+        setActiveDrawerOverlay(null);
+        setJournalOpen(false);
+        setScannerOpen(false);
         setViewpoint('room');
+        setBedroomFocus('overview');
         return;
       }
 
@@ -237,6 +282,16 @@ function AppShell({
     []
   );
 
+  const closeOverlayToRoom = useCallback(() => {
+    setActiveShelfPosOverlay(null);
+    setActiveDrawerOverlay(null);
+    setJournalOpen(false);
+    setScannerOpen(false);
+    setSelectedWorkId(null);
+    setViewpoint('room');
+    setBedroomFocus('overview');
+  }, []);
+
   const navigateViewpoint = useCallback(
     (
       nextViewpoint: BookViewpoint,
@@ -253,7 +308,13 @@ function AppShell({
         setSelectedShelfKey(options.shelfKey);
         setLibraryViewMode('shelves');
       }
-      setFallbackShelfPos(null);
+      setActiveShelfPosOverlay(null);
+      setActiveDrawerOverlay(null);
+      setJournalOpen(false);
+      setScannerOpen(false);
+      if (nextViewpoint === 'room') {
+        setBedroomFocus('overview');
+      }
       setViewpoint(nextViewpoint);
       pushArchiveHistory({
         viewpoint: nextViewpoint,
@@ -282,22 +343,80 @@ function AppShell({
     snapshot.books.find((b) => b.work.id === selectedWorkId) ?? null;
 
   const activeShelfPos =
-    fallbackShelfPos ??
+    activeShelfPosOverlay ??
     viewpointToShelfPosition(viewpoint) ??
     (viewpoint === 'inspect_book' ? inspectShelf : null);
 
+  const hasDedicatedOverlayOpen =
+    viewpoint !== 'room' ||
+    activeShelfPosOverlay !== null ||
+    activeDrawerOverlay !== null ||
+    journalOpen ||
+    scannerOpen;
+
   const openAddBook = (
     mode: 'single' | 'batch' = 'single',
-    shelfOverride?: BookshelfPosition
+    storageOverride?: BookStorageLocation
   ) => {
-    setAddShelfTarget(shelfOverride ?? activeShelfPos ?? 'middle');
+    setAddShelfTarget(
+      storageOverride ?? activeDrawerOverlay ?? activeShelfPos ?? undefined
+    );
     setAddModalMode(mode);
     setAddOpen(true);
   };
 
   const handleSelectBookshelf = (pos: BookshelfPosition) => {
     setInspectShelf(pos);
-    setFallbackShelfPos(pos);
+    setActiveDrawerOverlay(null);
+    setJournalOpen(false);
+    setScannerOpen(false);
+    setActiveShelfPosOverlay(pos);
+    setViewpoint(shelfPositionToViewpoint(pos));
+    pushArchiveHistory({
+      viewpoint: shelfPositionToViewpoint(pos),
+      computerTab,
+      workId: null,
+    });
+  };
+
+  const handleSelectDrawer = (drawer: CabinetDrawerPosition) => {
+    setActiveShelfPosOverlay(null);
+    setJournalOpen(false);
+    setScannerOpen(false);
+    setActiveDrawerOverlay(drawer);
+    const vp = drawerToViewpoint(drawer);
+    setViewpoint(vp);
+    pushArchiveHistory({
+      viewpoint: vp,
+      computerTab,
+      workId: null,
+    });
+  };
+
+  const handleOpenJournal = () => {
+    setActiveShelfPosOverlay(null);
+    setActiveDrawerOverlay(null);
+    setScannerOpen(false);
+    setJournalOpen(true);
+    setViewpoint('journal');
+    pushArchiveHistory({
+      viewpoint: 'journal',
+      computerTab,
+      workId: null,
+    });
+  };
+
+  const handleOpenScanner = () => {
+    setActiveShelfPosOverlay(null);
+    setActiveDrawerOverlay(null);
+    setJournalOpen(false);
+    setScannerOpen(true);
+    setViewpoint('scanner');
+    pushArchiveHistory({
+      viewpoint: 'scanner',
+      computerTab,
+      workId: null,
+    });
   };
 
   const handleOpenBook = (workId: string) => {
@@ -340,8 +459,11 @@ function AppShell({
     if (!placement) return;
     setAddOpen(false);
     setSelectedWorkId(null);
-    setFallbackShelfPos(null);
-    setViewpoint('room');
+    // Keep any currently open dedicated shelf or drawer overlay open so user immediately sees their new book there;
+    // otherwise return cleanly to room.
+    if (!activeShelfPosOverlay && !activeDrawerOverlay && viewpoint !== 'computer') {
+      closeOverlayToRoom();
+    }
   };
 
   const handleBatchRegistered = (
@@ -351,18 +473,25 @@ function AppShell({
     if (!placements || placements.length === 0) return;
     setAddOpen(false);
     setSelectedWorkId(null);
-    setFallbackShelfPos(null);
-    setViewpoint('room');
+    if (!activeShelfPosOverlay && !activeDrawerOverlay && viewpoint !== 'computer') {
+      closeOverlayToRoom();
+    }
   };
 
   const viewpointLabel =
     viewpoint === 'computer'
       ? 'Library Workstation'
-      : viewpoint === 'inspect_book' && selectedBook
-        ? selectedBook.work.title
-        : activeShelfPos
-          ? BOOKSHELF_META[activeShelfPos].label
-          : 'AniVerse Book Tracker';
+      : scannerOpen
+        ? 'Desk Book Scanner'
+        : journalOpen
+          ? 'Desk Journal & Reviews'
+          : activeDrawerOverlay
+            ? CABINET_DRAWER_META[activeDrawerOverlay].label
+            : viewpoint === 'inspect_book' && selectedBook
+              ? selectedBook.work.title
+              : activeShelfPos
+                ? BOOKSHELF_META[activeShelfPos].label
+                : 'AniVerse Book Tracker';
 
   return (
     <div
@@ -392,13 +521,10 @@ function AppShell({
             </div>
           )}
 
-          {viewpoint !== 'room' || fallbackShelfPos !== null ? (
+          {hasDedicatedOverlayOpen ? (
             <button
               type="button"
-              onClick={() => {
-                setFallbackShelfPos(null);
-                navigateViewpoint('room');
-              }}
+              onClick={closeOverlayToRoom}
               style={{
                 backgroundColor: 'var(--bt-surface-soft)',
                 borderColor: 'var(--bt-border-strong)',
@@ -421,7 +547,7 @@ function AppShell({
             </span>
           )}
 
-          {(viewpoint !== 'room' || fallbackShelfPos !== null) && (
+          {hasDedicatedOverlayOpen && (
             <h1
               className="hidden sm:block font-archive-display text-xs sm:text-sm font-semibold tracking-wide truncate"
               style={{ color: 'var(--bt-accent)' }}
@@ -532,43 +658,94 @@ function AppShell({
           activeTheme={activeTheme}
           customThemeConfig={customThemeConfig}
           rainIntensity={rainIntensity}
-          isOnline={isOnline}
-          syncing={syncing}
+          activeOverlayOpen={
+            hasDedicatedOverlayOpen || addOpen || Boolean(selectedBook)
+          }
+          externalFocusTarget={bedroomFocus}
+          onFocusTargetChange={setBedroomFocus}
           onOpenComputer={(tab, opts) =>
             navigateViewpoint('computer', {
               computerTab: tab ?? 'library',
               shelfKey: opts?.shelfKey,
             })
           }
-          onInspectShelfView={(pos) => handleSelectBookshelf(pos)}
+          onInspectShelfView={handleSelectBookshelf}
+          onInspectDrawerView={handleSelectDrawer}
+          onOpenJournalView={handleOpenJournal}
+          onOpenScannerView={handleOpenScanner}
           onOpenBook={handleOpenBook}
-          onQuickAddBook={(mode, shelf) => openAddBook(mode, shelf)}
-          onTriggerSync={() => void handleTriggerSync()}
         />
 
-        {/* Physical Bookshelf View Overlay */}
-        {fallbackShelfPos && (
+        {/* Dedicated Single-Shelf View Overlay (No Cross-Shelf Switcher / No Computer Button) */}
+        {activeShelfPosOverlay && (
           <div
             style={{ backgroundColor: 'var(--bt-scrim)' }}
             className="fixed inset-0 top-[52px] z-30 overflow-y-auto p-3 sm:p-6"
           >
             <PhysicalBookshelfView
-              position={fallbackShelfPos}
+              dedicatedMode
+              position={activeShelfPosOverlay}
               books={snapshot.books}
               shelves={snapshot.shelves}
-              onReturnToLibrary={() => setFallbackShelfPos(null)}
-              onSwitchShelf={(pos) => setFallbackShelfPos(pos)}
-              onOpenComputer={() => {
-                setFallbackShelfPos(null);
-                navigateViewpoint('computer');
-              }}
+              onReturnToLibrary={closeOverlayToRoom}
               onAddBookToShelf={(pos) => openAddBook('single', pos)}
               onOpenBook={handleOpenBook}
             />
           </div>
         )}
 
-        {/* Library Workstation Screen Overlay */}
+        {/* Dedicated Cabinet Drawer Storage Overlay */}
+        {activeDrawerOverlay && (
+          <div
+            style={{ backgroundColor: 'var(--bt-scrim)' }}
+            className="fixed inset-0 top-[52px] z-30 overflow-y-auto p-3 sm:p-6"
+          >
+            <DedicatedDrawerInterface
+              drawer={activeDrawerOverlay}
+              books={snapshot.books}
+              shelves={snapshot.shelves}
+              onBackToRoom={closeOverlayToRoom}
+              onOpenBook={handleOpenBook}
+              onAddBookHere={(drawer) => openAddBook('single', drawer)}
+            />
+          </div>
+        )}
+
+        {/* Dedicated Desk Journal & Reviews Overlay */}
+        {journalOpen && (
+          <div
+            style={{ backgroundColor: 'var(--bt-scrim)' }}
+            className="fixed inset-0 top-[52px] z-30 overflow-y-auto p-3 sm:p-6"
+          >
+            <DedicatedJournalInterface
+              works={snapshot.works}
+              reviews={snapshot.reviews}
+              entries={snapshot.journalEntries}
+              onOpenBook={handleOpenBook}
+              onBackToRoom={closeOverlayToRoom}
+            />
+          </div>
+        )}
+
+        {/* Dedicated Desk Book Scanner & Registration Overlay */}
+        {scannerOpen && (
+          <div
+            style={{ backgroundColor: 'var(--bt-scrim)' }}
+            className="fixed inset-0 top-[52px] z-30 overflow-y-auto p-3 sm:p-6"
+          >
+            <DedicatedScannerInterface
+              existingBooks={snapshot.books}
+              defaultCurrency={settings.defaultCurrency}
+              onBackToRoom={closeOverlayToRoom}
+              onRegisteredBook={(workId) => {
+                closeOverlayToRoom();
+                handleOpenBook(workId);
+              }}
+            />
+          </div>
+        )}
+
+        {/* Library Workstation Screen Overlay (Computer — Only Full Interface) */}
         {viewpoint === 'computer' && (
           <div
             style={{ backgroundColor: 'var(--bt-scrim)' }}
@@ -610,7 +787,7 @@ function AppShell({
                 onOpenConflicts={() => setConflictsOpen(true)}
                 onOpenBook={handleOpenBook}
                 onOpenAddBook={(mode) => openAddBook(mode)}
-                onCloseToLibrary={() => navigateViewpoint('room')}
+                onCloseToLibrary={closeOverlayToRoom}
               />
             </div>
           </div>

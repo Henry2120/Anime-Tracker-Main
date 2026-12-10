@@ -21,7 +21,7 @@ import { useI18n } from '../i18n/useI18n';
 import { saveLocalCoverBlob } from '../services/covers';
 import { computeLocalDiscoveryRelations } from '../services/discoveryService';
 import {
-  assignBookToShelfPosition,
+  assignBookToStorageLocation,
   deleteReviewOnly,
   saveJournalEntry,
   savePhysicalCopy,
@@ -30,6 +30,7 @@ import {
   startReadingCycle,
   switchActiveCycle,
   toggleWorkOnShelf,
+  unassignBookFromStorage,
   updateCycleStatus,
   updateEdition,
   updateWork,
@@ -38,7 +39,7 @@ import {
 import type {
   AcquisitionMethod,
   BookFormat,
-  BookshelfPosition,
+  BookStorageLocation,
   CopyCondition,
   CurrencyCode,
   Edition,
@@ -49,12 +50,14 @@ import type {
   Work,
 } from '../types/domain';
 import {
-  BOOKSHELF_META,
-  BOOKSHELF_POSITIONS,
-  getBookShelfPositions,
-  getCopyBookshelfPosition,
+  ALL_STORAGE_LOCATIONS,
+  getBookStorageLocations,
+  getCopyStorageLocation,
+  normalizeStorageLocation,
+  STORAGE_LOCATION_META,
 } from '../utils/bookshelfPlacement';
 import { CURRENCY_OPTIONS, formatCurrency } from '../utils/currency';
+import { StorageMoveControl } from './Bedroom/interfaces/StorageMoveControl';
 import { CoverImage } from './CoverImage';
 
 interface BookDetailModalProps {
@@ -98,7 +101,7 @@ export function BookDetailModal({
   const [copyCurrency, setCopyCurrency] = useState<CurrencyCode>(defaultCurrency);
   const [copySeller, setCopySeller] = useState('');
   const [copyLocation, setCopyLocation] = useState('');
-  const [copyShelfPos, setCopyShelfPos] = useState<BookshelfPosition>('middle');
+  const [copyShelfPos, setCopyShelfPos] = useState<BookStorageLocation | ''>('');
   const [copyDate, setCopyDate] = useState('');
   const [copyNotes, setCopyNotes] = useState('');
 
@@ -133,7 +136,7 @@ export function BookDetailModal({
     setClosing(false);
     setCopyEditionId(book.primaryEdition.id);
     setCopyCurrency(defaultCurrency);
-    setCopyShelfPos(getBookShelfPositions(book, shelves)[0] ?? 'middle');
+    setCopyShelfPos(getBookStorageLocations(book, shelves)[0] ?? '');
     setMetaTitle(book.work.title);
     setMetaAuthors(book.work.authors.join(', '));
     setMetaIllustrators(
@@ -214,8 +217,8 @@ export function BookDetailModal({
       purchasePrice: copyPrice ? Number(copyPrice) : null,
       currency: copyCurrency,
       seller: copySeller || undefined,
-      shelfLocation: copyLocation || copyShelfPos,
-      shelfPosition: copyShelfPos,
+      shelfLocation: copyLocation || copyShelfPos || undefined,
+      shelfPosition: copyShelfPos || undefined,
       notes: copyNotes || undefined,
     });
     setShowAddCopy(false);
@@ -522,64 +525,77 @@ export function BookDetailModal({
               )}
             </div>
 
-            {/* Physical Room Bookshelf Placement (Left / Middle / Right Bookshelf) */}
+            {/* Room Storage Placement (4 Bookshelves, 4 Desk Drawers, or Unassigned) */}
             <div className="space-y-1.5">
               <p className="text-[10px] font-archive-display uppercase tracking-widest text-[var(--bt-gold)]">
-                Room Bookshelf Location
+                Room Storage Location
               </p>
-              <div className="grid grid-cols-3 gap-1.5">
-                {BOOKSHELF_POSITIONS.map((pos) => {
-                  const placedPositions = getBookShelfPositions(book, shelves);
-                  const active = placedPositions.includes(pos);
-                  return (
-                    <button
-                      key={pos}
-                      type="button"
-                      onClick={() =>
-                        assignBookToShelfPosition({
-                          workId: book.work.id,
-                          editionId: activeEdition.id,
-                          position: pos,
-                        })
-                      }
-                      className={`min-h-[34px] rounded-md border px-2 py-1 text-[11px] font-semibold transition-colors ${
-                        active
-                          ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
-                          : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)]'
-                      }`}
-                    >
-                      {BOOKSHELF_META[pos].shortLabel.replace(' Shelf', '')}
-                    </button>
-                  );
-                })}
-              </div>
+              <select
+                value={getBookStorageLocations(book, shelves)[0] ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) {
+                    void unassignBookFromStorage({ workId: book.work.id });
+                  } else {
+                    void assignBookToStorageLocation({
+                      workId: book.work.id,
+                      editionId: activeEdition.id,
+                      location: val as BookStorageLocation,
+                    });
+                  }
+                }}
+                aria-label="Room Storage Location"
+                className="archive-input w-full min-h-[36px] rounded-lg border px-2.5 py-1.5 text-xs font-medium"
+              >
+                <option value="">Unassigned Storage</option>
+                <optgroup label="Bedroom Bookshelves">
+                  {ALL_STORAGE_LOCATIONS.filter(
+                    (loc) => loc.startsWith('top_') || loc.startsWith('bottom_')
+                  ).map((loc) => (
+                    <option key={loc} value={loc}>
+                      {STORAGE_LOCATION_META[loc].label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Desk Cabinet Drawers">
+                  {ALL_STORAGE_LOCATIONS.filter((loc) =>
+                    loc.startsWith('drawer_')
+                  ).map((loc) => (
+                    <option key={loc} value={loc}>
+                      {STORAGE_LOCATION_META[loc].label}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
             </div>
 
             {/* Custom Shelves */}
-            {shelves.length > 0 && (
+            {shelves.filter((s) => !s.position && !normalizeStorageLocation(s.name)).length > 0 && (
               <div className="space-y-1.5">
                 <p className="text-[10px] font-archive-display uppercase tracking-widest text-[var(--bt-gold)]">
                   Custom Shelves
                 </p>
                 <div className="flex flex-wrap gap-1.5">
-                  {shelves.map((s) => {
-                    const active = book.shelfIds.includes(s.id);
-                    return (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => toggleWorkOnShelf(s.id, book.work.id, activeEdition.id)}
-                        className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                          active
-                            ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
-                            : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)]'
-                        }`}
-                      >
-                        {active ? '✓ ' : '+ '}
-                        {s.name}
-                      </button>
-                    );
-                  })}
+                  {shelves
+                    .filter((s) => !s.position && !normalizeStorageLocation(s.name))
+                    .map((s) => {
+                      const active = book.shelfIds.includes(s.id);
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => toggleWorkOnShelf(s.id, book.work.id, activeEdition.id)}
+                          className={`rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                            active
+                              ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                              : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)]'
+                          }`}
+                        >
+                          {active ? '✓ ' : '+ '}
+                          {s.name}
+                        </button>
+                      );
+                    })}
                 </div>
               </div>
             )}
@@ -860,15 +876,31 @@ export function BookDetailModal({
                       />
                       <select
                         value={copyShelfPos}
-                        onChange={(e) => setCopyShelfPos(e.target.value as BookshelfPosition)}
-                        aria-label="Copy Library Bookshelf"
+                        onChange={(e) =>
+                          setCopyShelfPos(e.target.value as BookStorageLocation | '')
+                        }
+                        aria-label="Copy Room Storage Location"
                         className="archive-input rounded-lg border px-2.5 py-2 text-xs"
                       >
-                        {BOOKSHELF_POSITIONS.map((pos) => (
-                          <option key={pos} value={pos}>
-                            {BOOKSHELF_META[pos].label}
-                          </option>
-                        ))}
+                        <option value="">Unassigned Storage</option>
+                        <optgroup label="Bedroom Bookshelves">
+                          {ALL_STORAGE_LOCATIONS.filter(
+                            (loc) => loc.startsWith('top_') || loc.startsWith('bottom_')
+                          ).map((loc) => (
+                            <option key={loc} value={loc}>
+                              {STORAGE_LOCATION_META[loc].label}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="Desk Cabinet Drawers">
+                          {ALL_STORAGE_LOCATIONS.filter((loc) =>
+                            loc.startsWith('drawer_')
+                          ).map((loc) => (
+                            <option key={loc} value={loc}>
+                              {STORAGE_LOCATION_META[loc].label}
+                            </option>
+                          ))}
+                        </optgroup>
                       </select>
                       <input
                         value={copyLocation}
@@ -929,22 +961,30 @@ export function BookDetailModal({
                               <p className="text-[var(--bt-ink-muted)]">
                                 {ed?.editionName || ed?.publishers.join(', ') || ed?.title}
                                 {c.seller ? ` · Seller: ${c.seller}` : ''}
-                                {getCopyBookshelfPosition(c)
-                                  ? ` · ${BOOKSHELF_META[getCopyBookshelfPosition(c)!].label}`
+                                {getCopyStorageLocation(c)
+                                  ? ` · ${STORAGE_LOCATION_META[getCopyStorageLocation(c)!].label}`
                                   : c.shelfLocation
-                                    ? ` · Shelf: ${c.shelfLocation}`
-                                    : ''}
+                                    ? ` · Storage: ${c.shelfLocation}`
+                                    : ' · Unassigned'}
                                 {c.purchaseDate ? ` · ${c.purchaseDate}` : ''}
                               </p>
                               {c.notes && <p className="text-[var(--bt-ink)]">{c.notes}</p>}
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => softDeleteEntity('physical_copies', c.id)}
-                              className="p-1.5 text-[var(--bt-danger)] hover:opacity-80"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <StorageMoveControl
+                                book={book}
+                                shelves={shelves}
+                                copyId={c.id}
+                                compact
+                              />
+                              <button
+                                type="button"
+                                onClick={() => softDeleteEntity('physical_copies', c.id)}
+                                className="p-1.5 text-[var(--bt-danger)] hover:opacity-80"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
                           </div>
                         );
                       })}

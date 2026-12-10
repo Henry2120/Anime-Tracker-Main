@@ -20,7 +20,7 @@ import {
 import type { EnrichedBookRecord } from '../hooks/useLibraryData';
 import { useI18n } from '../i18n/useI18n';
 import { sanitizeCoverUrl, saveLocalCoverBlob } from '../services/covers';
-import { assignBookToShelfPosition, createBookBundle } from '../services/libraryService';
+import { assignBookToStorageLocation, createBookBundle } from '../services/libraryService';
 import { BatchScannerWorkspace } from './BatchScannerWorkspace';
 import {
   buildStructuredContributors,
@@ -48,7 +48,7 @@ import type {
   AcquisitionMethod,
   BookFormat,
   BookIdentifierType,
-  BookshelfPosition,
+  BookStorageLocation,
   CopyCondition,
   CurrencyCode,
   Edition,
@@ -61,7 +61,10 @@ import type {
   VerificationStatus,
   Work,
 } from '../types/domain';
-import { BOOKSHELF_META, BOOKSHELF_POSITIONS } from '../utils/bookshelfPlacement';
+import {
+  ALL_STORAGE_LOCATIONS,
+  STORAGE_LOCATION_META,
+} from '../utils/bookshelfPlacement';
 import { CURRENCY_OPTIONS } from '../utils/currency';
 import { formatBookIdentifier, parseBookIdentifier } from '../utils/isbn';
 import {
@@ -83,7 +86,7 @@ export interface RegisteredBookPlacementEvent {
   title: string;
   author: string;
   edition: Edition;
-  targetShelf: BookshelfPosition;
+  targetShelf?: BookStorageLocation;
 }
 
 interface AddBookModalProps {
@@ -95,7 +98,7 @@ interface AddBookModalProps {
   defaultCurrency: CurrencyCode;
   aiCoverAssistOptIn: boolean;
   initialMode?: 'single' | 'batch';
-  defaultShelfPosition?: BookshelfPosition;
+  defaultShelfPosition?: BookStorageLocation;
   onCreated?: (workId: string, placement?: RegisteredBookPlacementEvent) => void;
   onCreatedBatch?: (
     workIds: string[],
@@ -112,7 +115,7 @@ export function AddBookModal({
   defaultCurrency,
   aiCoverAssistOptIn,
   initialMode = 'single',
-  defaultShelfPosition = 'middle',
+  defaultShelfPosition,
   onCreated,
   onCreatedBatch,
 }: AddBookModalProps) {
@@ -219,7 +222,7 @@ export function AddBookModal({
   const [initialReadingStatus, setInitialReadingStatus] = useState<ReadingStatus | ''>('want_to_read');
   const [selectedShelves, setSelectedShelves] = useState<string[]>([]);
   const [targetShelfPosition, setTargetShelfPosition] =
-    useState<BookshelfPosition>(defaultShelfPosition);
+    useState<BookStorageLocation | undefined>(defaultShelfPosition);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -766,8 +769,8 @@ export function AddBookModal({
               purchasePrice: purchasePrice ? Number(purchasePrice) : null,
               currency,
               seller: seller.trim() || undefined,
-              shelfLocation: shelfLocation.trim() || targetShelfPosition,
-              shelfPosition: targetShelfPosition,
+              shelfLocation: shelfLocation.trim() || targetShelfPosition || undefined,
+              shelfPosition: targetShelfPosition || undefined,
               notes: copyNotes.trim() || undefined,
             }
           : undefined,
@@ -775,11 +778,11 @@ export function AddBookModal({
         shelfIds: selectedShelves,
       });
 
-      if (!trackCopy) {
-        await assignBookToShelfPosition({
+      if (!trackCopy && targetShelfPosition) {
+        await assignBookToStorageLocation({
           workId: bundle.work.id,
           editionId: bundle.edition.id,
-          position: targetShelfPosition,
+          location: targetShelfPosition,
         });
       }
 
@@ -1723,19 +1726,35 @@ export function AddBookModal({
                 )}
               </div>
 
-              {/* Physical Bookshelf Destination in Library Room */}
+              {/* Room Storage Destination (Bookshelves, Cabinet Drawers, or Unassigned) */}
               <div className="rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface)] p-4 space-y-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold uppercase tracking-wide text-[var(--bt-ink-strong)]">
-                    Place on Library Bookshelf
+                    Room Storage Destination
                   </span>
                   <span className="text-[11px] text-[var(--bt-ink-muted)]">
-                    Book appears on this shelf after saving
+                    Choose a bookshelf, cabinet drawer, or keep unassigned
                   </span>
                 </div>
-                <div className="grid grid-cols-3 gap-2">
-                  {BOOKSHELF_POSITIONS.map((pos) => {
-                    const meta = BOOKSHELF_META[pos];
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTargetShelfPosition(undefined)}
+                    className={`min-h-[46px] rounded-xl border px-3 py-2 text-left transition-colors ${
+                      targetShelfPosition === undefined
+                        ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)] shadow-sm'
+                        : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)] hover:text-[var(--bt-ink-strong)]'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold text-[var(--bt-ink-strong)] truncate">
+                      Unassigned Storage
+                    </div>
+                    <div className="text-[10px] text-[var(--bt-ink-muted)] truncate">
+                      No room slot yet
+                    </div>
+                  </button>
+                  {ALL_STORAGE_LOCATIONS.map((pos) => {
+                    const meta = STORAGE_LOCATION_META[pos];
                     const active = targetShelfPosition === pos;
                     return (
                       <button
@@ -1749,7 +1768,7 @@ export function AddBookModal({
                         }`}
                       >
                         <div className="text-xs font-semibold text-[var(--bt-ink-strong)] truncate">
-                          {meta.label}
+                          {meta.shortLabel}
                         </div>
                         <div className="text-[10px] text-[var(--bt-ink-muted)] truncate">
                           {meta.subtitle}

@@ -125,9 +125,10 @@ export function FirstPersonLibraryRoom({
   useEffect(() => {
     setHoveredBookInfo(null);
     if (
-      viewpoint !== 'shelf_left' &&
-      viewpoint !== 'shelf_middle' &&
-      viewpoint !== 'shelf_right'
+      viewpoint !== 'shelf_top_left' &&
+      viewpoint !== 'shelf_top_right' &&
+      viewpoint !== 'shelf_bottom_left' &&
+      viewpoint !== 'shelf_bottom_right'
     ) {
       setShelfIndexOpen(false);
       setShelfQuery('');
@@ -162,13 +163,15 @@ export function FirstPersonLibraryRoom({
   }, [settledPlacementNotice]);
 
   const activeShelfPos: BookshelfPosition | null =
-    viewpoint === 'shelf_left'
-      ? 'left'
-      : viewpoint === 'shelf_middle'
-        ? 'middle'
-        : viewpoint === 'shelf_right'
-          ? 'right'
-          : null;
+    viewpoint === 'shelf_top_left'
+      ? 'top_left'
+      : viewpoint === 'shelf_top_right'
+        ? 'top_right'
+        : viewpoint === 'shelf_bottom_left'
+          ? 'bottom_left'
+          : viewpoint === 'shelf_bottom_right'
+            ? 'bottom_right'
+            : null;
 
   const focusedShelfBooks = useMemo(() => {
     if (!activeShelfPos) return [];
@@ -201,7 +204,7 @@ export function FirstPersonLibraryRoom({
         useFallbackShelfModal ? useFallbackShelfModal(pos) : onSelectBookshelf(pos)
       }
       onOpenComputer={onOpenComputer}
-      onQuickAdd={(mode) => onQuickAddBook(mode, 'middle')}
+      onQuickAdd={(mode) => onQuickAddBook(mode, 'top_left')}
     />
   );
 

@@ -2,6 +2,7 @@ import { createUuid, db } from '../db/dexie';
 import type {
   AcquisitionMethod,
   BookFormat,
+  BookStorageLocation,
   BookshelfPosition,
   ContributorCredit,
   CopyCondition,
@@ -23,7 +24,11 @@ import type {
   SyncOperation,
   Work,
 } from '../types/domain';
-import { normalizeBookshelfPosition } from '../utils/bookshelfPlacement';
+import {
+  normalizeBookshelfPosition,
+  normalizeStorageLocation,
+  STORAGE_LOCATION_META,
+} from '../utils/bookshelfPlacement';
 import { parseBookIdentifier } from '../utils/isbn';
 import { getLocalDateString } from '../utils/statsCalculator';
 
@@ -113,7 +118,7 @@ export interface CreateBookBundleInput {
     currency?: CurrencyCode;
     seller?: string;
     shelfLocation?: string;
-    shelfPosition?: BookshelfPosition;
+    shelfPosition?: BookStorageLocation;
     copyLabel?: string;
     notes?: string;
   };
@@ -525,7 +530,7 @@ export async function saveShelf(
     name: string;
     description?: string;
     color?: string;
-    position?: BookshelfPosition;
+    position?: BookStorageLocation;
   }
 ): Promise<Shelf> {
   const ts = nowIso();
@@ -567,21 +572,27 @@ export async function saveShelf(
   });
 }
 
-const WING_SHELF_TITLES: Record<BookshelfPosition, string> = {
-  left: 'Left Bookshelf',
-  middle: 'Middle Bookshelf',
-  right: 'Right Bookshelf',
+const STORAGE_LOCATION_TITLES: Record<BookStorageLocation, string> = {
+  top_left: STORAGE_LOCATION_META.top_left.label,
+  top_right: STORAGE_LOCATION_META.top_right.label,
+  bottom_left: STORAGE_LOCATION_META.bottom_left.label,
+  bottom_right: STORAGE_LOCATION_META.bottom_right.label,
+  drawer_left_upper: STORAGE_LOCATION_META.drawer_left_upper.label,
+  drawer_left_lower: STORAGE_LOCATION_META.drawer_left_lower.label,
+  drawer_right_upper: STORAGE_LOCATION_META.drawer_right_upper.label,
+  drawer_right_lower: STORAGE_LOCATION_META.drawer_right_lower.label,
 };
 
 /**
- * Moves or assigns a physical copy (or a 0-copy Work via a wing Shelf) to a physical
- * library bookshelf ('left' | 'middle' | 'right') and persists to IndexedDB + sync queue.
+ * Moves or assigns a physical copy (or a 0-copy Work via a canonical storage Shelf)
+ * to any physical storage location (4 bookshelves + 4 desk cabinet drawers) without
+ * duplicating works or physical copies.
  */
-export async function assignBookToShelfPosition(params: {
+export async function assignBookToStorageLocation(params: {
   workId: string;
   editionId?: string | null;
   copyId?: string;
-  position: BookshelfPosition;
+  location: BookStorageLocation;
 }): Promise<void> {
   const ts = nowIso();
   await db.transaction(
@@ -606,12 +617,12 @@ export async function assignBookToShelfPosition(params: {
       if (targetCopy) {
         const shouldReplaceLocation =
           !targetCopy.shelfLocation ||
-          Boolean(normalizeBookshelfPosition(targetCopy.shelfLocation));
+          Boolean(normalizeStorageLocation(targetCopy.shelfLocation));
         const updated: PhysicalCopy = {
           ...targetCopy,
-          shelfPosition: params.position,
+          shelfPosition: params.location,
           shelfLocation: shouldReplaceLocation
-            ? params.position
+            ? params.location
             : targetCopy.shelfLocation,
           updatedAt: ts,
           version: targetCopy.version + 1,
@@ -628,22 +639,22 @@ export async function assignBookToShelfPosition(params: {
         return;
       }
 
-      // If the work currently has 0 physical copies, assign via a canonical wing shelf
+      // If the work currently has 0 physical copies, assign via a canonical storage shelf
       const activeShelves = await db.shelves
         .filter((s) => !s.deletedAt)
         .toArray();
       let targetShelf = activeShelves.find(
         (s) =>
-          s.position === params.position ||
-          normalizeBookshelfPosition(s.name) === params.position
+          s.position === params.location ||
+          normalizeStorageLocation(s.name) === params.location
       );
       if (!targetShelf) {
         targetShelf = {
           id: createUuid(),
-          name: WING_SHELF_TITLES[params.position],
-          color: '#B49A67',
+          name: STORAGE_LOCATION_TITLES[params.location],
+          color: STORAGE_LOCATION_META[params.location].accentColor,
           sortOrder: activeShelves.length,
-          position: params.position,
+          position: params.location,
           createdAt: ts,
           updatedAt: ts,
           deletedAt: null,
@@ -660,16 +671,16 @@ export async function assignBookToShelfPosition(params: {
         );
       }
 
-      // Remove existing wing shelf items for this work so moving shelves is clean
-      const wingShelfIds = new Set(
+      // Remove existing canonical storage shelf items for this work so moving compartments is clean
+      const storageShelfIds = new Set(
         activeShelves
-          .filter((s) => s.position || normalizeBookshelfPosition(s.name))
+          .filter((s) => s.position || normalizeStorageLocation(s.name))
           .map((s) => s.id)
       );
       const existingItems = await db.shelf_items
         .where('workId')
         .equals(params.workId)
-        .filter((si) => !si.deletedAt && wingShelfIds.has(si.shelfId))
+        .filter((si) => !si.deletedAt && storageShelfIds.has(si.shelfId))
         .toArray();
 
       let alreadyOnTarget = false;
@@ -719,6 +730,144 @@ export async function assignBookToShelfPosition(params: {
     }
   );
 }
+
+/**
+ * Unassigns a physical copy (or 0-copy Work canonical shelf item) from shelf/drawer
+ * storage while preserving all work, edition, copy, reading, and review data.
+ */
+export async function unassignBookFromStorage(params: {
+  workId: string;
+  copyId?: string;
+  location?: BookStorageLocation;
+}): Promise<void> {
+  const ts = nowIso();
+  await db.transaction(
+    'rw',
+    [db.physical_copies, db.shelves, db.shelf_items, db.sync_operations],
+    async () => {
+      const workCopies = await db.physical_copies
+        .where('workId')
+        .equals(params.workId)
+        .filter((c) => !c.deletedAt)
+        .toArray();
+
+      const copiesToClear = params.copyId
+        ? workCopies.filter((c) => c.id === params.copyId)
+        : params.location
+          ? workCopies.filter(
+              (c) =>
+                c.shelfPosition === params.location ||
+                normalizeStorageLocation(c.shelfLocation) === params.location
+            )
+          : workCopies.filter(
+              (c) => Boolean(c.shelfPosition || normalizeStorageLocation(c.shelfLocation))
+            );
+
+      for (const copy of copiesToClear) {
+        const clearLocText = Boolean(normalizeStorageLocation(copy.shelfLocation));
+        const updated: PhysicalCopy = {
+          ...copy,
+          shelfPosition: undefined,
+          shelfLocation: clearLocText ? undefined : copy.shelfLocation,
+          updatedAt: ts,
+          version: copy.version + 1,
+        };
+        await db.physical_copies.put(updated);
+        await enqueueSyncOp(
+          'physical_copies',
+          updated.id,
+          'upsert',
+          updated as unknown as Record<string, unknown>,
+          clearLocText ? ['shelfPosition', 'shelfLocation'] : ['shelfPosition'],
+          copy.version
+        );
+      }
+
+      // Clear canonical storage ShelfItems if removing from that compartment or unassigning entire work
+      if (!params.copyId || copiesToClear.length === 0) {
+        const activeShelves = await db.shelves.filter((s) => !s.deletedAt).toArray();
+        const matchingShelfIds = new Set(
+          activeShelves
+            .filter((s) => {
+              const mapped =
+                normalizeStorageLocation(s.position) ?? normalizeStorageLocation(s.name);
+              if (!mapped) return false;
+              return params.location ? mapped === params.location : true;
+            })
+            .map((s) => s.id)
+        );
+        if (matchingShelfIds.size > 0) {
+          const items = await db.shelf_items
+            .where('workId')
+            .equals(params.workId)
+            .filter((si) => !si.deletedAt && matchingShelfIds.has(si.shelfId))
+            .toArray();
+          for (const item of items) {
+            const deletedItem: ShelfItem = {
+              ...item,
+              deletedAt: ts,
+              updatedAt: ts,
+              version: item.version + 1,
+            };
+            await db.shelf_items.put(deletedItem);
+            await enqueueSyncOp(
+              'shelf_items',
+              deletedItem.id,
+              'delete',
+              deletedItem as unknown as Record<string, unknown>,
+              ['deletedAt'],
+              item.version
+            );
+          }
+        }
+      }
+    }
+  );
+}
+
+/**
+ * Unified helper to move a book or specific copy to any 4 bookshelf, 4 cabinet drawer,
+ * or back to Unassigned storage.
+ */
+export async function moveBookCopyStorage(params: {
+  workId: string;
+  editionId?: string | null;
+  copyId?: string;
+  targetLocation: BookStorageLocation | 'unassigned';
+  sourceLocation?: BookStorageLocation;
+}): Promise<void> {
+  if (params.targetLocation === 'unassigned') {
+    await unassignBookFromStorage({
+      workId: params.workId,
+      copyId: params.copyId,
+      location: params.sourceLocation,
+    });
+    return;
+  }
+  await assignBookToStorageLocation({
+    workId: params.workId,
+    editionId: params.editionId,
+    copyId: params.copyId,
+    location: params.targetLocation,
+  });
+}
+
+export async function assignBookToShelfPosition(params: {
+  workId: string;
+  editionId?: string | null;
+  copyId?: string;
+  position: BookshelfPosition;
+}): Promise<void> {
+  await assignBookToStorageLocation({
+    workId: params.workId,
+    editionId: params.editionId,
+    copyId: params.copyId,
+    location: params.position,
+  });
+}
+
+// Keep unused reference silenced cleanly if imported externally
+export const _hasValidBookshelfPos = normalizeBookshelfPosition;
 
 export async function deleteShelf(shelfId: string): Promise<void> {
   const ts = nowIso();

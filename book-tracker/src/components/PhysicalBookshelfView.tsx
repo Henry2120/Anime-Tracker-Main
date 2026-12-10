@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BookOpen,
   Compass,
+  FolderPlus,
   LampDesk,
   Monitor,
   Plus,
@@ -11,24 +12,28 @@ import {
 } from 'lucide-react';
 import type { EnrichedBookRecord } from '../hooks/useLibraryData';
 import { useI18n } from '../i18n/useI18n';
-import { assignBookToShelfPosition } from '../services/libraryService';
+import { assignBookToStorageLocation } from '../services/libraryService';
 import type { BookshelfPosition, Shelf } from '../types/domain';
 import {
   BOOKSHELF_META,
   BOOKSHELF_POSITIONS,
   countCopiesOnShelfPosition,
   getBooksForShelfPosition,
+  getCopyStorageLocation,
+  getUnassignedBooks,
 } from '../utils/bookshelfPlacement';
 import { getDeterministicBookSpineStyle } from '../utils/bookSpine';
 import { CoverImage } from './CoverImage';
+import { StorageMoveControl } from './Bedroom/interfaces/StorageMoveControl';
 
 interface PhysicalBookshelfViewProps {
   position: BookshelfPosition;
   books: EnrichedBookRecord[];
   shelves: Shelf[];
+  dedicatedMode?: boolean;
   onReturnToLibrary: () => void;
-  onSwitchShelf: (position: BookshelfPosition) => void;
-  onOpenComputer: () => void;
+  onSwitchShelf?: (position: BookshelfPosition) => void;
+  onOpenComputer?: () => void;
   onAddBookToShelf: (position: BookshelfPosition) => void;
   onOpenBook: (workId: string) => void;
 }
@@ -37,6 +42,7 @@ export function PhysicalBookshelfView({
   position,
   books,
   shelves,
+  dedicatedMode = true,
   onReturnToLibrary,
   onSwitchShelf,
   onOpenComputer,
@@ -46,6 +52,9 @@ export function PhysicalBookshelfView({
   const { t } = useI18n();
   const [displayMode, setDisplayMode] = useState<'spines' | 'covers'>('spines');
   const [query, setQuery] = useState('');
+  const [showPlacePicker, setShowPlacePicker] = useState(false);
+  const [pickerSearch, setPickerSearch] = useState('');
+  const [placingId, setPlacingId] = useState<string | null>(null);
   const [inspectedWorkId, setInspectedWorkId] = useState<string | null>(null);
   const [pullingWorkId, setPullingWorkId] = useState<string | null>(null);
   const pullTimerRef = useRef<number | null>(null);
@@ -55,6 +64,8 @@ export function PhysicalBookshelfView({
   useEffect(() => {
     setQuery('');
     setInspectedWorkId(null);
+    setShowPlacePicker(false);
+    setPickerSearch('');
   }, [position]);
 
   useEffect(() => {
@@ -85,6 +96,31 @@ export function PhysicalBookshelfView({
         .includes(q)
     );
   }, [shelfBooks, query]);
+
+  const placeableBooks = useMemo(() => {
+    const unassigned = getUnassignedBooks(books, shelves);
+    const notHere = books.filter(
+      (b) => !shelfBooks.some((sb) => sb.work.id === b.work.id)
+    );
+    const seen = new Set<string>();
+    const combined: Array<{ book: EnrichedBookRecord; isUnassigned: boolean }> = [];
+    for (const b of unassigned) {
+      seen.add(b.work.id);
+      combined.push({ book: b, isUnassigned: true });
+    }
+    for (const b of notHere) {
+      if (!seen.has(b.work.id)) {
+        combined.push({ book: b, isUnassigned: false });
+      }
+    }
+    const q = pickerSearch.trim().toLowerCase();
+    if (!q) return combined.slice(0, 20);
+    return combined
+      .filter(({ book }) =>
+        `${book.work.title} ${book.work.authors.join(' ')}`.toLowerCase().includes(q)
+      )
+      .slice(0, 20);
+  }, [books, shelves, shelfBooks, pickerSearch]);
 
   const rows = useMemo(() => {
     const perRow = displayMode === 'spines' ? 11 : 6;
@@ -143,47 +179,67 @@ export function PhysicalBookshelfView({
             <span>{t('room.returnLibrary')}</span>
           </button>
 
-          <div
-            role="group"
-            aria-label="Turn toward another bookshelf"
-            style={{
-              backgroundColor: 'var(--bt-surface-soft)',
-              borderColor: 'var(--bt-border)',
-            }}
-            className="inline-flex items-center gap-1 rounded-xl border p-1"
-          >
-            <Compass
-              className="ml-1.5 mr-0.5 hidden h-3.5 w-3.5 sm:inline"
-              style={{ color: 'var(--bt-gold)' }}
-            />
-            {BOOKSHELF_POSITIONS.map((pos) => {
-              const active = pos === position;
-              return (
-                <button
-                  key={pos}
-                  type="button"
-                  onClick={() => onSwitchShelf(pos)}
-                  style={
-                    active
-                      ? {
-                          backgroundColor: 'var(--bt-accent)',
-                          color: 'var(--bt-accent-ink)',
-                        }
-                      : { color: 'var(--bt-ink-muted)' }
-                  }
-                  className="min-h-[34px] rounded-lg px-2.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
-                >
-                  {BOOKSHELF_META[pos].shortLabel}
-                </button>
-              );
-            })}
-          </div>
+          {!dedicatedMode && onSwitchShelf && (
+            <div
+              role="group"
+              aria-label="Turn toward another bookshelf"
+              style={{
+                backgroundColor: 'var(--bt-surface-soft)',
+                borderColor: 'var(--bt-border)',
+              }}
+              className="inline-flex items-center gap-1 rounded-xl border p-1"
+            >
+              <Compass
+                className="ml-1.5 mr-0.5 hidden h-3.5 w-3.5 sm:inline"
+                style={{ color: 'var(--bt-gold)' }}
+              />
+              {BOOKSHELF_POSITIONS.map((pos) => {
+                const active = pos === position;
+                return (
+                  <button
+                    key={pos}
+                    type="button"
+                    onClick={() => onSwitchShelf(pos)}
+                    style={
+                      active
+                        ? {
+                            backgroundColor: 'var(--bt-accent)',
+                            color: 'var(--bt-accent-ink)',
+                          }
+                        : { color: 'var(--bt-ink-muted)' }
+                    }
+                    className="min-h-[34px] rounded-lg px-2.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                  >
+                    {BOOKSHELF_META[pos].shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {!dedicatedMode && onOpenComputer && (
+            <button
+              type="button"
+              onClick={onOpenComputer}
+              style={{
+                backgroundColor: 'var(--bt-surface-soft)',
+                borderColor: 'var(--bt-border-strong)',
+                color: 'var(--bt-ink-strong)',
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Monitor
+                className="h-3.5 w-3.5"
+                style={{ color: 'var(--bt-sage)' }}
+              />
+              <span>Desk Computer</span>
+            </button>
+          )}
           <button
             type="button"
-            onClick={onOpenComputer}
+            onClick={() => setShowPlacePicker((prev) => !prev)}
             style={{
               backgroundColor: 'var(--bt-surface-soft)',
               borderColor: 'var(--bt-border-strong)',
@@ -191,11 +247,11 @@ export function PhysicalBookshelfView({
             }}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <Monitor
+            <FolderPlus
               className="h-3.5 w-3.5"
-              style={{ color: 'var(--bt-sage)' }}
+              style={{ color: 'var(--bt-accent)' }}
             />
-            <span>Desk Computer</span>
+            <span>{showPlacePicker ? 'Hide Picker' : 'Place Existing Book'}</span>
           </button>
           <button
             type="button"
@@ -211,6 +267,84 @@ export function PhysicalBookshelfView({
           </button>
         </div>
       </div>
+
+      {/* Place Existing Book Picker */}
+      {showPlacePicker && (
+        <div className="archive-panel rounded-2xl p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span
+              className="text-xs font-bold"
+              style={{ color: 'var(--bt-ink-strong)' }}
+            >
+              Shelve an existing volume onto {meta.label}
+            </span>
+            <input
+              type="search"
+              value={pickerSearch}
+              onChange={(e) => setPickerSearch(e.target.value)}
+              placeholder="Search library volumes..."
+              className="archive-input w-full sm:w-64 rounded-xl border px-3 py-1.5 text-xs"
+            />
+          </div>
+          {placeableBooks.length === 0 ? (
+            <p className="text-xs" style={{ color: 'var(--bt-ink-muted)' }}>
+              No matching books outside this shelf.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-44 overflow-y-auto pr-1">
+              {placeableBooks.map(({ book, isUnassigned }) => (
+                <div
+                  key={book.work.id}
+                  style={{
+                    backgroundColor: 'var(--bt-surface)',
+                    borderColor: 'var(--bt-border)',
+                  }}
+                  className="flex items-center justify-between gap-2 rounded-xl border px-3 py-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className="text-xs font-semibold truncate"
+                      style={{ color: 'var(--bt-ink-strong)' }}
+                    >
+                      {book.work.title}
+                    </div>
+                    <div
+                      className="text-[10px] truncate"
+                      style={{ color: 'var(--bt-ink-muted)' }}
+                    >
+                      {book.work.authors[0] || 'Unknown Author'} ·{' '}
+                      {isUnassigned ? 'Unassigned' : 'Stored elsewhere'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={placingId === book.work.id}
+                    onClick={async () => {
+                      setPlacingId(book.work.id);
+                      try {
+                        await assignBookToStorageLocation({
+                          workId: book.work.id,
+                          editionId: book.primaryEdition.id,
+                          location: position,
+                        });
+                      } finally {
+                        setPlacingId(null);
+                      }
+                    }}
+                    style={{
+                      backgroundColor: 'var(--bt-accent-soft)',
+                      color: 'var(--bt-accent)',
+                    }}
+                    className="rounded-lg px-2.5 py-1 text-[11px] font-bold shrink-0 cursor-pointer disabled:opacity-50"
+                  >
+                    Shelve
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Physical Bookcase Frame */}
       <section
@@ -530,45 +664,26 @@ export function PhysicalBookshelfView({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
-              <div
-                style={{
-                  backgroundColor: 'var(--bt-surface-soft)',
-                  borderColor: 'var(--bt-border)',
-                }}
-                className="inline-flex items-center gap-1 rounded-xl border p-1 text-[11px]"
-              >
+            <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto justify-end">
+              <div className="flex items-center gap-1.5">
                 <span
-                  className="px-1.5"
+                  className="text-[11px] font-semibold"
                   style={{ color: 'var(--bt-ink-muted)' }}
                 >
-                  Move:
+                  Move to:
                 </span>
-                {BOOKSHELF_POSITIONS.map((dest) => (
-                  <button
-                    key={dest}
-                    type="button"
-                    disabled={dest === position}
-                    onClick={() =>
-                      assignBookToShelfPosition({
-                        workId: inspectedBook.work.id,
-                        editionId: inspectedBook.primaryEdition.id,
-                        position: dest,
-                      })
-                    }
-                    style={
-                      dest === position
-                        ? {
-                            backgroundColor: 'var(--bt-accent)',
-                            color: 'var(--bt-accent-ink)',
-                          }
-                        : { color: 'var(--bt-ink-muted)' }
-                    }
-                    className="min-h-[30px] rounded-lg px-2 font-semibold transition-colors cursor-pointer disabled:cursor-default"
-                  >
-                    {BOOKSHELF_META[dest].shortLabel.replace(' Shelf', '')}
-                  </button>
-                ))}
+                <StorageMoveControl
+                  workId={inspectedBook.work.id}
+                  editionId={inspectedBook.primaryEdition.id}
+                  copyId={
+                    inspectedBook.copies.find(
+                      (c) => !c.deletedAt && getCopyStorageLocation(c) === position
+                    )?.id
+                  }
+                  currentLocation={position}
+                  sourceLocation={position}
+                  compact
+                />
               </div>
 
               <button

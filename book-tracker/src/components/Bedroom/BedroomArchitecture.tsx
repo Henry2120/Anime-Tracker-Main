@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { ThreeEvent, useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import type { BedroomAtmosphereProfile } from './bedroomAtmosphere';
-import type { BedroomFocusTarget } from './bedroomTypes';
 import { ROOM_LAYOUT } from './bedroomTypes';
 import {
   createFabricTexture,
@@ -13,12 +12,8 @@ import {
 
 interface BedroomArchitectureProps {
   atmosphere: BedroomAtmosphereProfile;
-  hoveredTarget: BedroomFocusTarget | null;
-  focusTarget: BedroomFocusTarget;
   reducedMotion: boolean;
   isSoftwareGl: boolean;
-  onHoverTarget: (target: BedroomFocusTarget | null) => void;
-  onSelectTarget: (target: Exclude<BedroomFocusTarget, 'overview'>) => void;
 }
 
 interface PetalSeed {
@@ -180,14 +175,356 @@ const SakuraPetalsParticles: React.FC<{
   );
 };
 
+// ============================================================================
+// EXTERIOR 3D RAIN STREAKS, VERANDA SPLASHES & FAINT GLASS DROPLETS
+// ============================================================================
+
+const MAX_RAIN_STREAKS = 180;
+const SPLASH_COUNT = 26;
+const GLASS_DRIP_COUNT = 16;
+
+interface RainStreakSeed {
+  x: number;
+  y: number;
+  z: number;
+  length: number;
+  thickness: number;
+  speedY: number;
+  slantZ: number;
+  zone: 'window' | 'door';
+  phase: number;
+}
+
+interface SplashSeed {
+  x: number;
+  y: number;
+  z: number;
+  phase: number;
+  speed: number;
+  radius: number;
+}
+
+interface GlassDripSeed {
+  x: number;
+  y: number;
+  speed: number;
+  length: number;
+  wobble: number;
+}
+
+const RainWeatherEffect: React.FC<{
+  intensity: number; // 0..4
+  isNight: boolean;
+  reducedMotion: boolean;
+  isSoftwareGl: boolean;
+}> = ({ intensity, isNight, reducedMotion, isSoftwareGl }) => {
+  const { invalidate } = useThree();
+  const streakMeshRef = useRef<THREE.InstancedMesh>(null);
+  const splashMeshRef = useRef<THREE.InstancedMesh>(null);
+  const dripMeshRef = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const accumRef = useRef(0);
+  const elapsedRef = useRef(0);
+
+  const streakGeom = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
+  const splashGeom = useMemo(() => new THREE.RingGeometry(0.42, 1, 10), []);
+  const dripGeom = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
+
+  useEffect(() => {
+    return () => {
+      streakGeom.dispose();
+      splashGeom.dispose();
+      dripGeom.dispose();
+    };
+  }, [streakGeom, splashGeom, dripGeom]);
+
+  const level = Math.max(1, Math.min(4, Math.round(intensity || 2)));
+  const activeStreaks =
+    level === 1 ? 60 : level === 2 ? 105 : level === 3 ? 145 : MAX_RAIN_STREAKS;
+  const speedScale = 0.72 + level * 0.22;
+
+  const streakSeeds = useMemo<RainStreakSeed[]>(() => {
+    const arr: RainStreakSeed[] = [];
+    for (let i = 0; i < MAX_RAIN_STREAKS; i++) {
+      const isDoor = i % 9 === 0;
+      const depthLayer = (i % 7) / 6; // 0 (near glass) -> 1 (further exterior)
+      if (isDoor) {
+        arr.push({
+          x: -2.74 - depthLayer * 0.22,
+          y: 1.1 + (((i * 47) % 100) / 100) * 1.18,
+          z: -2.18 + (((i * 31) % 100) / 100) * 0.68,
+          length: 0.11 + (i % 4) * 0.032,
+          thickness: 0.0028 + (i % 3) * 0.0008,
+          speedY: 3.1 + (i % 5) * 0.42,
+          slantZ: 0.14 + (i % 3) * 0.03,
+          zone: 'door',
+          phase: i * 0.43,
+        });
+      } else {
+        arr.push({
+          x: -1.45 + (((i * 37) % 1000) / 1000) * 2.9,
+          y: 0.72 + (((i * 61) % 1000) / 1000) * 1.78,
+          z: -2.545 - depthLayer * 0.56,
+          length: 0.10 + (1 - depthLayer * 0.35) * (0.04 + (i % 4) * 0.034),
+          thickness: 0.0024 + (1 - depthLayer * 0.4) * (0.0014 + (i % 3) * 0.0006),
+          speedY: (3.2 + (i % 6) * 0.45) * (1.05 - depthLayer * 0.24),
+          slantZ: -0.13 - (i % 3) * 0.025,
+          zone: 'window',
+          phase: i * 0.31,
+        });
+      }
+    }
+    return arr;
+  }, []);
+
+  const splashSeeds = useMemo<SplashSeed[]>(() => {
+    const arr: SplashSeed[] = [];
+    for (let i = 0; i < SPLASH_COUNT; i++) {
+      const onRail = i % 2 === 0;
+      arr.push({
+        x: -1.06 + (((i * 29 + 11) % 100) / 100) * 2.12,
+        y: onRail ? 0.946 : 0.875,
+        z: onRail ? -2.84 : -2.535,
+        phase: (i / SPLASH_COUNT) * Math.PI * 2,
+        speed: 2.8 + (i % 4) * 0.65,
+        radius: 0.015 + (i % 3) * 0.006,
+      });
+    }
+    return arr;
+  }, []);
+
+  const dripSeeds = useMemo<GlassDripSeed[]>(() => {
+    const arr: GlassDripSeed[] = [];
+    for (let i = 0; i < GLASS_DRIP_COUNT; i++) {
+      arr.push({
+        x: -0.96 + (((i * 41 + 7) % 100) / 100) * 1.92,
+        y: 0.95 + (((i * 67) % 100) / 100) * 1.2,
+        speed: 0.09 + (i % 4) * 0.035,
+        length: 0.035 + (i % 3) * 0.018,
+        wobble: i * 1.3,
+      });
+    }
+    return arr;
+  }, []);
+
+  // Initial static placement (also covers reducedMotion)
+  useEffect(() => {
+    const streaks = streakMeshRef.current;
+    const splashes = splashMeshRef.current;
+    const drips = dripMeshRef.current;
+    const streakColor = new THREE.Color();
+
+    if (streaks) {
+      for (let i = 0; i < MAX_RAIN_STREAKS; i++) {
+        if (i >= activeStreaks) {
+          dummy.position.set(0, -10, -5);
+          dummy.scale.set(0, 0, 0);
+          dummy.updateMatrix();
+          streaks.setMatrixAt(i, dummy.matrix);
+          continue;
+        }
+        const s = streakSeeds[i];
+        dummy.position.set(s.x, s.y, s.z);
+        if (s.zone === 'door') {
+          dummy.rotation.set(s.slantZ, Math.PI / 2, 0);
+        } else {
+          dummy.rotation.set(0, 0, s.slantZ);
+        }
+        dummy.scale.set(s.thickness, s.length, 1);
+        dummy.updateMatrix();
+        streaks.setMatrixAt(i, dummy.matrix);
+
+        streakColor.set(
+          isNight
+            ? i % 3 === 0
+              ? '#9FD0F8'
+              : '#7BB6EB'
+            : i % 3 === 0
+              ? '#E2F1FF'
+              : '#B7DAF7'
+        );
+        streaks.setColorAt(i, streakColor);
+      }
+      streaks.instanceMatrix.needsUpdate = true;
+      if (streaks.instanceColor) streaks.instanceColor.needsUpdate = true;
+    }
+
+    if (splashes) {
+      for (let i = 0; i < SPLASH_COUNT; i++) {
+        const sp = splashSeeds[i];
+        dummy.position.set(sp.x, sp.y, sp.z);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.setScalar(sp.radius);
+        dummy.updateMatrix();
+        splashes.setMatrixAt(i, dummy.matrix);
+      }
+      splashes.instanceMatrix.needsUpdate = true;
+    }
+
+    if (drips) {
+      for (let i = 0; i < GLASS_DRIP_COUNT; i++) {
+        const d = dripSeeds[i];
+        dummy.position.set(d.x, d.y, -2.502);
+        dummy.rotation.set(0, 0, -0.04);
+        dummy.scale.set(0.004, d.length, 1);
+        dummy.updateMatrix();
+        drips.setMatrixAt(i, dummy.matrix);
+      }
+      drips.instanceMatrix.needsUpdate = true;
+    }
+
+    invalidate();
+  }, [
+    activeStreaks,
+    streakSeeds,
+    splashSeeds,
+    dripSeeds,
+    isNight,
+    dummy,
+    invalidate,
+  ]);
+
+  useFrame((_, delta) => {
+    if (reducedMotion) return;
+    const safeDelta = Math.min(delta, 0.1);
+    accumRef.current += safeDelta;
+    const minStep = isSoftwareGl ? 0.085 : 0.016;
+    if (accumRef.current < minStep) return;
+
+    const dt = accumRef.current;
+    accumRef.current = 0;
+    elapsedRef.current += dt;
+    const t = elapsedRef.current;
+
+    const windGust = -0.34 - Math.sin(t * 0.7) * 0.14;
+
+    const streaks = streakMeshRef.current;
+    if (streaks) {
+      for (let i = 0; i < activeStreaks; i++) {
+        const s = streakSeeds[i];
+        s.y -= dt * s.speedY * speedScale;
+        if (s.zone === 'door') {
+          s.z += dt * windGust * 0.55;
+          if (s.y < 1.05 || s.z < -2.35 || s.z > -1.35) {
+            s.y = 2.25;
+            s.z = -2.18 + (((i * 31 + Math.floor(t * 17)) % 100) / 100) * 0.68;
+          }
+          dummy.rotation.set(s.slantZ, Math.PI / 2, 0);
+        } else {
+          s.x += dt * windGust;
+          if (s.y < 0.76 || s.x < -1.65) {
+            s.y = 2.42;
+            s.x = -1.35 + (((i * 43 + Math.floor(t * 19)) % 1000) / 1000) * 2.85;
+          }
+          dummy.rotation.set(0, 0, s.slantZ);
+        }
+        dummy.position.set(s.x, s.y, s.z);
+        dummy.scale.set(s.thickness, s.length, 1);
+        dummy.updateMatrix();
+        streaks.setMatrixAt(i, dummy.matrix);
+      }
+      streaks.instanceMatrix.needsUpdate = true;
+    }
+
+    const splashes = splashMeshRef.current;
+    if (splashes) {
+      for (let i = 0; i < SPLASH_COUNT; i++) {
+        const sp = splashSeeds[i];
+        const cycle = (t * sp.speed + sp.phase) % 1;
+        const scale = sp.radius * (0.25 + cycle * 1.15);
+        const hopY = sp.y + Math.sin(cycle * Math.PI) * 0.012;
+        dummy.position.set(sp.x, hopY, sp.z);
+        dummy.rotation.set(-Math.PI / 2, 0, 0);
+        dummy.scale.setScalar(scale * (1 - cycle * 0.45));
+        dummy.updateMatrix();
+        splashes.setMatrixAt(i, dummy.matrix);
+      }
+      splashes.instanceMatrix.needsUpdate = true;
+    }
+
+    const drips = dripMeshRef.current;
+    if (drips) {
+      const showDrips = level >= 2;
+      for (let i = 0; i < GLASS_DRIP_COUNT; i++) {
+        if (!showDrips) {
+          dummy.position.set(0, -10, -5);
+          dummy.scale.set(0, 0, 0);
+          dummy.updateMatrix();
+          drips.setMatrixAt(i, dummy.matrix);
+          continue;
+        }
+        const d = dripSeeds[i];
+        d.y -= dt * d.speed * (0.7 + level * 0.15);
+        if (d.y < 0.90) {
+          d.y = 2.18;
+          d.x = -0.98 + (((i * 37 + Math.floor(t * 7)) % 100) / 100) * 1.96;
+        }
+        const sway = Math.sin(t * 1.8 + d.wobble) * 0.006;
+        dummy.position.set(d.x + sway, d.y, -2.502);
+        dummy.rotation.set(0, 0, -0.05);
+        dummy.scale.set(0.0045, d.length, 1);
+        dummy.updateMatrix();
+        drips.setMatrixAt(i, dummy.matrix);
+      }
+      drips.instanceMatrix.needsUpdate = true;
+    }
+
+    invalidate();
+  });
+
+  return (
+    <group name="exterior-rain-weather">
+      {/* Slanted exterior 3D rain streaks with depth parallax */}
+      <instancedMesh
+        ref={streakMeshRef}
+        args={[streakGeom, undefined, MAX_RAIN_STREAKS]}
+        frustumCulled={false}
+      >
+        <meshBasicMaterial
+          color="#FFFFFF"
+          transparent
+          opacity={isNight ? 0.48 : 0.56}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </instancedMesh>
+
+      {/* Exterior window sill & veranda rail rain splashes */}
+      <instancedMesh
+        ref={splashMeshRef}
+        args={[splashGeom, undefined, SPLASH_COUNT]}
+        frustumCulled={false}
+      >
+        <meshBasicMaterial
+          color={isNight ? '#A8D8FF' : '#E2F2FF'}
+          transparent
+          opacity={0.44}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </instancedMesh>
+
+      {/* Subtle exterior glass runoff streaks */}
+      <instancedMesh
+        ref={dripMeshRef}
+        args={[dripGeom, undefined, GLASS_DRIP_COUNT]}
+        frustumCulled={false}
+      >
+        <meshBasicMaterial
+          color={isNight ? '#CBE7FF' : '#F0F8FF'}
+          transparent
+          opacity={0.28}
+          depthWrite={false}
+        />
+      </instancedMesh>
+    </group>
+  );
+};
+
 export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
   atmosphere,
-  hoveredTarget,
-  focusTarget,
   reducedMotion,
   isSoftwareGl,
-  onHoverTarget,
-  onSelectTarget,
 }) => {
   const { invalidate } = useThree();
 
@@ -222,6 +559,7 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
     };
   }, [floorTex, rugTex, trimWoodTex, skyBundle]);
 
+  // Ambient exterior points for snow, leaves, and stars (rain uses dedicated 3D RainWeatherEffect)
   const weatherCount = 72;
   const weatherPositions = useMemo(() => {
     const arr = new Float32Array(weatherCount * 3);
@@ -238,7 +576,8 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
     if (
       reducedMotion ||
       atmosphere.weatherKind === 'none' ||
-      atmosphere.weatherKind === 'petals'
+      atmosphere.weatherKind === 'petals' ||
+      atmosphere.weatherKind === 'rain'
     ) {
       return;
     }
@@ -253,14 +592,7 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
 
       for (let i = 0; i < weatherCount; i++) {
         const ix = i * 3;
-        if (atmosphere.weatherKind === 'rain') {
-          arr[ix + 1] -= dt * 1.9 * speedFactor;
-          arr[ix + 0] -= dt * 0.14;
-          if (arr[ix + 1] < 0.9) {
-            arr[ix + 1] = 2.22;
-            arr[ix + 0] = (((i * 41) % 100) / 100) * 2.04 - 1.02;
-          }
-        } else if (
+        if (
           atmosphere.weatherKind === 'leaves' ||
           atmosphere.weatherKind === 'snow'
         ) {
@@ -290,8 +622,6 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
 
   const weatherColor = useMemo(() => {
     switch (atmosphere.weatherKind) {
-      case 'rain':
-        return '#A5DBFF';
       case 'snow':
         return '#F0F9FF';
       case 'leaves':
@@ -309,27 +639,8 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
   const winBottom = win.y - win.height / 2;
   const winTop = win.y + win.height / 2;
 
-  const isDoorHighlighted = hoveredTarget === 'door' || focusTarget === 'door';
-
-  const handleDoorPointerOver = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
-    document.body.style.cursor = 'pointer';
-    onHoverTarget('door');
-  };
-
-  const handleDoorPointerOut = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
-    document.body.style.cursor = 'auto';
-    onHoverTarget(null);
-  };
-
-  const handleDoorClick = (e: ThreeEvent<MouseEvent>) => {
-    e.stopPropagation();
-    onSelectTarget('door');
-  };
-
   const woodWindowFrame = atmosphere.isNight ? '#5C4A40' : '#BE956B';
-  const doorWoodColor = isDoorHighlighted ? '#E8D0B4' : '#CEAA84';
+  const doorWoodColor = '#CEAA84';
 
   return (
     <group name="bedroom-architecture">
@@ -514,7 +825,7 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
         </mesh>
       </group>
 
-      {/* EXTERIOR WEATHER: INSTANCED 3D SAKURA PETALS FOR SAKURA THEME, POINTS FOR OTHERS */}
+      {/* EXTERIOR WEATHER: SAKURA PETALS, INSTANCED 3D RAIN STREAKS, OR SNOW/LEAVES/STARS */}
       {atmosphere.weatherKind === 'petals' && (
         <SakuraPetalsParticles
           reducedMotion={reducedMotion}
@@ -522,8 +833,18 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
         />
       )}
 
+      {atmosphere.weatherKind === 'rain' && (
+        <RainWeatherEffect
+          intensity={atmosphere.weatherIntensity}
+          isNight={atmosphere.isNight}
+          reducedMotion={reducedMotion}
+          isSoftwareGl={isSoftwareGl}
+        />
+      )}
+
       {atmosphere.weatherKind !== 'none' &&
-        atmosphere.weatherKind !== 'petals' && (
+        atmosphere.weatherKind !== 'petals' &&
+        atmosphere.weatherKind !== 'rain' && (
           <points ref={weatherPointsRef}>
             <bufferGeometry>
               <bufferAttribute
@@ -533,7 +854,7 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
             </bufferGeometry>
             <pointsMaterial
               color={weatherColor}
-              size={atmosphere.weatherKind === 'rain' ? 0.022 : 0.03}
+              size={0.03}
               transparent
               opacity={atmosphere.weatherKind === 'stars' ? 0.65 : 0.8}
               sizeAttenuation
@@ -542,14 +863,11 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
           </points>
         )}
 
-      {/* JAPANESE SHOJI-LATTICE BEDROOM DOOR ON UPPER PART OF LEFT WALL */}
+      {/* PURELY DECORATIVE JAPANESE SHOJI-LATTICE BEDROOM DOOR (NON-INTERACTIVE) */}
       <group
         name="bedroom-door"
         position={[ROOM_LAYOUT.door.x, 0, ROOM_LAYOUT.door.z]}
         rotation={[0, Math.PI / 2, 0]}
-        onPointerOver={handleDoorPointerOver}
-        onPointerOut={handleDoorPointerOut}
-        onClick={handleDoorClick}
       >
         {/* Subtle Exterior Sky / Veranda Glow Behind Door Shoji Glass */}
         <mesh position={[0, 1.58, -0.26]}>
@@ -603,8 +921,6 @@ export const BedroomArchitecture: React.FC<BedroomArchitectureProps> = ({
           <meshStandardMaterial
             map={trimWoodTex}
             color={doorWoodColor}
-            emissive={isDoorHighlighted ? atmosphere.accentHex : '#000000'}
-            emissiveIntensity={isDoorHighlighted ? 0.16 : 0}
             roughness={0.64}
           />
         </mesh>

@@ -1,9 +1,11 @@
 export type BedroomFocusTarget =
   | 'overview'
   | 'monitor'
-  | 'bookshelf_left'
-  | 'bookshelf_middle'
-  | 'bookshelf_right'
+  | 'bookshelf_top_left'
+  | 'bookshelf_top_right'
+  | 'bookshelf_bottom_left'
+  | 'bookshelf_bottom_right'
+  | 'desk_scanner'
   | 'desk_books'
   | 'desk_journal'
   | 'drawer_left_upper'
@@ -12,8 +14,7 @@ export type BedroomFocusTarget =
   | 'drawer_right_lower'
   | 'bedside_table'
   | 'wishlist_display'
-  | 'bed'
-  | 'door';
+  | 'bed';
 
 export interface BedroomObjectMeta {
   id: Exclude<BedroomFocusTarget, 'overview'>;
@@ -29,86 +30,92 @@ export const BEDROOM_OBJECTS: Record<
   monitor: {
     id: 'monitor',
     label: 'Desk Computer',
-    subtitle: 'Library Workstation',
-    hint: 'Open catalog, search, ISBN scanner & library tabs',
+    subtitle: 'Complete Library Workstation',
+    hint: 'Open full catalog, search, lookup, statistics, history & settings',
   },
-  bookshelf_left: {
-    id: 'bookshelf_left',
-    label: 'Left Wall · Left Section',
-    subtitle: '2-Tier Wall Bookshelf (12 Compartments)',
-    hint: 'Browse volumes shelved on the Left Wall Left Section',
+  bookshelf_top_left: {
+    id: 'bookshelf_top_left',
+    label: 'Top-Left Shelf',
+    subtitle: 'Upper Left Wall Unit (6 Compartments)',
+    hint: 'Browse and organize books on the Top-Left Shelf',
   },
-  bookshelf_right: {
-    id: 'bookshelf_right',
-    label: 'Left Wall · Right Section',
-    subtitle: '2-Tier Wall Bookshelf (12 Compartments)',
-    hint: 'Browse volumes shelved on the Left Wall Right Section',
+  bookshelf_top_right: {
+    id: 'bookshelf_top_right',
+    label: 'Top-Right Shelf',
+    subtitle: 'Upper Right Wall Unit (6 Compartments)',
+    hint: 'Browse and organize books on the Top-Right Shelf',
   },
-  bookshelf_middle: {
-    id: 'bookshelf_middle',
-    label: 'East Wall · Middle Shelf',
-    subtitle: 'Wall-Mounted Alcove Shelf (6 Compartments)',
-    hint: 'Browse volumes shelved on the Middle Shelf',
+  bookshelf_bottom_left: {
+    id: 'bookshelf_bottom_left',
+    label: 'Bottom-Left Shelf',
+    subtitle: 'Lower Left Wall Unit (6 Compartments)',
+    hint: 'Browse and organize books on the Bottom-Left Shelf',
+  },
+  bookshelf_bottom_right: {
+    id: 'bookshelf_bottom_right',
+    label: 'Bottom-Right Shelf',
+    subtitle: 'Lower Right Wall Unit (6 Compartments)',
+    hint: 'Browse and organize books on the Bottom-Right Shelf',
+  },
+  desk_scanner: {
+    id: 'desk_scanner',
+    label: 'Desk Book Scanner',
+    subtitle: 'Barcode & ISBN Registration',
+    hint: 'Scan a barcode, upload a photo, or enter ISBN to catalog a book',
   },
   desk_books: {
     id: 'desk_books',
     label: 'Stacked Desk Volumes',
-    subtitle: 'Recent & Uncataloged Books',
-    hint: 'Inspect newly acquired or uncataloged books on your desk',
+    subtitle: 'Recent & Unassigned Books',
+    hint: 'Inspect newly added or unassigned volumes waiting to be shelved',
   },
   desk_journal: {
     id: 'desk_journal',
     label: 'Open Reading Journal',
     subtitle: 'Journal & Reviews',
-    hint: 'Open reading notes, quotes & reflections',
+    hint: 'Read and record notes, quotes, and reviews',
   },
   drawer_left_upper: {
     id: 'drawer_left_upper',
-    label: 'Left Cabinet · Upper Drawer',
-    subtitle: 'Reading Statistics',
-    hint: 'View reading pace, page totals & collection insights',
+    label: 'Upper-Left Drawer',
+    subtitle: 'Cabinet Book Storage',
+    hint: 'Open stored books inside the Upper-Left Desk Drawer',
   },
   drawer_left_lower: {
     id: 'drawer_left_lower',
-    label: 'Left Cabinet · Lower Drawer',
-    subtitle: 'Reading History',
-    hint: 'Browse finished books & completed cycles',
+    label: 'Lower-Left Drawer',
+    subtitle: 'Cabinet Book Storage',
+    hint: 'Open stored books inside the Lower-Left Desk Drawer',
   },
   drawer_right_upper: {
     id: 'drawer_right_upper',
-    label: 'Right Cabinet · Upper Drawer',
-    subtitle: 'Reading Journal',
-    hint: 'Open personal notes, quotes & reflections',
+    label: 'Upper-Right Drawer',
+    subtitle: 'Cabinet Book Storage',
+    hint: 'Open stored books inside the Upper-Right Desk Drawer',
   },
   drawer_right_lower: {
     id: 'drawer_right_lower',
-    label: 'Right Cabinet · Lower Drawer',
-    subtitle: 'Want to Read Wishlist',
-    hint: 'Manage upcoming titles you plan to read or acquire',
+    label: 'Lower-Right Drawer',
+    subtitle: 'Cabinet Book Storage',
+    hint: 'Open stored books inside the Lower-Right Desk Drawer',
   },
   bedside_table: {
     id: 'bedside_table',
     label: 'Bedside Nightstand',
-    subtitle: 'Active Reading & History',
-    hint: 'Continue your current bedside read or review finished cycles',
+    subtitle: 'Active Reading',
+    hint: 'Continue your current bedside read',
   },
   wishlist_display: {
     id: 'wishlist_display',
     label: 'Wish Display Ledge',
-    subtitle: 'Wishlist & Book Lookup',
-    hint: 'Preview pinned wishlist books & discover upcoming reads',
+    subtitle: 'Pinned Wishlist',
+    hint: 'Preview upcoming titles on your wishlist ledge',
   },
   bed: {
     id: 'bed',
     label: 'Reading Bed',
     subtitle: 'Currently Reading',
     hint: 'Resume active reading sessions from your bedside',
-  },
-  door: {
-    id: 'door',
-    label: 'Shoji Sliding Door',
-    subtitle: 'Quick Actions & Sync',
-    hint: 'Add books, scan ISBN, sync database, or open settings',
   },
 };
 
@@ -149,10 +156,15 @@ export const ROOM_LAYOUT = {
     y: 0.762,
     z: -2.16,
   },
-  deskBooks: {
-    x: 0.68,
+  deskScanner: {
+    x: 0.45,
     y: 0.762,
-    z: -1.94,
+    z: -1.78,
+  },
+  deskBooks: {
+    x: 0.74,
+    y: 0.762,
+    z: -2.02,
   },
   deskJournal: {
     x: -0.54,
@@ -160,18 +172,17 @@ export const ROOM_LAYOUT = {
     z: -1.84,
   },
 
-  // Left wall (x = -2.7): Shoji-glass bedroom door + Connected Two-Tier Wall-Mounted Bookshelves
+  // Left wall (x = -2.7): Decorative shoji-glass door + 4 Independent Wall Bookshelves
   door: {
     x: -2.68,
     z: -1.84,
     width: 0.86,
     height: 2.12,
   },
-  // Connected horizontal wall bookshelf sections:
-  // Upper tier center y = 1.80m (1.44..2.16), Lower tier center y = 0.96m (0.60..1.32)
-  // Visible vertical wall gap between tiers = 0.12m (1.32..1.44), floor clearance = 0.60m
-  // Left (z=+0.58) & Right (z=-0.56) butt-join cleanly at z=+0.01 while remaining independently selectable
-  bookshelfLeft: {
+  // Left-wall 2x2 bookshelf grid (upper/lower separated by 0.12m wall gap, floor clearance 0.60m):
+  // Left column (z = +0.58): Top-Left (upperY) & Bottom-Left (lowerY)
+  // Right column (z = -0.56): Top-Right (upperY) & Bottom-Right (lowerY)
+  bookshelfLeftColumn: {
     x: -2.54,
     upperY: 1.80,
     lowerY: 0.96,
@@ -181,7 +192,7 @@ export const ROOM_LAYOUT = {
     width: 1.14,
     depth: 0.30,
   },
-  bookshelfRight: {
+  bookshelfRightColumn: {
     x: -2.54,
     upperY: 1.80,
     lowerY: 0.96,
@@ -190,16 +201,6 @@ export const ROOM_LAYOUT = {
     z: -0.56,
     width: 1.14,
     depth: 0.30,
-  },
-
-  // East Reading Wall (x = +2.7): Wall-mounted Middle Bookshelf clear of the bed
-  bookshelfMiddle: {
-    x: 2.54,
-    y: 1.48,
-    z: -1.18,
-    width: 1.04,
-    height: 0.76,
-    depth: 0.28,
   },
 
   // Back-Right Wall (z = -2.44): Framed Wishlist Display Ledge
@@ -246,24 +247,34 @@ export const DESKTOP_CAMERA_POSES: Record<BedroomFocusTarget, CameraPose> = {
     target: [0, 1.03, -2.14],
     fov: 39,
   },
-  bookshelf_left: {
-    position: [-0.14, 1.38, 0.58],
-    target: [-2.54, 1.36, 0.58],
-    fov: 46,
+  bookshelf_top_left: {
+    position: [-0.24, 1.72, 0.58],
+    target: [-2.54, 1.78, 0.58],
+    fov: 41,
   },
-  bookshelf_right: {
-    position: [-0.14, 1.38, -0.56],
-    target: [-2.54, 1.36, -0.56],
-    fov: 46,
+  bookshelf_top_right: {
+    position: [-0.24, 1.72, -0.56],
+    target: [-2.54, 1.78, -0.56],
+    fov: 41,
   },
-  bookshelf_middle: {
-    position: [0.22, 1.46, -1.18],
-    target: [2.54, 1.46, -1.18],
-    fov: 42,
+  bookshelf_bottom_left: {
+    position: [-0.24, 1.02, 0.58],
+    target: [-2.54, 0.96, 0.58],
+    fov: 41,
+  },
+  bookshelf_bottom_right: {
+    position: [-0.24, 1.02, -0.56],
+    target: [-2.54, 0.96, -0.56],
+    fov: 41,
+  },
+  desk_scanner: {
+    position: [0.34, 1.24, -1.04],
+    target: [0.45, 0.84, -1.78],
+    fov: 36,
   },
   desk_books: {
-    position: [0.64, 1.24, -0.96],
-    target: [0.68, 0.86, -1.94],
+    position: [0.68, 1.24, -1.04],
+    target: [0.74, 0.86, -2.02],
     fov: 36,
   },
   desk_journal: {
@@ -305,11 +316,6 @@ export const DESKTOP_CAMERA_POSES: Record<BedroomFocusTarget, CameraPose> = {
     position: [-0.22, 1.62, 0.42],
     target: [1.54, 0.52, 1.18],
     fov: 44,
-  },
-  door: {
-    position: [-0.82, 1.28, -1.42],
-    target: [-2.65, 1.06, -1.84],
-    fov: 43,
   },
 };
 

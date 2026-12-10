@@ -3,17 +3,31 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { db } from '../src/db/dexie';
 import type { EnrichedBookRecord } from '../src/hooks/useLibraryData';
 import {
-  assignBookToShelfPosition,
+  assignBookToStorageLocation,
   createBookBundle,
+  moveBookCopyStorage,
   savePhysicalCopy,
   saveShelf,
+  unassignBookFromStorage,
 } from '../src/services/libraryService';
+import { migrateLegacyStorageAssignments } from '../src/services/storageMigration';
 import type { PhysicalCopy, Shelf } from '../src/types/domain';
 import {
-  countCopiesOnShelfPosition,
+  ALL_STORAGE_LOCATIONS,
+  BOOKSHELF_POSITIONS,
+  CABINET_DRAWER_POSITIONS,
+  countCopiesInStorageLocation,
+  getBookDrawerPositions,
   getBookShelfPositions,
+  getBookStorageLocations,
+  getBooksForDrawerPosition,
   getBooksForShelfPosition,
+  getBooksForStorageLocation,
+  getUnassignedBooks,
+  isLegacyShelfPosition,
   normalizeBookshelfPosition,
+  normalizeCabinetDrawerPosition,
+  normalizeStorageLocation,
 } from '../src/utils/bookshelfPlacement';
 
 async function clearAllTables() {
@@ -67,20 +81,48 @@ async function buildSnapshotFromDb(): Promise<{
   return { books, shelves };
 }
 
-describe('First-Person Library Physical Bookshelf Placement', () => {
+describe('Four-Shelf Architecture, Cabinet Storage & Legacy Migration', () => {
   afterEach(async () => {
     await clearAllTables();
   });
 
-  it('normalizes shelf position strings cleanly without altering custom locations', () => {
-    expect(normalizeBookshelfPosition('left')).toBe('left');
-    expect(normalizeBookshelfPosition('Left Bookshelf')).toBe('left');
-    expect(normalizeBookshelfPosition('CENTER')).toBe('middle');
-    expect(normalizeBookshelfPosition('Right Shelf')).toBe('right');
-    expect(normalizeBookshelfPosition('Case A / Row 2')).toBeNull();
+  it('recognizes exactly 4 bookshelves and 4 cabinet drawers and rejects legacy ambiguous positions', () => {
+    expect(BOOKSHELF_POSITIONS).toEqual([
+      'top_left',
+      'top_right',
+      'bottom_left',
+      'bottom_right',
+    ]);
+    expect(CABINET_DRAWER_POSITIONS).toEqual([
+      'drawer_left_upper',
+      'drawer_left_lower',
+      'drawer_right_upper',
+      'drawer_right_lower',
+    ]);
+    expect(ALL_STORAGE_LOCATIONS).toHaveLength(8);
+
+    expect(normalizeBookshelfPosition('top_left')).toBe('top_left');
+    expect(normalizeBookshelfPosition('Top Right Bookshelf')).toBe('top_right');
+    expect(normalizeBookshelfPosition('bottom-left')).toBe('bottom_left');
+    expect(normalizeBookshelfPosition('Bottom Right Shelf')).toBe('bottom_right');
+
+    // Legacy 3-shelf tokens are treated as ambiguous and normalize to null
+    expect(normalizeBookshelfPosition('left')).toBeNull();
+    expect(normalizeBookshelfPosition('middle')).toBeNull();
+    expect(normalizeBookshelfPosition('right')).toBeNull();
+    expect(normalizeBookshelfPosition('Middle Bookshelf')).toBeNull();
+    expect(isLegacyShelfPosition('left')).toBe(true);
+    expect(isLegacyShelfPosition('middle')).toBe(true);
+    expect(isLegacyShelfPosition('right')).toBe(true);
+    expect(isLegacyShelfPosition('Case A / Row 2')).toBe(false);
+
+    expect(normalizeCabinetDrawerPosition('drawer_left_upper')).toBe('drawer_left_upper');
+    expect(normalizeCabinetDrawerPosition('Right Lower Drawer')).toBe('drawer_right_lower');
+    expect(normalizeStorageLocation('drawer_right_upper')).toBe('drawer_right_upper');
+    expect(normalizeStorageLocation('top_right')).toBe('top_right');
   });
 
-  it('persists newly registered book to chosen left/middle/right shelf and supports multi-copy placement without duplicate works', async () => {
+  it('persists multi-copy books across 4 shelves and 4 cabinet drawers without duplicating works', async () => {
     const created = await createBookBundle({
       work: {
         title: 'Số Đỏ',
@@ -98,12 +140,11 @@ describe('First-Person Library Physical Bookshelf Placement', () => {
         format: 'hardcover',
         condition: 'new',
         acquisitionMethod: 'purchased',
-        shelfPosition: 'left',
-        shelfLocation: 'left',
+        shelfPosition: 'top_left',
+        shelfLocation: 'top_left',
       },
     });
 
-    // Add second physical copy of the SAME Work/Edition on the right bookshelf
     await savePhysicalCopy({
       workId: created.work.id,
       editionId: created.edition.id,
@@ -112,45 +153,29 @@ describe('First-Person Library Physical Bookshelf Placement', () => {
       condition: 'like_new',
       acquisitionMethod: 'gift',
       currency: 'USD',
-      shelfPosition: 'right',
-      shelfLocation: 'right',
+      shelfPosition: 'drawer_right_lower',
+      shelfLocation: 'drawer_right_lower',
     });
 
     const snapshot = await buildSnapshotFromDb();
     expect(snapshot.books).toHaveLength(1);
     expect(snapshot.books[0].copies).toHaveLength(2);
 
-    const positions = getBookShelfPositions(snapshot.books[0], snapshot.shelves);
-    expect(positions).toEqual(['left', 'right']);
-    expect(getBooksForShelfPosition(snapshot.books, snapshot.shelves, 'left')).toHaveLength(1);
-    expect(getBooksForShelfPosition(snapshot.books, snapshot.shelves, 'middle')).toHaveLength(0);
-    expect(getBooksForShelfPosition(snapshot.books, snapshot.shelves, 'right')).toHaveLength(1);
-    expect(countCopiesOnShelfPosition(snapshot.books[0], 'left')).toBe(1);
-    expect(countCopiesOnShelfPosition(snapshot.books[0], 'right')).toBe(1);
+    expect(getBookStorageLocations(snapshot.books[0], snapshot.shelves)).toEqual([
+      'top_left',
+      'drawer_right_lower',
+    ]);
+    expect(getBookShelfPositions(snapshot.books[0], snapshot.shelves)).toEqual(['top_left']);
+    expect(getBookDrawerPositions(snapshot.books[0], snapshot.shelves)).toEqual([
+      'drawer_right_lower',
+    ]);
+    expect(getBooksForShelfPosition(snapshot.books, snapshot.shelves, 'top_left')).toHaveLength(1);
+    expect(getBooksForDrawerPosition(snapshot.books, snapshot.shelves, 'drawer_right_lower')).toHaveLength(1);
+    expect(countCopiesInStorageLocation(snapshot.books[0], 'top_left')).toBe(1);
+    expect(countCopiesInStorageLocation(snapshot.books[0], 'drawer_right_lower')).toBe(1);
   });
 
-  it('moves both physical-copy books and 0-copy works across left, middle, and right shelves persistently', async () => {
-    const withCopy = await createBookBundle({
-      work: {
-        title: 'Dế Mèn Phiêu Lưu Ký',
-        authors: ['Tô Hoài'],
-        genres: ['Children'],
-      },
-      edition: {
-        title: 'Dế Mèn Phiêu Lưu Ký',
-        language: 'vi',
-        format: 'paperback',
-      },
-      createCopy: true,
-      copy: {
-        ownershipStatus: 'owned',
-        format: 'paperback',
-        condition: 'new',
-        acquisitionMethod: 'purchased',
-        shelfPosition: 'middle',
-      },
-    });
-
+  it('moves books and unassigned works cleanly between shelves, drawers, and unassigned storage', async () => {
     const zeroCopy = await createBookBundle({
       work: {
         title: 'Digital Light Novel',
@@ -165,43 +190,87 @@ describe('First-Person Library Physical Bookshelf Placement', () => {
       createCopy: false,
     });
 
-    await assignBookToShelfPosition({
-      workId: withCopy.work.id,
-      editionId: withCopy.edition.id,
-      position: 'right',
-    });
-
-    await assignBookToShelfPosition({
-      workId: zeroCopy.work.id,
-      editionId: zeroCopy.edition.id,
-      position: 'left',
-    });
-
-    const snap1 = await buildSnapshotFromDb();
-    expect(getBooksForShelfPosition(snap1.books, snap1.shelves, 'right').map((b) => b.work.id)).toEqual([
-      withCopy.work.id,
-    ]);
-    expect(getBooksForShelfPosition(snap1.books, snap1.shelves, 'left').map((b) => b.work.id)).toEqual([
+    // Starts unassigned
+    let snap = await buildSnapshotFromDb();
+    expect(getUnassignedBooks(snap.books, snap.shelves).map((b) => b.work.id)).toEqual([
       zeroCopy.work.id,
     ]);
 
-    // Move zero-copy work again from left -> middle and verify wing shelf item doesn't leave it stuck on left
-    await assignBookToShelfPosition({
+    // Move to bottom_right shelf
+    await assignBookToStorageLocation({
       workId: zeroCopy.work.id,
       editionId: zeroCopy.edition.id,
-      position: 'middle',
+      location: 'bottom_right',
     });
+    snap = await buildSnapshotFromDb();
+    expect(getUnassignedBooks(snap.books, snap.shelves)).toHaveLength(0);
+    expect(getBooksForStorageLocation(snap.books, snap.shelves, 'bottom_right')).toHaveLength(1);
 
-    const snap2 = await buildSnapshotFromDb();
-    expect(getBooksForShelfPosition(snap2.books, snap2.shelves, 'left')).toHaveLength(0);
-    expect(getBooksForShelfPosition(snap2.books, snap2.shelves, 'middle').map((b) => b.work.id)).toEqual([
+    // Move to drawer_left_upper
+    await moveBookCopyStorage({
+      workId: zeroCopy.work.id,
+      editionId: zeroCopy.edition.id,
+      targetLocation: 'drawer_left_upper',
+    });
+    snap = await buildSnapshotFromDb();
+    expect(getBooksForShelfPosition(snap.books, snap.shelves, 'bottom_right')).toHaveLength(0);
+    expect(getBooksForDrawerPosition(snap.books, snap.shelves, 'drawer_left_upper')).toHaveLength(1);
+
+    // Unassign back to Unassigned Storage
+    await unassignBookFromStorage({ workId: zeroCopy.work.id });
+    snap = await buildSnapshotFromDb();
+    expect(getBooksForDrawerPosition(snap.books, snap.shelves, 'drawer_left_upper')).toHaveLength(0);
+    expect(getUnassignedBooks(snap.books, snap.shelves).map((b) => b.work.id)).toEqual([
       zeroCopy.work.id,
     ]);
+  });
 
-    // Custom shelf mapping also respects explicit shelf position
-    const customShelf = await saveShelf({ name: 'Special Folios', position: 'left' });
-    expect(customShelf.position).toBe('left');
-    const copyList: PhysicalCopy[] = await db.physical_copies.toArray();
-    expect(copyList.find((c) => c.workId === withCopy.work.id)?.shelfPosition).toBe('right');
+  it('migrates legacy left/right/middle assignments idempotently to unassigned without deleting books', async () => {
+    const legacyBook = await createBookBundle({
+      work: {
+        title: 'Legacy Left Shelf Book',
+        authors: ['Author Legacy'],
+        genres: ['History'],
+      },
+      edition: {
+        title: 'Legacy Edition',
+        language: 'en',
+        format: 'hardcover',
+      },
+      createCopy: true,
+      copy: {
+        ownershipStatus: 'owned',
+        format: 'hardcover',
+        condition: 'good',
+        acquisitionMethod: 'purchased',
+        shelfPosition: 'left' as unknown as 'top_left',
+        shelfLocation: 'left',
+      },
+    });
+
+    await saveShelf({
+      name: 'Middle Bookshelf',
+      position: 'middle' as unknown as 'top_left',
+    });
+
+    const first = await migrateLegacyStorageAssignments();
+    expect(first.migratedCopies).toBe(1);
+    expect(first.migratedShelves).toBe(1);
+
+    // Second run is idempotent
+    const second = await migrateLegacyStorageAssignments();
+    expect(second.migratedCopies).toBe(0);
+    expect(second.migratedShelves).toBe(0);
+
+    const copies: PhysicalCopy[] = await db.physical_copies.toArray();
+    expect(copies).toHaveLength(1);
+    expect(copies[0].workId).toBe(legacyBook.work.id);
+    expect(copies[0].shelfPosition).toBeUndefined();
+    expect(copies[0].shelfLocation).toBeUndefined();
+
+    const snap = await buildSnapshotFromDb();
+    expect(getUnassignedBooks(snap.books, snap.shelves).map((b) => b.work.id)).toEqual([
+      legacyBook.work.id,
+    ]);
   });
 });

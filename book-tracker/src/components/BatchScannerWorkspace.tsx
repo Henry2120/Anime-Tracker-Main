@@ -36,13 +36,16 @@ import {
 } from '../services/scannerAndOcr';
 import type {
   BookFormat,
-  BookshelfPosition,
+  BookStorageLocation,
   CurrencyCode,
   Edition,
   OwnershipStatus,
   Shelf,
 } from '../types/domain';
-import { BOOKSHELF_META, BOOKSHELF_POSITIONS } from '../utils/bookshelfPlacement';
+import {
+  ALL_STORAGE_LOCATIONS,
+  STORAGE_LOCATION_META,
+} from '../utils/bookshelfPlacement';
 import type { RegisteredBookPlacementEvent } from './AddBookModal';
 import {
   applyBatchLookupFailure,
@@ -66,7 +69,7 @@ interface BatchScannerWorkspaceProps {
   existingBooks: EnrichedBookRecord[];
   shelves: Shelf[];
   defaultCurrency: CurrencyCode;
-  defaultShelfPosition?: BookshelfPosition;
+  defaultShelfPosition?: BookStorageLocation;
   active: boolean;
   onRegisteredBatch?: (
     createdWorkIds: string[],
@@ -133,7 +136,7 @@ export function BatchScannerWorkspace({
   existingBooks,
   shelves,
   defaultCurrency,
-  defaultShelfPosition = 'middle',
+  defaultShelfPosition,
   active,
   onRegisteredBatch,
   onClose,
@@ -141,7 +144,7 @@ export function BatchScannerWorkspace({
   const [step, setStep] = useState<BatchStep>('capture');
   const [inputMethod, setInputMethod] = useState<BatchInputMethod>('camera');
   const [batchShelfTarget, setBatchShelfTarget] =
-    useState<BookshelfPosition>(defaultShelfPosition);
+    useState<BookStorageLocation | undefined>(defaultShelfPosition);
   const [queue, setQueue] = useState<BatchQueueItem[]>([]);
   const queueRef = useRef<BatchQueueItem[]>([]);
   queueRef.current = queue;
@@ -1243,9 +1246,29 @@ export function BatchScannerWorkspace({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 border-t border-[var(--bt-border)] pt-2 text-[11px]">
-              <span className="text-[var(--bt-ink-muted)]">Destination Library Bookshelf (apply to queue):</span>
-              {BOOKSHELF_POSITIONS.map((pos) => (
+            <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--bt-border)] pt-2 text-[11px]">
+              <span className="text-[var(--bt-ink-muted)]">Destination Storage (apply to queue):</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setBatchShelfTarget(undefined);
+                  setQueue((prev) =>
+                    prev.map((it) =>
+                      it.savingState === 'saved'
+                        ? it
+                        : { ...it, draft: { ...it.draft, shelfPosition: undefined } }
+                    )
+                  );
+                }}
+                className={`rounded-lg border px-2.5 py-1 font-semibold transition-colors ${
+                  batchShelfTarget === undefined
+                    ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                    : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)]'
+                }`}
+              >
+                Unassigned
+              </button>
+              {ALL_STORAGE_LOCATIONS.map((pos) => (
                 <button
                   key={pos}
                   type="button"
@@ -1265,7 +1288,7 @@ export function BatchScannerWorkspace({
                       : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)] hover:border-[var(--bt-border-strong)]'
                   }`}
                 >
-                  {BOOKSHELF_META[pos].label}
+                  {STORAGE_LOCATION_META[pos].shortLabel}
                 </button>
               ))}
             </div>
@@ -1481,8 +1504,20 @@ export function BatchScannerWorkspace({
 
                   {item.isValid && item.duplicateAction !== 'skip' && (
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span className="text-[var(--bt-ink-muted)]">Bookshelf placement:</span>
-                      {BOOKSHELF_POSITIONS.map((pos) => (
+                      <span className="text-[var(--bt-ink-muted)]">Storage placement:</span>
+                      <button
+                        type="button"
+                        disabled={item.savingState === 'saved'}
+                        onClick={() => updateItemDraft(item.id, { shelfPosition: undefined })}
+                        className={`rounded border px-2 py-0.5 font-medium ${
+                          item.draft.shelfPosition === undefined
+                            ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-ink-strong)]'
+                            : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)]'
+                        }`}
+                      >
+                        Unassigned
+                      </button>
+                      {ALL_STORAGE_LOCATIONS.map((pos) => (
                         <button
                           key={pos}
                           type="button"
@@ -1494,7 +1529,7 @@ export function BatchScannerWorkspace({
                               : 'border-[var(--bt-border)] bg-[var(--bt-surface-soft)] text-[var(--bt-ink-muted)]'
                           }`}
                         >
-                          {BOOKSHELF_META[pos].shortLabel}
+                          {STORAGE_LOCATION_META[pos].shortLabel}
                         </button>
                       ))}
                     </div>

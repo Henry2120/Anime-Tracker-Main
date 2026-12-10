@@ -7,6 +7,7 @@ import type {
   SyncOperation,
 } from '../types/domain';
 import { uploadPendingCoversToSupabase } from '../services/covers';
+import { migrateLegacyStorageAssignments } from '../services/storageMigration';
 
 const ENTITY_ORDER: SyncEntityType[] = [
   'works',
@@ -332,11 +333,15 @@ export async function runSyncCycle(options?: {
       const resync = await performFullResync(user.id);
       pulledCount = resync.pulledCount;
       latestSeq = resync.latestSeq;
+      await migrateLegacyStorageAssignments();
     } else if (Array.isArray(data?.pull?.changes)) {
       const appliedRes = await applyRemoteChanges(data.pull.changes);
       pulledCount = appliedRes.applied;
       conflictsCount += appliedRes.conflictsCreated;
       latestSeq = Number(data.pull.latest_seq ?? settings.lastSyncedSeq);
+      if (pulledCount > 0) {
+        await migrateLegacyStorageAssignments();
+      }
     }
 
     const now = new Date().toISOString();

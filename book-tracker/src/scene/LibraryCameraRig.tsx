@@ -7,14 +7,15 @@ import type { ArchiveQualitySettings } from './qualityConfig';
 export type SceneCameraViewpoint =
   | 'room'
   | 'computer'
-  | 'shelf_left'
-  | 'shelf_middle'
-  | 'shelf_right'
+  | 'shelf_top_left'
+  | 'shelf_top_right'
+  | 'shelf_bottom_left'
+  | 'shelf_bottom_right'
   | 'inspect_book';
 
 interface LibraryCameraRigProps {
   viewpoint: SceneCameraViewpoint;
-  inspectShelf: 'left' | 'middle' | 'right';
+  inspectShelf: 'top_left' | 'top_right' | 'bottom_left' | 'bottom_right';
   quality: ArchiveQualitySettings;
 }
 
@@ -99,19 +100,22 @@ export function LibraryCameraRig({
       _desiredTarget.set(0, 0.87, 0.78);
       desiredFov = isMobile ? 48 : 40;
     } else if (
-      viewpoint === 'shelf_left' ||
-      viewpoint === 'shelf_middle' ||
-      viewpoint === 'shelf_right' ||
+      viewpoint === 'shelf_top_left' ||
+      viewpoint === 'shelf_top_right' ||
+      viewpoint === 'shelf_bottom_left' ||
+      viewpoint === 'shelf_bottom_right' ||
       viewpoint === 'inspect_book'
     ) {
       const shelf =
-        viewpoint === 'shelf_left'
-          ? 'left'
-          : viewpoint === 'shelf_right'
-            ? 'right'
-            : viewpoint === 'shelf_middle'
-              ? 'middle'
-              : inspectShelf;
+        viewpoint === 'shelf_top_left'
+          ? 'top_left'
+          : viewpoint === 'shelf_top_right'
+            ? 'top_right'
+            : viewpoint === 'shelf_bottom_left'
+              ? 'bottom_left'
+              : viewpoint === 'shelf_bottom_right'
+                ? 'bottom_right'
+                : inspectShelf;
       const pose = getBookcaseCameraPose(shelf, isMobile);
       _desiredPos.set(pose.position[0], pose.position[1], pose.position[2]);
       _desiredTarget.set(pose.target[0], pose.target[1], pose.target[2]);

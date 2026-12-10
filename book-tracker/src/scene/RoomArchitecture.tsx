@@ -14,7 +14,7 @@ interface RoomArchitectureProps {
   atmosphere: SceneAtmosphereProfile;
   lanternWarmth: boolean;
   shadowsEnabled: boolean;
-  activeViewpoint: 'room' | 'computer' | 'shelf_left' | 'shelf_middle' | 'shelf_right' | 'inspect_book';
+  activeViewpoint: 'room' | 'computer' | 'shelf_top_left' | 'shelf_top_right' | 'shelf_bottom_left' | 'shelf_bottom_right' | 'inspect_book';
   highlightedShelf: BookshelfPosition | null;
   onSelectBookshelf: (pos: BookshelfPosition) => void;
   onOpenComputer: () => void;
@@ -203,8 +203,8 @@ export function RoomArchitecture({
     const brassDarkParts: THREE.BufferGeometry[] = [];
     const brassBrightParts: THREE.BufferGeometry[] = [];
 
-    // 1. Batch all 3 physical walnut bookcases into single merged draw calls
-    for (const pos of ['left', 'middle', 'right'] as BookshelfPosition[]) {
+    // Batch walnut bookcases into merged draw calls
+    for (const pos of ['top_left', 'top_right', 'bottom_left', 'bottom_right'] as BookshelfPosition[]) {
       const tf = BOOKCASE_TRANSFORMS[pos];
       walnutDarkParts.push(
         createBookcaseBox(tf, width - 0.02, height - 0.06, 0.024, 0, height / 2, -depth / 2 + 0.015),
@@ -491,7 +491,7 @@ export function RoomArchitecture({
       </group>
 
       {/* Interactive Bookcase Crown Plaques & Click Raycast Bays */}
-      {(['left', 'middle', 'right'] as BookshelfPosition[]).map((pos) => (
+      {(['top_left', 'top_right', 'bottom_left', 'bottom_right'] as BookshelfPosition[]).map((pos) => (
         <BookcaseInteractiveCrown
           key={pos}
           position={pos}

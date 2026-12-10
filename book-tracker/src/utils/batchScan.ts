@@ -2,7 +2,7 @@ import type { EnrichedBookRecord } from '../hooks/useLibraryData';
 import type {
   BookFormat,
   BookIdentifierType,
-  BookshelfPosition,
+  BookStorageLocation,
   CurrencyCode,
   MetadataCandidate,
   OwnershipStatus,
@@ -46,7 +46,7 @@ export interface BatchDraftMetadata {
   purchasePrice: string;
   currency: CurrencyCode;
   shelfIds: string[];
-  shelfPosition: BookshelfPosition;
+  shelfPosition?: BookStorageLocation;
   notes: string;
 }
 
@@ -242,7 +242,7 @@ export function shouldSuppressConsecutiveFrame(
 
 export function createEmptyBatchDraft(
   defaultCurrency: CurrencyCode,
-  defaultShelfPosition: BookshelfPosition = 'middle'
+  defaultShelfPosition?: BookStorageLocation
 ): BatchDraftMetadata {
   return {
     title: '',
@@ -315,7 +315,7 @@ export function createBatchQueueItem(params: {
   formatLabel?: string | null;
   source: BatchSourceKind;
   defaultCurrency: CurrencyCode;
-  defaultShelfPosition?: BookshelfPosition;
+  defaultShelfPosition?: BookStorageLocation;
   existingQueue: BatchQueueItem[];
   existingBooks: EnrichedBookRecord[];
 }): BatchQueueItem {
@@ -345,7 +345,7 @@ export function createBatchQueueItem(params: {
       lookupError: null,
       draft: createEmptyBatchDraft(
         params.defaultCurrency,
-        params.defaultShelfPosition ?? 'middle'
+        params.defaultShelfPosition
       ),
       coverFile: null,
       coverPreviewUrl: null,
@@ -390,7 +390,7 @@ export function createBatchQueueItem(params: {
     lookupError: null,
     draft: createEmptyBatchDraft(
       params.defaultCurrency,
-      params.defaultShelfPosition ?? 'middle'
+      params.defaultShelfPosition
     ),
     coverFile: null,
     coverPreviewUrl: null,

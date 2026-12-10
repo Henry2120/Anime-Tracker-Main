@@ -105,12 +105,10 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
   const isActive = (target: Exclude<BedroomFocusTarget, 'overview'>) =>
     hoveredTarget === target || focusTarget === target;
 
-  // Instanced books across:
-  // - Left wall connected 2-tier installation: (2 units * 2 tiers * 6 compartments * 6 books = 144)
-  // - East wall middle bookshelf: (1 unit * 6 compartments * 6 books = 36)
-  // Total = 180 instanced books in a single draw call!
+  // Instanced books across the 4 Left-Wall independent shelves:
+  // (2 columns * 2 tiers * 6 compartments * 6 books = 144 instanced books in a single draw call)
   const booksInstancedRef = useRef<THREE.InstancedMesh>(null);
-  const totalBookInstances = useMemo(() => 30 * 6, []);
+  const totalBookInstances = useMemo(() => 24 * 6, []);
 
   useEffect(() => {
     const mesh = booksInstancedRef.current;
@@ -119,17 +117,17 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
     const dummy = new THREE.Object3D();
     const color = new THREE.Color();
 
-    const { bookshelfLeft, bookshelfRight, bookshelfMiddle } = ROOM_LAYOUT;
+    const { bookshelfLeftColumn, bookshelfRightColumn } = ROOM_LAYOUT;
     let idx = 0;
 
-    // Populate Left Wall Connected 2-Tier Installation (Upper & Lower)
-    const leftUnits = [
-      { cfg: bookshelfLeft, seed: 3 },
-      { cfg: bookshelfRight, seed: 23 },
+    // Populate Left Wall 2x2 Connected Bookshelf Installation
+    const leftColumns = [
+      { cfg: bookshelfLeftColumn, seed: 3 },
+      { cfg: bookshelfRightColumn, seed: 23 },
     ];
     const colOffsetsLeft = [-0.365, 0, 0.365];
 
-    leftUnits.forEach(({ cfg, seed }) => {
+    leftColumns.forEach(({ cfg, seed }) => {
       [cfg.lowerY, cfg.upperY].forEach((tierCenterY, tIdx) => {
         const halfH = cfg.tierHeight / 2;
         const innerRowSurfaceY = [
@@ -165,38 +163,6 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
       });
     });
 
-    // Populate East Reading Wall Middle Shelf (facing -X)
-    const midHalfH = bookshelfMiddle.height / 2;
-    const midRowY = [
-      bookshelfMiddle.y - midHalfH + 0.024,
-      bookshelfMiddle.y + 0.012,
-    ];
-    const midColZ = [-0.33, 0, 0.33];
-    midRowY.forEach((surfaceY, rIdx) => {
-      midColZ.forEach((offsetZ, cIdx) => {
-        const count = 6;
-        for (let b = 0; b < count; b++) {
-          const h = 0.20 + ((b * 11 + rIdx * 7 + cIdx * 5) % 6) * 0.014;
-          const thick = 0.029;
-          const depth = 0.175 + ((b + cIdx) % 3) * 0.012;
-          const startZ = bookshelfMiddle.z + offsetZ - 0.09;
-          const posZ = startZ + b * 0.033;
-          const posX = bookshelfMiddle.x - 0.014;
-
-          dummy.position.set(posX, surfaceY + h / 2, posZ);
-          const lean = b === count - 1 && (rIdx + cIdx) % 2 === 1 ? 0.09 : 0;
-          dummy.rotation.set(lean, 0, 0);
-          dummy.scale.set(depth, h, thick);
-          dummy.updateMatrix();
-          mesh.setMatrixAt(idx, dummy.matrix);
-
-          color.set(BOOK_PALETTE[(idx * 5 + rIdx) % BOOK_PALETTE.length]);
-          mesh.setColorAt(idx, color);
-          idx++;
-        }
-      });
-    });
-
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     invalidate();
@@ -205,11 +171,11 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
   const {
     desk,
     monitor,
+    deskScanner,
     deskBooks,
     deskJournal,
-    bookshelfLeft,
-    bookshelfRight,
-    bookshelfMiddle,
+    bookshelfLeftColumn,
+    bookshelfRightColumn,
     wishlistDisplay,
     bed,
     bedsideTable,
@@ -377,7 +343,8 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
   };
 
   /**
-   * Renders a Left-Wall Connected Two-Tier Bookshelf Column (Upper + Lower + 0.12m wall gap)
+   * Renders a Left-Wall Connected Two-Tier Bookshelf Column where Upper and Lower tiers
+   * remain visually cohesive while acting as independent selectable shelves.
    */
   const renderConnectedTwoTierColumn = (
     cfg: {
@@ -390,51 +357,50 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
       width: number;
       depth: number;
     },
-    target: 'bookshelf_left' | 'bookshelf_right',
+    upperTarget: 'bookshelf_top_left' | 'bookshelf_top_right',
+    lowerTarget: 'bookshelf_bottom_left' | 'bookshelf_bottom_right',
     name: string
   ) => {
-    const highlighted = isActive(target);
-    const tint = highlighted ? '#E5CBAE' : '#CEA780';
-    const emissive = highlighted ? atmosphere.accentHex : '#000000';
-    const emissiveIntensity = highlighted ? 0.16 : 0;
+    const upperHighlighted = isActive(upperTarget);
+    const lowerHighlighted = isActive(lowerTarget);
 
     return (
-      <group
-        name={name}
-        position={[cfg.x, 0, cfg.z]}
-        {...bindInteractive(target)}
-      >
-        {renderShelfTierBox(
-          cfg.upperY,
-          cfg.tierHeight,
-          cfg.width,
-          cfg.depth,
-          tint,
-          emissive,
-          emissiveIntensity,
-          { showBrackets: true, showCrown: true, wallSide: 'left' }
-        )}
-        {renderShelfTierBox(
-          cfg.lowerY,
-          cfg.tierHeight,
-          cfg.width,
-          cfg.depth,
-          tint,
-          emissive,
-          emissiveIntensity,
-          { showBrackets: true, showCrown: false, wallSide: 'left' }
-        )}
-        {/* Invisible unified hit volume spanning both tiers cleanly */}
-        <mesh position={[0.02, (cfg.upperY + cfg.lowerY) / 2, 0]} visible={false}>
-          <boxGeometry
-            args={[
-              cfg.depth + 0.06,
-              cfg.upperY - cfg.lowerY + cfg.tierHeight + 0.06,
-              cfg.width,
-            ]}
-          />
-          <meshBasicMaterial transparent opacity={0} />
-        </mesh>
+      <group name={name} position={[cfg.x, 0, cfg.z]}>
+        {/* UPPER SHELF UNIT */}
+        <group name={upperTarget} {...bindInteractive(upperTarget)}>
+          {renderShelfTierBox(
+            cfg.upperY,
+            cfg.tierHeight,
+            cfg.width,
+            cfg.depth,
+            upperHighlighted ? '#E5CBAE' : '#CEA780',
+            upperHighlighted ? atmosphere.accentHex : '#000000',
+            upperHighlighted ? 0.18 : 0,
+            { showBrackets: true, showCrown: true, wallSide: 'left' }
+          )}
+          <mesh position={[0.02, cfg.upperY, 0]} visible={false}>
+            <boxGeometry args={[cfg.depth + 0.06, cfg.tierHeight + 0.05, cfg.width]} />
+            <meshBasicMaterial transparent opacity={0} />
+          </mesh>
+        </group>
+
+        {/* LOWER SHELF UNIT */}
+        <group name={lowerTarget} {...bindInteractive(lowerTarget)}>
+          {renderShelfTierBox(
+            cfg.lowerY,
+            cfg.tierHeight,
+            cfg.width,
+            cfg.depth,
+            lowerHighlighted ? '#E5CBAE' : '#CEA780',
+            lowerHighlighted ? atmosphere.accentHex : '#000000',
+            lowerHighlighted ? 0.18 : 0,
+            { showBrackets: true, showCrown: false, wallSide: 'left' }
+          )}
+          <mesh position={[0.02, cfg.lowerY, 0]} visible={false}>
+            <boxGeometry args={[cfg.depth + 0.06, cfg.tierHeight + 0.05, cfg.width]} />
+            <meshBasicMaterial transparent opacity={0} />
+          </mesh>
+        </group>
       </group>
     );
   };
@@ -508,9 +474,9 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
   };
 
   const monitorActive = isActive('monitor');
+  const scannerActive = isActive('desk_scanner');
   const deskBooksActive = isActive('desk_books');
   const deskJournalActive = isActive('desk_journal');
-  const middleShelfActive = isActive('bookshelf_middle');
   const wishlistActive = isActive('wishlist_display');
   const bedsideActive = isActive('bedside_table');
   const bedActive = isActive('bed');
@@ -617,7 +583,78 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
           </mesh>
         </group>
 
-        {/* STACKED BOOKS ON RIGHT SIDE OF DESK -> RECENT / UNCATALOGED VOLUMES */}
+        {/* DESK BOOK SCANNER -> DEDICATED BARCODE & ISBN REGISTRATION STATION */}
+        <group
+          name="desk-book-scanner"
+          position={[deskScanner.x, deskScanner.y, deskScanner.z]}
+          rotation={[0, -0.26, 0]}
+          {...bindInteractive('desk_scanner')}
+        >
+          {/* Weighted Cradle Base */}
+          <mesh position={[0, 0.011, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.14, 0.022, 0.16]} />
+            <meshStandardMaterial
+              color={scannerActive ? '#3F3C46' : '#2C2A32'}
+              emissive={scannerActive ? atmosphere.accentHex : '#000000'}
+              emissiveIntensity={scannerActive ? 0.2 : 0}
+              roughness={0.44}
+              metalness={0.35}
+            />
+          </mesh>
+          {/* Matte Scan Platen Glass Insert */}
+          <mesh position={[0, 0.023, 0.012]}>
+            <boxGeometry args={[0.105, 0.004, 0.11]} />
+            <meshStandardMaterial
+              color={atmosphere.isNight ? '#384654' : '#DCE6EE'}
+              roughness={0.22}
+              metalness={0.18}
+            />
+          </mesh>
+          {/* Angled Rear Neck Pillar */}
+          <mesh position={[0, 0.088, -0.052]} rotation={[0.14, 0, 0]} castShadow>
+            <boxGeometry args={[0.042, 0.135, 0.044]} />
+            <meshStandardMaterial
+              color={scannerActive ? '#47434F' : '#323039'}
+              emissive={scannerActive ? atmosphere.accentHex : '#000000'}
+              emissiveIntensity={scannerActive ? 0.18 : 0}
+              roughness={0.42}
+              metalness={0.38}
+            />
+          </mesh>
+          {/* Forward Overhang Scanner Head */}
+          <mesh position={[0, 0.155, -0.008]} rotation={[0.18, 0, 0]} castShadow>
+            <boxGeometry args={[0.068, 0.032, 0.112]} />
+            <meshStandardMaterial
+              color={scannerActive ? '#4E4958' : '#383540'}
+              emissive={scannerActive ? atmosphere.accentHex : '#000000'}
+              emissiveIntensity={scannerActive ? 0.24 : 0}
+              roughness={0.38}
+              metalness={0.42}
+            />
+          </mesh>
+          {/* Warm Crimson Laser Emitter Lens & Subtle Scan Line */}
+          <mesh position={[0, 0.138, 0.025]}>
+            <boxGeometry args={[0.046, 0.005, 0.018]} />
+            <meshStandardMaterial
+              color="#FF6B8A"
+              emissive="#F43F5E"
+              emissiveIntensity={scannerActive ? 1.15 : 0.45}
+              roughness={0.2}
+            />
+          </mesh>
+          {/* Subtle Brass Status Trim */}
+          <mesh position={[0, 0.165, 0.044]}>
+            <boxGeometry args={[0.048, 0.005, 0.006]} />
+            <meshStandardMaterial color="#D6BA82" metalness={0.78} roughness={0.26} />
+          </mesh>
+          {/* Comfortable Hit Box */}
+          <mesh position={[0, 0.09, 0]} visible={false}>
+            <boxGeometry args={[0.20, 0.20, 0.22]} />
+            <meshBasicMaterial transparent opacity={0} />
+          </mesh>
+        </group>
+
+        {/* STACKED BOOKS ON RIGHT SIDE OF DESK -> RECENT / UNASSIGNED VOLUMES */}
         <group
           name="desk-stacked-books"
           position={[deskBooks.x, deskBooks.y, deskBooks.z]}
@@ -736,52 +773,24 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
       </group>
 
       {/* =====================================================================
-          CONNECTED TWO-TIER WALL-MOUNTED BOOKSHELVES ON LEFT WALL
-          Upper tier + 0.12m visible wall gap + Lower tier (clear of floor)
-          Left (z=+0.58) & Right (z=-0.56) butt-join while independently clickable
+          LEFT-WALL 4 INDEPENDENT BOOKSHELVES (2x2 TIERED CABINETRY)
+          Top-Left (z=+0.58 upper), Bottom-Left (z=+0.58 lower),
+          Top-Right (z=-0.56 upper), Bottom-Right (z=-0.56 lower)
          ===================================================================== */}
       {renderConnectedTwoTierColumn(
-        bookshelfLeft,
-        'bookshelf_left',
-        'left-wall-bookshelf-left'
+        bookshelfLeftColumn,
+        'bookshelf_top_left',
+        'bookshelf_bottom_left',
+        'left-wall-bookshelf-left-col'
       )}
       {renderConnectedTwoTierColumn(
-        bookshelfRight,
-        'bookshelf_right',
-        'left-wall-bookshelf-right'
+        bookshelfRightColumn,
+        'bookshelf_top_right',
+        'bookshelf_bottom_right',
+        'left-wall-bookshelf-right-col'
       )}
 
-      {/* =====================================================================
-          EAST READING WALL MIDDLE BOOKSHELF (x = +2.54)
-         ===================================================================== */}
-      <group
-        name="east-wall-bookshelf-middle"
-        position={[bookshelfMiddle.x, 0, bookshelfMiddle.z]}
-        {...bindInteractive('bookshelf_middle')}
-      >
-        {renderShelfTierBox(
-          bookshelfMiddle.y,
-          bookshelfMiddle.height,
-          bookshelfMiddle.width,
-          bookshelfMiddle.depth,
-          middleShelfActive ? '#E5CBAE' : '#CEA780',
-          middleShelfActive ? atmosphere.accentHex : '#000000',
-          middleShelfActive ? 0.16 : 0,
-          { showBrackets: true, showCrown: true, wallSide: 'right' }
-        )}
-        <mesh position={[-0.02, bookshelfMiddle.y, 0]} visible={false}>
-          <boxGeometry
-            args={[
-              bookshelfMiddle.depth + 0.06,
-              bookshelfMiddle.height + 0.06,
-              bookshelfMiddle.width + 0.04,
-            ]}
-          />
-          <meshBasicMaterial transparent opacity={0} />
-        </mesh>
-      </group>
-
-      {/* INSTANCED BOOKS ACROSS ALL 3 PHYSICAL BOOKSHELVES */}
+      {/* INSTANCED BOOKS ACROSS ALL 4 PHYSICAL BOOKSHELVES */}
       <instancedMesh
         ref={booksInstancedRef}
         args={[undefined, undefined, totalBookInstances]}

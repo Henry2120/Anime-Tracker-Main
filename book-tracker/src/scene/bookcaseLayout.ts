@@ -7,15 +7,19 @@ export interface BookcaseTransform {
 }
 
 export const BOOKCASE_TRANSFORMS: Record<BookshelfPosition, BookcaseTransform> = {
-  left: {
+  top_left: {
     position: [-2.35, 0, -1.18],
     rotationY: 0.56,
   },
-  middle: {
-    position: [0, 0, -3.38],
-    rotationY: 0,
+  top_right: {
+    position: [-2.35, 0, -1.18],
+    rotationY: 0.56,
   },
-  right: {
+  bottom_left: {
+    position: [2.35, 0, -1.18],
+    rotationY: -0.56,
+  },
+  bottom_right: {
     position: [2.35, 0, -1.18],
     rotationY: -0.56,
   },

@@ -231,7 +231,19 @@ export interface EditionIsbn extends BaseEntity {
   isPrimary: boolean;
 }
 
-export type BookshelfPosition = 'left' | 'middle' | 'right';
+export type BookshelfPosition =
+  | 'top_left'
+  | 'top_right'
+  | 'bottom_left'
+  | 'bottom_right';
+
+export type CabinetDrawerPosition =
+  | 'drawer_left_upper'
+  | 'drawer_left_lower'
+  | 'drawer_right_upper'
+  | 'drawer_right_lower';
+
+export type BookStorageLocation = BookshelfPosition | CabinetDrawerPosition;
 
 export interface PhysicalCopy extends BaseEntity {
   editionId: string;
@@ -245,7 +257,7 @@ export interface PhysicalCopy extends BaseEntity {
   currency: CurrencyCode;
   seller?: string;
   shelfLocation?: string;
-  shelfPosition?: BookshelfPosition;
+  shelfPosition?: BookStorageLocation;
   copyLabel?: string;
   notes?: string;
 }
@@ -255,7 +267,7 @@ export interface Shelf extends BaseEntity {
   description?: string;
   color: string;
   sortOrder: number;
-  position?: BookshelfPosition;
+  position?: BookStorageLocation;
 }
 
 export interface ShelfItem extends BaseEntity {

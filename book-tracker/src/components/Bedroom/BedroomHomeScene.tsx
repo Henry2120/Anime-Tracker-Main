@@ -1,9 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Canvas } from '@react-three/fiber';
-import { BarChart3, BookOpen, DoorOpen, Library, Monitor } from 'lucide-react';
+import { Archive, Library, Monitor, NotebookPen, ScanBarcode } from 'lucide-react';
 import type { EnrichedBookRecord } from '../../hooks/useLibraryData';
-import type { BookshelfPosition, Shelf } from '../../types/domain';
+import type {
+  BookshelfPosition,
+  CabinetDrawerPosition,
+  Shelf,
+} from '../../types/domain';
+import {
+  BOOKSHELF_META,
+  BOOKSHELF_POSITIONS,
+  CABINET_DRAWER_META,
+  CABINET_DRAWER_POSITIONS,
+} from '../../utils/bookshelfPlacement';
 import type { ShelfBucketKey } from '../../views/LibraryView';
 import type { ComputerTab } from '../ArchiveComputerModal';
 import type {
@@ -25,16 +35,18 @@ export interface BedroomHomeSceneProps {
   activeTheme: AppTheme;
   customThemeConfig: CustomThemeConfig;
   rainIntensity: RainIntensityLevel;
-  isOnline: boolean;
-  syncing: boolean;
+  activeOverlayOpen?: boolean;
+  externalFocusTarget?: BedroomFocusTarget;
+  onFocusTargetChange?: (target: BedroomFocusTarget) => void;
   onOpenComputer: (
     tab?: ComputerTab,
     options?: { shelfKey?: ShelfBucketKey }
   ) => void;
   onInspectShelfView: (pos: BookshelfPosition) => void;
+  onInspectDrawerView: (drawer: CabinetDrawerPosition) => void;
+  onOpenJournalView: () => void;
+  onOpenScannerView: () => void;
   onOpenBook: (workId: string) => void;
-  onQuickAddBook: (mode: 'single' | 'batch', shelf?: BookshelfPosition) => void;
-  onTriggerSync: () => void;
 }
 
 function detectSoftwareWebGL(): boolean {
@@ -58,15 +70,20 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
   activeTheme,
   customThemeConfig,
   rainIntensity,
-  isOnline,
-  syncing,
+  activeOverlayOpen = false,
+  externalFocusTarget,
+  onFocusTargetChange,
   onOpenComputer,
   onInspectShelfView,
+  onInspectDrawerView,
+  onOpenJournalView,
+  onOpenScannerView,
   onOpenBook,
-  onQuickAddBook,
-  onTriggerSync,
 }) => {
-  const [focusTarget, setFocusTarget] = useState<BedroomFocusTarget>('overview');
+  const [internalFocusTarget, setInternalFocusTarget] =
+    useState<BedroomFocusTarget>('overview');
+  const focusTarget = externalFocusTarget ?? internalFocusTarget;
+
   const [hoveredTarget, setHoveredTarget] = useState<BedroomFocusTarget | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState<boolean>(false);
   const [contextLost, setContextLost] = useState<boolean>(false);
@@ -77,6 +94,56 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
   });
 
   const isSoftwareGl = useMemo(() => detectSoftwareWebGL(), []);
+
+  const updateFocusTarget = useCallback(
+    (next: BedroomFocusTarget) => {
+      setInternalFocusTarget(next);
+      onFocusTargetChange?.(next);
+    },
+    [onFocusTargetChange]
+  );
+
+  /**
+   * Routes 3D object clicks & dock activations to the proper dedicated object interface:
+   * - 4 Bookshelves -> dedicated single-shelf view
+   * - 4 Drawers -> dedicated cabinet drawer storage view
+   * - Desk Journal -> dedicated Journal & Reviews view
+   * - Desk Scanner -> dedicated Barcode/ISBN scanner view
+   * - Monitor -> focuses monitor (which opens complete Library Workstation)
+   * - Other props (desk_books, wishlist_display, bed, bedside_table) -> scoped room inspector panel
+   */
+  const handleActivateTarget = useCallback(
+    (target: BedroomFocusTarget) => {
+      updateFocusTarget(target);
+      if (target === 'bookshelf_top_left') {
+        onInspectShelfView('top_left');
+      } else if (target === 'bookshelf_top_right') {
+        onInspectShelfView('top_right');
+      } else if (target === 'bookshelf_bottom_left') {
+        onInspectShelfView('bottom_left');
+      } else if (target === 'bookshelf_bottom_right') {
+        onInspectShelfView('bottom_right');
+      } else if (
+        target === 'drawer_left_upper' ||
+        target === 'drawer_left_lower' ||
+        target === 'drawer_right_upper' ||
+        target === 'drawer_right_lower'
+      ) {
+        onInspectDrawerView(target);
+      } else if (target === 'desk_journal') {
+        onOpenJournalView();
+      } else if (target === 'desk_scanner') {
+        onOpenScannerView();
+      }
+    },
+    [
+      updateFocusTarget,
+      onInspectShelfView,
+      onInspectDrawerView,
+      onOpenJournalView,
+      onOpenScannerView,
+    ]
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function')
@@ -90,12 +157,12 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && focusTarget !== 'overview') {
-        setFocusTarget('overview');
+        updateFocusTarget('overview');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [focusTarget]);
+  }, [focusTarget, updateFocusTarget]);
 
   const atmosphere = useMemo(
     () => resolveBedroomAtmosphere(activeTheme, rainIntensity, customThemeConfig),
@@ -161,10 +228,11 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
             Personal Study &amp; Library
           </h2>
           <p className="text-xs mt-1" style={{ color: 'var(--bt-ink-muted)' }}>
-            3D WebGL view is unavailable in this browser. Room library shortcuts remain active below.
+            3D WebGL view is unavailable in this browser. Dedicated object interfaces remain accessible below.
           </p>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <button
             type="button"
             onClick={() => onOpenComputer('library')}
@@ -175,68 +243,80 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
             className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
             <Monitor className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
-            <span>Computer</span>
+            <span>Desk Computer</span>
           </button>
+
           <button
             type="button"
-            onClick={() => onInspectShelfView('left')}
+            onClick={onOpenScannerView}
             style={{
               backgroundColor: 'var(--bt-surface-soft)',
               borderColor: 'var(--bt-border)',
             }}
             className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <Library className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
-            <span>Left Shelf</span>
+            <ScanBarcode className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
+            <span>Desk Scanner</span>
           </button>
+
           <button
             type="button"
-            onClick={() => onInspectShelfView('middle')}
+            onClick={onOpenJournalView}
             style={{
               backgroundColor: 'var(--bt-surface-soft)',
               borderColor: 'var(--bt-border)',
             }}
             className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
           >
-            <BookOpen className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
-            <span>Middle Shelf</span>
+            <NotebookPen className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
+            <span>Reading Journal</span>
           </button>
-          <button
-            type="button"
-            onClick={() => onInspectShelfView('right')}
-            style={{
-              backgroundColor: 'var(--bt-surface-soft)',
-              borderColor: 'var(--bt-border)',
-            }}
-            className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
-          >
-            <Library className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
-            <span>Right Shelf</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onOpenComputer('stats')}
-            style={{
-              backgroundColor: 'var(--bt-surface-soft)',
-              borderColor: 'var(--bt-border)',
-            }}
-            className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
-          >
-            <BarChart3 className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
-            <span>Stats</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onQuickAddBook('single', 'middle')}
-            style={{
-              backgroundColor: 'var(--bt-surface-soft)',
-              borderColor: 'var(--bt-border)',
-            }}
-            className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
-          >
-            <DoorOpen className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
-            <span>Add Book</span>
-          </button>
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--bt-ink-muted)' }}>
+            Bookshelves
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {BOOKSHELF_POSITIONS.map((pos) => (
+              <button
+                key={pos}
+                type="button"
+                onClick={() => onInspectShelfView(pos)}
+                style={{
+                  backgroundColor: 'var(--bt-surface-soft)',
+                  borderColor: 'var(--bt-border)',
+                }}
+                className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
+              >
+                <Library className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
+                <span>{BOOKSHELF_META[pos].label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="text-[11px] font-bold uppercase tracking-wider" style={{ color: 'var(--bt-ink-muted)' }}>
+            Cabinet Drawers
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            {CABINET_DRAWER_POSITIONS.map((drawer) => (
+              <button
+                key={drawer}
+                type="button"
+                onClick={() => onInspectDrawerView(drawer)}
+                style={{
+                  backgroundColor: 'var(--bt-surface-soft)',
+                  borderColor: 'var(--bt-border)',
+                }}
+                className="p-3 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer"
+              >
+                <Archive className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
+                <span>{CABINET_DRAWER_META[drawer].label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
     );
@@ -263,7 +343,7 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
         onPointerMissed={() => {
           setHoveredTarget(null);
           if (focusTarget !== 'overview') {
-            setFocusTarget('overview');
+            updateFocusTarget('overview');
           }
         }}
         fallback={
@@ -280,12 +360,8 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
         <BedroomLighting atmosphere={atmosphere} isSoftwareGl={isSoftwareGl} />
         <BedroomArchitecture
           atmosphere={atmosphere}
-          hoveredTarget={hoveredTarget}
-          focusTarget={focusTarget}
           reducedMotion={reducedMotion}
           isSoftwareGl={isSoftwareGl}
-          onHoverTarget={setHoveredTarget}
-          onSelectTarget={setFocusTarget}
         />
         <BedroomFurniture
           atmosphere={atmosphere}
@@ -293,7 +369,7 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
           hoveredTarget={hoveredTarget}
           focusTarget={focusTarget}
           onHoverTarget={setHoveredTarget}
-          onSelectTarget={setFocusTarget}
+          onSelectTarget={handleActivateTarget}
         />
       </Canvas>
 
@@ -309,14 +385,12 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
         shelves={shelves}
         hoveredTarget={hoveredTarget}
         focusTarget={focusTarget}
-        syncing={syncing}
-        isOnline={isOnline}
-        onSelectTarget={setFocusTarget}
-        onOpenComputer={onOpenComputer}
-        onInspectShelfView={onInspectShelfView}
+        hideFocusedPanel={activeOverlayOpen}
+        onSelectTarget={handleActivateTarget}
+        onOpenComputer={(tab) => onOpenComputer(tab)}
         onOpenBook={onOpenBook}
-        onQuickAddBook={onQuickAddBook}
-        onTriggerSync={onTriggerSync}
+        onOpenScanner={onOpenScannerView}
+        onOpenJournal={onOpenJournalView}
       />
     </section>
   );

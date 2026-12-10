@@ -37,17 +37,15 @@ describe('Book Tracker 3D layout, theme atmosphere & quality configuration', () 
     }
   });
 
-  it('transforms local slots into angled world coordinates for left, middle, and right bookcases', () => {
+  it('transforms local slots into world coordinates across the 4 bookshelves', () => {
     const local = { x: 0.2, y: 1.4, z: 0.03 };
-    const leftWorld = localBookSlotToWorld('left', local);
-    const middleWorld = localBookSlotToWorld('middle', local);
-    const rightWorld = localBookSlotToWorld('right', local);
+    const topLeftWorld = localBookSlotToWorld('top_left', local);
+    const bottomRightWorld = localBookSlotToWorld('bottom_right', local);
 
-    expect(leftWorld.x).toBeLessThan(0);
-    expect(middleWorld.x).toBeCloseTo(BOOKCASE_TRANSFORMS.middle.position[0] + 0.2, 4);
-    expect(rightWorld.x).toBeGreaterThan(0);
+    expect(topLeftWorld.x).toBeLessThan(0);
+    expect(bottomRightWorld.x).toBeGreaterThan(0);
 
-    for (const shelf of ['left', 'middle', 'right'] as const) {
+    for (const shelf of ['top_left', 'top_right', 'bottom_left', 'bottom_right'] as const) {
       const desktopPose = getBookcaseCameraPose(shelf, false);
       const mobilePose = getBookcaseCameraPose(shelf, true);
       expect(desktopPose.target).toEqual([
