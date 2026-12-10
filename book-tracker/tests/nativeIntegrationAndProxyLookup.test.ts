@@ -5,7 +5,9 @@ import {
 } from '../src/services/metadataService';
 import { executeServerBookLookup } from '../src/services/metadata/serverLookup';
 import {
+  ACTIVE_WORLD_SESSION_KEY,
   ACTIVE_WORLD_STORAGE_KEY,
+  WORLD_PREFERENCE_LOCKED_KEY,
   persistAppMode,
   resolveInitialAppMode,
   retireLegacyBookTrackerServiceWorker,
@@ -29,31 +31,91 @@ describe('Native AniVerse Book Tracker Integration & Server Proxy Lookup', () =>
     globalThis.fetch = originalFetch;
   });
 
-  it('persists and restores active world mode under dedicated storage key', () => {
-    const store = new Map<string, string>();
-    const storage: Pick<Storage, 'getItem' | 'setItem'> = {
-      getItem: (k) => store.get(k) ?? null,
+  it('defaults to Anime Tracker on normal startup while preserving within-session switches and explicit preference locks', () => {
+    const localMap = new Map<string, string>();
+    const sessionMap = new Map<string, string>();
+    const localStore: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = {
+      getItem: (k) => localMap.get(k) ?? null,
       setItem: (k, v) => {
-        store.set(k, v);
+        localMap.set(k, v);
+      },
+      removeItem: (k) => {
+        localMap.delete(k);
+      },
+    };
+    const sessionStore: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = {
+      getItem: (k) => sessionMap.get(k) ?? null,
+      setItem: (k, v) => {
+        sessionMap.set(k, v);
+      },
+      removeItem: (k) => {
+        sessionMap.delete(k);
       },
     };
 
-    expect(resolveInitialAppMode({ location: { pathname: '/', search: '', hash: '' }, storage })).toBe('anime');
+    // Normal initial launch opens Anime Tracker
+    expect(
+      resolveInitialAppMode({
+        location: { pathname: '/', search: '', hash: '' },
+        storage: localStore,
+        sessionStorage: sessionStore,
+      })
+    ).toBe('anime');
 
-    persistAppMode('books', storage);
-    expect(store.get(ACTIVE_WORLD_STORAGE_KEY)).toBe('books');
-    expect(resolveInitialAppMode({ location: { pathname: '/', search: '', hash: '' }, storage })).toBe('books');
+    // Passive switch stores in sessionStorage only so reloads stay in-world without hijacking future cold launches
+    persistAppMode('books', sessionStore);
+    expect(sessionMap.get(ACTIVE_WORLD_SESSION_KEY)).toBe('books');
+    expect(localMap.get(ACTIVE_WORLD_STORAGE_KEY)).toBeUndefined();
+    expect(
+      resolveInitialAppMode({
+        location: { pathname: '/', search: '', hash: '' },
+        storage: localStore,
+        sessionStorage: sessionStore,
+      })
+    ).toBe('books');
 
-    persistAppMode('music', storage);
-    expect(resolveInitialAppMode({ location: { pathname: '/', search: '', hash: '' }, storage })).toBe('music');
+    // Fresh session (empty sessionStorage) with stale unlocked localStorage defaults back to Anime Tracker
+    sessionMap.clear();
+    localMap.set(ACTIVE_WORLD_STORAGE_KEY, 'books');
+    expect(
+      resolveInitialAppMode({
+        location: { pathname: '/', search: '', hash: '' },
+        storage: localStore,
+        sessionStorage: sessionStore,
+      })
+    ).toBe('anime');
+
+    // Explicit preference lock honors persistent choice
+    localMap.set(WORLD_PREFERENCE_LOCKED_KEY, '1');
+    localMap.set(ACTIVE_WORLD_STORAGE_KEY, 'music');
+    expect(
+      resolveInitialAppMode({
+        location: { pathname: '/', search: '', hash: '' },
+        storage: localStore,
+        sessionStorage: sessionStore,
+      })
+    ).toBe('music');
   });
 
-  it('handles legacy /book-tracker redirect handoff (?world=books) and cleans URL back to /', () => {
-    const store = new Map<string, string>();
-    const storage: Pick<Storage, 'getItem' | 'setItem'> = {
-      getItem: (k) => store.get(k) ?? null,
+  it('handles legacy /book-tracker redirect handoff (?world=books) cleanly via sessionStorage and cleans URL back to /', () => {
+    const localMap = new Map<string, string>();
+    const sessionMap = new Map<string, string>();
+    const localStore: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = {
+      getItem: (k) => localMap.get(k) ?? null,
       setItem: (k, v) => {
-        store.set(k, v);
+        localMap.set(k, v);
+      },
+      removeItem: (k) => {
+        localMap.delete(k);
+      },
+    };
+    const sessionStore: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> = {
+      getItem: (k) => sessionMap.get(k) ?? null,
+      setItem: (k, v) => {
+        sessionMap.set(k, v);
+      },
+      removeItem: (k) => {
+        sessionMap.delete(k);
       },
     };
     const replaceState = vi.fn();
@@ -61,11 +123,13 @@ describe('Native AniVerse Book Tracker Integration & Server Proxy Lookup', () =>
     const mode = resolveInitialAppMode({
       location: { pathname: '/', search: '?world=books', hash: '' },
       history: { replaceState },
-      storage,
+      storage: localStore,
+      sessionStorage: sessionStore,
     });
 
     expect(mode).toBe('books');
-    expect(store.get(ACTIVE_WORLD_STORAGE_KEY)).toBe('books');
+    expect(sessionMap.get(ACTIVE_WORLD_SESSION_KEY)).toBe('books');
+    expect(localMap.get(ACTIVE_WORLD_STORAGE_KEY)).toBeUndefined();
     expect(replaceState).toHaveBeenCalledWith(null, '', '/');
   });
 

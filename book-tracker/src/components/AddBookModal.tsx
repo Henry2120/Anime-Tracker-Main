@@ -14,6 +14,7 @@ import {
   RotateCcw,
   Search,
   Sparkles,
+  SwitchCamera,
   Wrench,
   X,
 } from 'lucide-react';
@@ -33,15 +34,13 @@ import {
   searchMetadataWithReportByQuery,
 } from '../services/metadataService';
 import {
-  detectBarcodeFromImageSourceDetailed,
-  getCameraTrackTorchSupport,
+  useUnifiedBarcodeScanner,
+  formatBarcodeImageFailureMessage,
+} from '../hooks/useUnifiedBarcodeScanner';
+import {
   getScannerCapabilities,
-  mapCameraErrorMessage,
-  openCameraStreamWithFallback,
   requestCoverAiAssist,
   runLocalCoverOcr,
-  scanVideoFrameForBarcodeDetailed,
-  setCameraTrackTorch,
   type BarcodeScanAttemptResult,
 } from '../services/scannerAndOcr';
 import type {
@@ -69,7 +68,6 @@ import { CURRENCY_OPTIONS } from '../utils/currency';
 import { formatBookIdentifier, parseBookIdentifier } from '../utils/isbn';
 import {
   createInitialScanLookupState,
-  createSequentialDecodeRunner,
   transitionOnBarcodeDecoded,
   transitionOnBarcodeNotDetected,
   transitionOnClearScan,
@@ -122,31 +120,19 @@ export function AddBookModal({
   const { t } = useI18n();
   const [modalMode, setModalMode] = useState<'single' | 'batch'>(initialMode);
 
-  // Scanner & lookup state (managed via tested scanFlow transitions)
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const rafIdRef = useRef<number | null>(null);
-  const decodeRunnerRef = useRef(createSequentialDecodeRunner());
-  const scanDetectedRef = useRef(false);
+  // Scanner & lookup state (managed via shared useUnifiedBarcodeScanner + scanFlow transitions)
   const lastSubmittedIsbnRef = useRef<string | null>(null);
   const lookupSeqRef = useRef(0);
   const coverPreviewRef = useRef<string | null>(null);
   const [scanUi, setScanUi] = useState<ScanLookupUiState>(() => createInitialScanLookupState('isbn'));
   const [searchQuery, setSearchQuery] = useState('');
-  const [cameraResolution, setCameraResolution] = useState<string | null>(null);
-  const [cameraProfile, setCameraProfile] = useState<string | null>(null);
-  const [torchSupported, setTorchSupported] = useState(false);
-  const [torchEnabled, setTorchEnabled] = useState(false);
   const [scanModeLabel, setScanModeLabel] = useState<'camera' | 'upload'>('camera');
-  const [lastAttemptAt, setLastAttemptAt] = useState<string | null>(null);
   const [copiedIsbn, setCopiedIsbn] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   const {
     tab,
-    cameraActive,
-    cameraError,
+    cameraError: scanUiCameraError,
     scannedIsbn,
     scannedIdentifierType,
     decodedRawValue,
@@ -232,7 +218,6 @@ export function AddBookModal({
 
   const resetDraftState = () => {
     lookupSeqRef.current += 1;
-    scanDetectedRef.current = false;
     lastSubmittedIsbnRef.current = null;
 
     if (coverPreviewRef.current && coverPreviewRef.current.startsWith('blob:')) {
@@ -242,12 +227,7 @@ export function AddBookModal({
 
     setScanUi(createInitialScanLookupState('isbn'));
     setSearchQuery('');
-    setCameraResolution(null);
-    setCameraProfile(null);
-    setTorchSupported(false);
-    setTorchEnabled(false);
     setScanModeLabel('camera');
-    setLastAttemptAt(null);
     setCopiedIsbn(false);
     setShowDiagnostics(false);
 
@@ -322,31 +302,6 @@ export function AddBookModal({
     }));
   };
 
-  const stopCamera = () => {
-    if (rafIdRef.current !== null) {
-      window.cancelAnimationFrame(rafIdRef.current);
-      rafIdRef.current = null;
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((tr) => tr.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    setTorchSupported(false);
-    setTorchEnabled(false);
-    setCameraResolution(null);
-    setScanUi((prev) => (prev.cameraActive ? { ...prev, cameraActive: false } : prev));
-  };
-
-  useEffect(() => {
-    if (!open || modalMode !== 'single' || tab !== 'scan') {
-      stopCamera();
-    }
-    return () => stopCamera();
-  }, [open, modalMode, tab]);
-
   const handleIsbnLookup = async (
     overrideIsbn?: string,
     lookupOpts?: { bypassCache?: boolean; retryFailedOnly?: boolean }
@@ -370,83 +325,57 @@ export function AddBookModal({
     }
   };
 
+  const {
+    videoRef,
+    cameraActive,
+    cameraError: unifiedCameraError,
+    setCameraError: setUnifiedCameraError,
+    cameraDevices,
+    cameraProfile,
+    cameraResolution,
+    torchSupported,
+    torchEnabled,
+    lastAttemptAt,
+    startCamera: startUnifiedCamera,
+    stopCamera,
+    switchCamera,
+    toggleTorch,
+    decodeSingleImageFile,
+  } = useUnifiedBarcodeScanner({
+    mode: 'single',
+    active: open && modalMode === 'single' && tab === 'scan',
+    stopOnSingleDetect: true,
+    onSingleDecoded: (attempt) => {
+      const decodedId = attempt.validIdentifier ?? attempt.validIsbn13;
+      if (!decodedId) return;
+      setScanUi((prev) =>
+        transitionOnBarcodeDecoded(prev, decodedId, {
+          rawValue: attempt.rawValue,
+          format: attempt.format,
+          identifierType: attempt.identifierType,
+          diagnostics: attempt,
+        })
+      );
+      if (lastSubmittedIsbnRef.current !== decodedId) {
+        lastSubmittedIsbnRef.current = decodedId;
+        void handleIsbnLookup(decodedId);
+      }
+    },
+    onSingleInvalidFrame: (attempt) => {
+      setScanUi((prev) => transitionOnInvalidChecksumFrame(prev, attempt));
+    },
+    onSingleFrameAttempt: (attempt) => {
+      setScanUi((prev) => ({ ...prev, lastAttemptDiagnostics: attempt }));
+    },
+  });
+
+  const cameraError = scanUiCameraError || unifiedCameraError;
+
   useEffect(() => {
-    if (!cameraActive) return;
-    scanDetectedRef.current = false;
-    let cancelled = false;
-    let frameIndex = 0;
-    let lastCompletedAt = 0;
-
-    if (!scratchCanvasRef.current) {
-      scratchCanvasRef.current = document.createElement('canvas');
+    if (!open) {
+      stopCamera('idle');
     }
-
-    const tick = () => {
-      if (cancelled || scanDetectedRef.current) return;
-      const video = videoRef.current;
-      const now = performance.now();
-
-      if (
-        video &&
-        video.readyState >= 2 &&
-        video.videoWidth > 0 &&
-        video.videoHeight > 0 &&
-        !decodeRunnerRef.current.isBusy() &&
-        now - lastCompletedAt >= 70
-      ) {
-        const currentFrame = frameIndex++;
-        setCameraResolution(`${video.videoWidth} × ${video.videoHeight}`);
-
-        void decodeRunnerRef.current
-          .run(async () => {
-            return scanVideoFrameForBarcodeDetailed(video, scratchCanvasRef.current!, {
-              frameIndex: currentFrame,
-            });
-          })
-          .then((attempt) => {
-            lastCompletedAt = performance.now();
-            if (!attempt || cancelled || scanDetectedRef.current) return;
-            setLastAttemptAt(new Date().toLocaleTimeString());
-
-            const decodedId = attempt.validIdentifier ?? attempt.validIsbn13;
-            if (decodedId) {
-              scanDetectedRef.current = true;
-              stopCamera();
-              setScanUi((prev) =>
-                transitionOnBarcodeDecoded(prev, decodedId, {
-                  rawValue: attempt.rawValue,
-                  format: attempt.format,
-                  identifierType: attempt.identifierType,
-                  diagnostics: attempt,
-                })
-              );
-              if (lastSubmittedIsbnRef.current !== decodedId) {
-                lastSubmittedIsbnRef.current = decodedId;
-                void handleIsbnLookup(decodedId);
-              }
-            } else if (attempt.rawValue && attempt.checksumError) {
-              setScanUi((prev) => transitionOnInvalidChecksumFrame(prev, attempt));
-            } else {
-              setScanUi((prev) => ({ ...prev, lastAttemptDiagnostics: attempt }));
-            }
-          });
-      }
-
-      if (!cancelled && !scanDetectedRef.current) {
-        rafIdRef.current = window.requestAnimationFrame(tick);
-      }
-    };
-
-    rafIdRef.current = window.requestAnimationFrame(tick);
-
-    return () => {
-      cancelled = true;
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      }
-    };
-  }, [cameraActive]);
+  }, [open, stopCamera]);
 
   if (!open) return null;
 
@@ -456,35 +385,10 @@ export function AddBookModal({
       cameraError: null,
       decodedChecksumError: null,
     }));
+    setUnifiedCameraError(null);
     setScanModeLabel('camera');
-    scanDetectedRef.current = false;
     lastSubmittedIsbnRef.current = null;
-    try {
-      const { stream, profile } = await openCameraStreamWithFallback();
-      streamRef.current = stream;
-      setCameraProfile(profile);
-      setTorchSupported(getCameraTrackTorchSupport(stream));
-      setTorchEnabled(false);
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-        if (videoRef.current.videoWidth && videoRef.current.videoHeight) {
-          setCameraResolution(`${videoRef.current.videoWidth} × ${videoRef.current.videoHeight}`);
-        }
-      }
-      setScanUi((prev) => ({ ...prev, cameraActive: true }));
-    } catch (err) {
-      setScanUi((prev) => ({
-        ...prev,
-        cameraError: mapCameraErrorMessage(err),
-      }));
-    }
-  };
-
-  const toggleTorch = async () => {
-    const next = !torchEnabled;
-    const ok = await setCameraTrackTorch(streamRef.current, next);
-    if (ok) setTorchEnabled(next);
+    await startUnifiedCamera();
   };
 
   const handleCopyScannedIsbn = async () => {
@@ -585,12 +489,12 @@ export function AddBookModal({
     stopCamera();
     setScanModeLabel('upload');
     lastSubmittedIsbnRef.current = null;
+    setUnifiedCameraError(null);
     const seq = ++lookupSeqRef.current;
     setScanUi((prev) => ({ ...prev, loadingLookup: true, cameraError: null }));
     try {
-      const attempt = await detectBarcodeFromImageSourceDetailed(file);
+      const attempt = await decodeSingleImageFile(file);
       if (seq !== lookupSeqRef.current) return;
-      setLastAttemptAt(new Date().toLocaleTimeString());
       const decodedId = attempt.validIdentifier ?? attempt.validIsbn13;
       if (decodedId) {
         lastSubmittedIsbnRef.current = decodedId;
@@ -604,9 +508,7 @@ export function AddBookModal({
         );
         await handleIsbnLookup(decodedId);
       } else {
-        const message = attempt.checksumError
-          ? `${attempt.checksumError}. Try another photo or enter manually.`
-          : 'No valid ISBN-13/10 or EAN-13 (e.g. 893*) barcode detected in image. Try a sharper photo, OCR, or manual entry.';
+        const message = formatBarcodeImageFailureMessage(attempt);
         setScanUi((prev) => transitionOnBarcodeNotDetected(prev, message, attempt));
         setScanUi((prev) => ({ ...prev, loadingLookup: false }));
       }
@@ -918,10 +820,20 @@ export function AddBookModal({
                       </span>
                     </div>
                     <div className="absolute top-2.5 right-2.5 flex items-center gap-2">
+                      {cameraDevices.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => void switchCamera()}
+                          className="inline-flex items-center gap-1 rounded-lg bg-black/65 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-black/80"
+                        >
+                          <SwitchCamera className="h-3.5 w-3.5" />
+                          Switch
+                        </button>
+                      )}
                       {torchSupported && (
                         <button
                           type="button"
-                          onClick={toggleTorch}
+                          onClick={() => void toggleTorch()}
                           className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
                             torchEnabled
                               ? 'bg-amber-400 text-stone-950'
@@ -934,7 +846,7 @@ export function AddBookModal({
                       )}
                       <button
                         type="button"
-                        onClick={stopCamera}
+                        onClick={() => stopCamera()}
                         className="rounded-lg bg-black/65 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-black/80"
                       >
                         Stop

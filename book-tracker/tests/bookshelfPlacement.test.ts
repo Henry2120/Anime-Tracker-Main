@@ -61,6 +61,7 @@ async function buildSnapshotFromDb(): Promise<{
     const workCopies = copies.filter((c) => c.workId === work.id);
     const primaryEdition = workEditions[0];
     const editionIds = new Set(workEditions.map((e) => e.id));
+    const workShelfItems = shelfItems.filter((si) => si.workId === work.id);
     return {
       work,
       editions: workEditions,
@@ -73,7 +74,8 @@ async function buildSnapshotFromDb(): Promise<{
       activeCycle: undefined,
       reviews: [],
       journalEntries: [],
-      shelfIds: shelfItems.filter((si) => si.workId === work.id).map((si) => si.shelfId),
+      shelfIds: workShelfItems.map((si) => si.shelfId),
+      shelfItems: workShelfItems,
       latestRating: null,
     };
   });

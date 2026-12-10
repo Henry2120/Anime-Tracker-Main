@@ -1,30 +1,36 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
   Camera,
   CheckCircle2,
+  Flashlight,
   ImagePlus,
   Loader2,
   Plus,
   ScanBarcode,
   Search,
   StopCircle,
+  SwitchCamera,
   XCircle,
 } from 'lucide-react';
 import type { EnrichedBookRecord } from '../../../hooks/useLibraryData';
 import {
+  formatBarcodeImageFailureMessage,
+  useUnifiedBarcodeScanner,
+} from '../../../hooks/useUnifiedBarcodeScanner';
+import { sanitizeCoverUrl } from '../../../services/covers';
+import {
+  assignBookToStorageLocation,
   createBookBundle,
   savePhysicalCopy,
 } from '../../../services/libraryService';
 import {
   lookupMetadataWithReportByIsbn,
+  recordProviderMetadata,
   searchMetadataWithReportByQuery,
 } from '../../../services/metadataService';
-import {
-  detectBarcodeFromImageFileDetailed,
-  scanVideoFrameForBarcodeDetailed,
-} from '../../../services/scannerAndOcr';
 import type {
   BookFormat,
   BookStorageLocation,
@@ -39,7 +45,7 @@ import {
   CABINET_DRAWER_META,
   CABINET_DRAWER_POSITIONS,
 } from '../../../utils/bookshelfPlacement';
-import { parseBookIdentifier } from '../../../utils/isbn';
+import { formatBookIdentifier, parseBookIdentifier } from '../../../utils/isbn';
 
 interface DedicatedScannerInterfaceProps {
   existingBooks: EnrichedBookRecord[];
@@ -56,7 +62,6 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
 }) => {
   const [isbnInput, setIsbnInput] = useState('');
   const [titleQuery, setTitleQuery] = useState('');
-  const [cameraActive, setCameraActive] = useState(false);
   const [scanStatus, setScanStatus] = useState<string | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [decodingImage, setDecodingImage] = useState(false);
@@ -76,7 +81,7 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
   const [description, setDescription] = useState('');
   const [format, setFormat] = useState<BookFormat>('paperback');
   const [ownershipStatus, setOwnershipStatus] = useState<OwnershipStatus>('owned');
-  const [readingStatus, setReadingStatus] = useState<ReadingStatus>('unread');
+  const [readingStatus, setReadingStatus] = useState<ReadingStatus>('want_to_read');
   const [storageLocation, setStorageLocation] = useState<BookStorageLocation | ''>('');
 
   const [saving, setSaving] = useState(false);
@@ -85,29 +90,8 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
     title: string;
   } | null>(null);
 
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const frameIntervalRef = useRef<number | null>(null);
+  const lookupSeqRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const stopCamera = () => {
-    if (frameIntervalRef.current !== null) {
-      window.clearInterval(frameIntervalRef.current);
-      frameIntervalRef.current = null;
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    setCameraActive(false);
-  };
-
-  useEffect(() => {
-    return () => {
-      stopCamera();
-    };
-  }, []);
 
   const applyCandidateToDraft = (cand: MetadataCandidate) => {
     setTitle(cand.title || '');
@@ -116,7 +100,7 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
     setLanguage(cand.language && cand.language !== 'und' ? cand.language : 'en');
     setPageCount(cand.pageCount ? String(cand.pageCount) : '');
     setPublishedYear(cand.publishedYear ? String(cand.publishedYear) : '');
-    setCoverUrl(cand.coverUrl || '');
+    setCoverUrl(sanitizeCoverUrl(cand.coverUrl) ?? '');
     setDescription(cand.description || '');
     if (cand.format) setFormat(cand.format);
     if (cand.isbn13 || cand.ean13) {
@@ -134,13 +118,15 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
       return;
     }
 
+    const seq = ++lookupSeqRef.current;
     setScanError(null);
     setLookingUp(true);
-    setScanStatus(`Looking up ${parsed.normalizedId}...`);
+    setScanStatus(`Looking up ${formatBookIdentifier(parsed.normalizedId)}...`);
     setSaveSuccess(null);
 
     try {
       const report = await lookupMetadataWithReportByIsbn(parsed.normalizedId);
+      if (seq !== lookupSeqRef.current) return;
       const merged = [
         ...report.candidates,
         ...(report.possibleEditionMatches ?? []),
@@ -152,19 +138,22 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
       if (merged.length > 0) {
         applyCandidateToDraft(merged[0]);
         setScanStatus(
-          `Found ${merged.length} metadata record${merged.length === 1 ? '' : 's'} for ${parsed.normalizedId}.`
+          `Found ${merged.length} metadata record${merged.length === 1 ? '' : 's'} for ${formatBookIdentifier(parsed.normalizedId)}.`
         );
       } else {
         setScanStatus(
-          `Barcode ${parsed.normalizedId} decoded cleanly. No external metadata match — you can fill in details below.`
+          `Barcode ${formatBookIdentifier(parsed.normalizedId)} decoded cleanly. No external metadata match — you can fill in details below.`
         );
       }
     } catch (err) {
+      if (seq !== lookupSeqRef.current) return;
       setScanError(
         err instanceof Error ? err.message : 'Metadata lookup failed.'
       );
     } finally {
-      setLookingUp(false);
+      if (seq === lookupSeqRef.current) {
+        setLookingUp(false);
+      }
     }
   };
 
@@ -172,6 +161,7 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
     e.preventDefault();
     const q = titleQuery.trim();
     if (!q) return;
+    const seq = ++lookupSeqRef.current;
     setScanError(null);
     setLookingUp(true);
     setScanStatus(`Searching "${q}"...`);
@@ -179,6 +169,7 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
 
     try {
       const report = await searchMetadataWithReportByQuery(q);
+      if (seq !== lookupSeqRef.current) return;
       const merged = [
         ...report.candidates,
         ...(report.workMatches ?? []),
@@ -193,95 +184,82 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
         setScanStatus('No matches found. Try entering an ISBN or filling in fields manually.');
       }
     } catch (err) {
+      if (seq !== lookupSeqRef.current) return;
       setScanError(err instanceof Error ? err.message : 'Title search failed.');
     } finally {
-      setLookingUp(false);
+      if (seq === lookupSeqRef.current) {
+        setLookingUp(false);
+      }
     }
   };
 
+  const {
+    videoRef,
+    cameraActive,
+    cameraStatus,
+    cameraError,
+    setCameraError,
+    cameraDevices,
+    cameraResolution,
+    torchSupported,
+    torchEnabled,
+    lastInvalidFrame,
+    startCamera,
+    stopCamera,
+    switchCamera,
+    toggleTorch,
+    decodeSingleImageFile,
+  } = useUnifiedBarcodeScanner({
+    mode: 'single',
+    active: true,
+    stopOnSingleDetect: true,
+    onSingleDecoded: (attempt) => {
+      const code = attempt.validIdentifier ?? attempt.validIsbn13;
+      if (!code) return;
+      setIsbnInput(code);
+      setScanError(null);
+      setScanStatus(
+        `Barcode detected (${attempt.format ?? attempt.identifierType?.toUpperCase() ?? 'BARCODE'}): ${formatBookIdentifier(code)}`
+      );
+      void handleLookupByIsbn(code);
+    },
+  });
+
   const startLiveCamera = async () => {
     setScanError(null);
+    setCameraError(null);
     setSaveSuccess(null);
-    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-      setScanError('Camera access is not supported in this browser.');
-      return;
-    }
-
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
-        audio: false,
-      });
-      streamRef.current = stream;
-      setCameraActive(true);
+    setScanStatus('Starting camera...');
+    const started = await startCamera();
+    if (started) {
       setScanStatus('Camera active — hold a book barcode steady in view.');
-
-      window.setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          void videoRef.current.play();
-        }
-      }, 60);
-
-      if (!scratchCanvasRef.current) {
-        scratchCanvasRef.current = document.createElement('canvas');
-      }
-
-      let frameIdx = 0;
-      let busy = false;
-      frameIntervalRef.current = window.setInterval(() => {
-        if (busy || !videoRef.current || !scratchCanvasRef.current) return;
-        busy = true;
-        void scanVideoFrameForBarcodeDetailed(
-          videoRef.current,
-          scratchCanvasRef.current,
-          { frameIndex: frameIdx++ }
-        )
-          .then((res) => {
-            const code = res.validIdentifier ?? res.validIsbn13;
-            if (code) {
-              stopCamera();
-              setIsbnInput(code);
-              void handleLookupByIsbn(code);
-            }
-          })
-          .finally(() => {
-            busy = false;
-          });
-      }, 360);
-    } catch (err) {
-      stopCamera();
-      setScanError(
-        err instanceof Error
-          ? err.message
-          : 'Could not start camera. Check browser permissions or upload a barcode image.'
-      );
+    } else {
+      setScanStatus(null);
     }
   };
 
   const handleUploadBarcodeImage = async (file: File) => {
     setDecodingImage(true);
     setScanError(null);
+    setCameraError(null);
     setSaveSuccess(null);
     setScanStatus('Scanning uploaded image for barcodes...');
 
     try {
-      const res = await detectBarcodeFromImageFileDetailed(file);
+      const res = await decodeSingleImageFile(file);
       const code = res.validIdentifier ?? res.validIsbn13;
       if (code) {
         setIsbnInput(code);
         await handleLookupByIsbn(code);
       } else {
-        setScanError(
-          res.checksumError ||
-            'No readable ISBN / EAN-13 barcode detected in that image.'
-        );
+        setScanError(formatBarcodeImageFailureMessage(res));
         setScanStatus(null);
       }
     } catch (err) {
       setScanError(
         err instanceof Error ? err.message : 'Could not decode uploaded image.'
       );
+      setScanStatus(null);
     } finally {
       setDecodingImage(false);
     }
@@ -301,6 +279,12 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
   const handleRegisterBook = async (mode: 'new' | 'add_copy') => {
     if (mode === 'new' && !title.trim()) {
       setScanError('Book title is required before registering.');
+      return;
+    }
+    if (isbnInput.trim() && !parsedInput.isValid) {
+      setScanError(
+        parsedInput.errorReason || 'Enter a valid 10- or 13-digit ISBN / EAN-13 before saving.'
+      );
       return;
     }
 
@@ -324,6 +308,7 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
           title: matchingExistingBook.work.title,
         });
         setScanStatus('Added another physical copy to existing library record.');
+        onRegisteredBook(matchingExistingBook.work.id);
         return;
       }
 
@@ -336,6 +321,7 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
         .map((s) => s.trim())
         .filter(Boolean);
       const chosenCandidate = candidates[selectedCandidateIdx];
+      const shouldCreateCopy = ownershipStatus !== 'wishlist';
 
       const created = await createBookBundle({
         work: {
@@ -354,24 +340,41 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
           format,
           pageCount: pageCount ? Number(pageCount) || null : null,
           publishedYear: publishedYear ? Number(publishedYear) || null : null,
-          coverUrl: coverUrl.trim() || undefined,
+          coverUrl: sanitizeCoverUrl(coverUrl) ?? undefined,
           description: description.trim() || undefined,
           metadataSource: chosenCandidate?.provider ?? 'manual',
           metadataVerified: Boolean(chosenCandidate),
         },
         isbnInput: parsedInput.isValid ? parsedInput.normalizedId ?? undefined : undefined,
-        createCopy: ownershipStatus !== 'wishlist' || Boolean(storageLocation),
-        copy: {
-          ownershipStatus,
-          format,
-          condition: 'good',
-          acquisitionMethod: ownershipStatus === 'wishlist' ? 'other' : 'purchased',
-          currency: defaultCurrency,
-          shelfPosition: storageLocation || undefined,
-          shelfLocation: storageLocation || undefined,
-        },
+        createCopy: shouldCreateCopy,
+        copy: shouldCreateCopy
+          ? {
+              ownershipStatus,
+              format,
+              condition: 'good',
+              acquisitionMethod: 'purchased',
+              currency: defaultCurrency,
+              shelfPosition: storageLocation || undefined,
+              shelfLocation: storageLocation || undefined,
+            }
+          : undefined,
         initialReadingStatus: readingStatus,
       });
+
+      if (!shouldCreateCopy && storageLocation) {
+        await assignBookToStorageLocation({
+          workId: created.work.id,
+          editionId: created.edition.id,
+          location: storageLocation,
+        });
+      }
+      if (chosenCandidate) {
+        await recordProviderMetadata({
+          workId: created.work.id,
+          editionId: created.edition.id,
+          candidate: chosenCandidate,
+        });
+      }
 
       setSaveSuccess({ workId: created.work.id, title: created.work.title });
       setScanStatus(`Registered "${created.work.title}" cleanly.`);
@@ -454,64 +457,99 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
               Optical Barcode Scan
             </div>
 
-            {cameraActive ? (
-              <div className="space-y-2">
-                <div className="relative overflow-hidden rounded-xl border bg-black aspect-video">
-                  <video
-                    ref={videoRef}
-                    playsInline
-                    muted
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="pointer-events-none absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500/80 shadow-[0_0_8px_#F43F5E]" />
-                </div>
-                <button
-                  type="button"
-                  onClick={stopCamera}
-                  style={{
-                    backgroundColor: 'var(--bt-surface)',
-                    borderColor: 'var(--bt-border-strong)',
-                    color: 'var(--bt-ink-strong)',
-                  }}
-                  className="w-full rounded-xl border py-2 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <StopCircle className="h-4 w-4 text-rose-500" />
-                  <span>Stop Camera</span>
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => void startLiveCamera()}
-                  style={{
-                    backgroundColor: 'var(--bt-accent)',
-                    color: 'var(--bt-accent-ink)',
-                  }}
-                  className="rounded-xl py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <Camera className="h-4 w-4" />
-                  <span>Start Live Camera</span>
-                </button>
+            <div className="space-y-2.5">
+              <div className="relative overflow-hidden rounded-xl border border-[#B49A67]/30 bg-[#050811] aspect-video flex items-center justify-center">
+                <video
+                  ref={videoRef}
+                  playsInline
+                  muted
+                  className={`h-full w-full object-cover ${cameraActive ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+                />
 
-                <button
-                  type="button"
-                  disabled={decodingImage}
-                  onClick={() => fileInputRef.current?.click()}
-                  style={{
-                    backgroundColor: 'var(--bt-surface)',
-                    borderColor: 'var(--bt-border-strong)',
-                    color: 'var(--bt-ink-strong)',
-                  }}
-                  className="rounded-xl border py-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {decodingImage ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <ImagePlus className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
-                  )}
-                  <span>{decodingImage ? 'Decoding...' : 'Upload Barcode Image'}</span>
-                </button>
+                {cameraActive ? (
+                  <>
+                    <div className="pointer-events-none absolute inset-x-8 top-1/2 -translate-y-1/2 h-0.5 bg-rose-500/80 shadow-[0_0_8px_#F43F5E]" />
+                    <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/75 px-2 py-0.5 text-[10px] font-mono text-[#ECE6D8]">
+                      {cameraResolution ? `${cameraResolution} · ` : ''}ISBN-10 / ISBN-13 / EAN-13
+                    </div>
+                    <div className="absolute top-2 right-2 flex flex-wrap items-center gap-1.5">
+                      {cameraDevices.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => void switchCamera()}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#0B1120]/85 border border-[#B49A67]/40 px-2 py-1 text-[11px] font-semibold text-[#ECE6D8] cursor-pointer"
+                        >
+                          <SwitchCamera className="h-3.5 w-3.5" />
+                          <span>Switch</span>
+                        </button>
+                      )}
+                      {torchSupported && (
+                        <button
+                          type="button"
+                          onClick={() => void toggleTorch()}
+                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold cursor-pointer ${
+                            torchEnabled
+                              ? 'bg-[#B49A67] text-[#0B1120]'
+                              : 'bg-[#0B1120]/85 border border-[#B49A67]/40 text-[#ECE6D8]'
+                          }`}
+                        >
+                          <Flashlight className="h-3.5 w-3.5" />
+                          <span>{torchEnabled ? 'Torch On' : 'Torch'}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => stopCamera('idle')}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#0B1120]/85 border border-rose-500/40 px-2 py-1 text-[11px] font-semibold text-rose-300 cursor-pointer"
+                      >
+                        <StopCircle className="h-3.5 w-3.5 text-rose-400" />
+                        <span>Stop</span>
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">
+                    <Camera className="h-8 w-8" style={{ color: 'var(--bt-accent)' }} />
+                    <div className="grid w-full max-w-sm grid-cols-1 sm:grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        disabled={cameraStatus === 'starting'}
+                        onClick={() => void startLiveCamera()}
+                        style={{
+                          backgroundColor: 'var(--bt-accent)',
+                          color: 'var(--bt-accent-ink)',
+                        }}
+                        className="rounded-xl py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      >
+                        {cameraStatus === 'starting' ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Camera className="h-4 w-4" />
+                        )}
+                        <span>{cameraStatus === 'starting' ? 'Starting...' : 'Start Live Camera'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={decodingImage}
+                        onClick={() => fileInputRef.current?.click()}
+                        style={{
+                          backgroundColor: 'var(--bt-surface)',
+                          borderColor: 'var(--bt-border-strong)',
+                          color: 'var(--bt-ink-strong)',
+                        }}
+                        className="rounded-xl border py-2.5 px-3 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      >
+                        {decodingImage ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <ImagePlus className="h-4 w-4" style={{ color: 'var(--bt-accent)' }} />
+                        )}
+                        <span>{decodingImage ? 'Decoding...' : 'Upload Barcode Image'}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -524,7 +562,17 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
                   }}
                 />
               </div>
-            )}
+
+              {cameraActive && lastInvalidFrame && (
+                <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[11px] text-amber-300 flex items-center gap-2">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    Candidate symbol <code>{lastInvalidFrame.rawValue}</code> failed validation:{' '}
+                    {lastInvalidFrame.checksumError} (keep holding steady)
+                  </span>
+                </div>
+              )}
+            </div>
 
             {/* Manual ISBN / EAN Input */}
             <form
@@ -658,10 +706,10 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
             <span>{scanStatus}</span>
           </div>
         )}
-        {scanError && (
+        {(scanError || cameraError) && (
           <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs text-rose-400 flex items-center gap-2">
             <XCircle className="h-4 w-4 shrink-0" />
-            <span>{scanError}</span>
+            <span>{scanError || cameraError}</span>
           </div>
         )}
 
@@ -846,9 +894,12 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
               >
                 <option value="paperback">Paperback</option>
                 <option value="hardcover">Hardcover</option>
-                <option value="manga">Manga</option>
-                <option value="light_novel">Light Novel</option>
+                <option value="bunko">Bunko</option>
+                <option value="tankobon">Tankobon</option>
+                <option value="box_set">Box Set</option>
                 <option value="ebook">E-Book</option>
+                <option value="audiobook">Audiobook</option>
+                <option value="other">Other</option>
               </select>
             </label>
 
@@ -866,10 +917,11 @@ export const DedicatedScannerInterface: React.FC<DedicatedScannerInterfaceProps>
                 }}
                 className="w-full rounded-xl border px-2.5 py-1.5 text-xs"
               >
-                <option value="unread">Unread</option>
-                <option value="currently_reading">Currently Reading</option>
                 <option value="want_to_read">Want to Read</option>
+                <option value="currently_reading">Currently Reading</option>
                 <option value="finished">Finished</option>
+                <option value="on_hold">On Hold</option>
+                <option value="abandoned">Abandoned</option>
               </select>
             </label>
           </div>

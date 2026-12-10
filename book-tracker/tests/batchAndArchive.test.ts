@@ -164,6 +164,7 @@ function makeMockExistingBook(workId: string, title: string, ids: { isbn13?: str
     reviews: [],
     journalEntries: [],
     shelfIds: [],
+    shelfItems: [],
     latestRating: null,
   };
 }

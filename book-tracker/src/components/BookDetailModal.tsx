@@ -972,9 +972,10 @@ export function BookDetailModal({
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
                               <StorageMoveControl
-                                book={book}
-                                shelves={shelves}
+                                workId={book.work.id}
+                                editionId={c.editionId}
                                 copyId={c.id}
+                                currentLocation={getCopyStorageLocation(c)}
                                 compact
                               />
                               <button

@@ -784,8 +784,9 @@ export function LibraryView({
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <StorageMoveControl
-                      book={inspectedBook}
-                      shelves={shelves}
+                      workId={inspectedBook.work.id}
+                      editionId={inspectedBook.primaryEdition.id}
+                      currentLocation={getPrimaryStorageLocation(inspectedBook, shelves)}
                       compact
                     />
                     <button

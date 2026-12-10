@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   Camera,
   Check,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   Layers,
   Loader2,
   Pause,
+  Pencil,
   Play,
   Plus,
   RefreshCw,
@@ -20,20 +22,12 @@ import {
   Upload,
 } from 'lucide-react';
 import type { EnrichedBookRecord } from '../hooks/useLibraryData';
+import { useUnifiedBarcodeScanner } from '../hooks/useUnifiedBarcodeScanner';
 import { sanitizeCoverUrl, saveLocalCoverBlob } from '../services/covers';
 import { createBookBundle, savePhysicalCopy } from '../services/libraryService';
 import { buildStructuredContributors } from '../services/metadata/pipeline';
 import { lookupMetadataWithReportByIsbn, recordProviderMetadata } from '../services/metadataService';
-import {
-  detectAllBarcodesFromImageFileDetailed,
-  getCameraTrackTorchSupport,
-  listVideoInputDevices,
-  mapCameraErrorMessage,
-  openCameraStreamWithFallback,
-  scanVideoFrameForMultipleBarcodes,
-  setCameraTrackTorch,
-  type MultiBarcodeScanAttemptResult,
-} from '../services/scannerAndOcr';
+import type { MultiBarcodeScanAttemptResult } from '../services/scannerAndOcr';
 import type {
   BookFormat,
   BookStorageLocation,
@@ -53,14 +47,12 @@ import {
   canRegisterBatchItem,
   candidateToBatchDraft,
   createBatchQueueItem,
+  getBatchQueueStatusDescriptor,
   parseBulkIdentifierText,
-  shouldSuppressConsecutiveFrame,
   type BatchQueueItem,
-  type BatchQueueStatus,
   type BatchSourceKind,
 } from '../utils/batchScan';
 import { formatBookIdentifier } from '../utils/isbn';
-import { createSequentialDecodeRunner } from '../utils/scanFlow';
 
 export type BatchInputMethod = 'camera' | 'photo' | 'text';
 export type BatchStep = 'capture' | 'review';
@@ -80,54 +72,45 @@ interface BatchScannerWorkspaceProps {
 
 const LOOKUP_CONCURRENCY = 3;
 
-function statusBadgeMeta(status: BatchQueueStatus, savingState: BatchQueueItem['savingState']) {
-  if (savingState === 'saved') {
-    return {
-      label: 'Saved',
-      cls: 'bg-[var(--bt-success-soft)] text-[var(--bt-success)] border-emerald-500/40',
-    };
-  }
-  if (savingState === 'failed') {
-    return {
-      label: 'Save Failed',
-      cls: 'bg-[var(--bt-danger-soft)] text-[var(--bt-danger)] border-rose-500/40',
-    };
-  }
-  switch (status) {
-    case 'captured':
-      return {
-        label: 'Captured',
-        cls: 'bg-[var(--bt-surface-soft)] text-[var(--bt-ink-strong)] border-[var(--bt-border-strong)]',
-      };
+function statusBadgeMeta(item: BatchQueueItem) {
+  const descriptor = getBatchQueueStatusDescriptor(item);
+  switch (descriptor.tone) {
     case 'searching':
       return {
-        label: 'Searching',
+        label: descriptor.label,
+        detail: descriptor.detail,
         cls: 'bg-[var(--bt-info-soft)] text-[var(--bt-info)] border-sky-500/40',
       };
-    case 'match_found':
+    case 'success':
       return {
-        label: 'Match Found',
+        label: descriptor.label,
+        detail: descriptor.detail,
         cls: 'bg-[var(--bt-success-soft)] text-[var(--bt-success)] border-emerald-500/40',
       };
-    case 'no_match':
+    case 'info':
       return {
-        label: 'No Match',
+        label: descriptor.label,
+        detail: descriptor.detail,
+        cls: 'bg-[var(--bt-accent-soft)] text-[var(--bt-accent)] border-[var(--bt-border-strong)]',
+      };
+    case 'warning':
+      return {
+        label: descriptor.label,
+        detail: descriptor.detail,
         cls: 'bg-[var(--bt-warning-soft)] text-[var(--bt-warning)] border-amber-500/40',
       };
-    case 'duplicate':
+    case 'danger':
       return {
-        label: 'Duplicate',
-        cls: 'bg-[var(--bt-gold-soft)] text-[var(--bt-gold)] border-[var(--bt-border-strong)]',
-      };
-    case 'invalid':
-      return {
-        label: 'Invalid',
+        label: descriptor.label,
+        detail: descriptor.detail,
         cls: 'bg-[var(--bt-danger-soft)] text-[var(--bt-danger)] border-rose-500/40',
       };
-    case 'error':
+    case 'neutral':
+    default:
       return {
-        label: 'Error',
-        cls: 'bg-[var(--bt-danger-soft)] text-[var(--bt-danger)] border-rose-500/40',
+        label: descriptor.label,
+        detail: descriptor.detail,
+        cls: 'bg-[var(--bt-surface-soft)] text-[var(--bt-ink-strong)] border-[var(--bt-border-strong)]',
       };
   }
 }
@@ -147,24 +130,18 @@ export function BatchScannerWorkspace({
     useState<BookStorageLocation | undefined>(defaultShelfPosition);
   const [queue, setQueue] = useState<BatchQueueItem[]>([]);
   const queueRef = useRef<BatchQueueItem[]>([]);
-  queueRef.current = queue;
-
-  // Camera state
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const scratchCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const rafIdRef = useRef<number | null>(null);
-  const decodeRunnerRef = useRef(createSequentialDecodeRunner());
-  const recentFramesRef = useRef<Map<string, number>>(new Map());
-  const lastFrameCodeRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
+  const [editingCaptureItemId, setEditingCaptureItemId] = useState<string | null>(null);
 
-  const [cameraStatus, setCameraStatus] = useState<'idle' | 'active' | 'paused'>('idle');
-  const [cameraError, setCameraError] = useState<string | null>(null);
-  const [cameraDevices, setCameraDevices] = useState<Array<{ deviceId: string; label: string }>>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
-  const [torchSupported, setTorchSupported] = useState(false);
-  const [torchEnabled, setTorchEnabled] = useState(false);
+  const commitQueueUpdate = (updater: (prev: BatchQueueItem[]) => BatchQueueItem[]) => {
+    const next = updater(queueRef.current);
+    queueRef.current = next;
+    if (mountedRef.current) {
+      setQueue(next);
+    }
+    return next;
+  };
+
   const [captureBanner, setCaptureBanner] = useState<{
     id: string;
     message: string;
@@ -195,40 +172,16 @@ export function BatchScannerWorkspace({
   // Track object URLs for clean revoke on unmount
   const createdObjectUrlsRef = useRef<string[]>([]);
 
-  useEffect(() => {
+  React.useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      stopCameraStream();
       for (const u of createdObjectUrlsRef.current) {
         URL.revokeObjectURL(u);
       }
       createdObjectUrlsRef.current = [];
     };
   }, []);
-
-  const stopCameraStream = () => {
-    if (rafIdRef.current !== null) {
-      window.cancelAnimationFrame(rafIdRef.current);
-      rafIdRef.current = null;
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((tr) => tr.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
-    }
-    setTorchSupported(false);
-    setTorchEnabled(false);
-  };
-
-  useEffect(() => {
-    if (!active || step !== 'capture' || inputMethod !== 'camera') {
-      stopCameraStream();
-      setCameraStatus((prev) => (prev === 'active' ? 'paused' : prev));
-    }
-  }, [active, step, inputMethod]);
 
   const pumpLookupQueue = () => {
     while (
@@ -244,7 +197,7 @@ export function BatchScannerWorkspace({
       lookupInFlightSetRef.current.add(nextId);
       lookupActiveCountRef.current += 1;
 
-      setQueue((prev) =>
+      commitQueueUpdate((prev) =>
         prev.map((it) =>
           it.id === nextId ? { ...it, status: 'searching', lookupError: null } : it
         )
@@ -254,14 +207,14 @@ export function BatchScannerWorkspace({
       void lookupMetadataWithReportByIsbn(identifier)
         .then((res) => {
           if (!mountedRef.current) return;
-          setQueue((prev) =>
+          commitQueueUpdate((prev) =>
             prev.map((it) => (it.id === nextId ? applyBatchLookupSuccess(it, res) : it))
           );
         })
         .catch((err) => {
           if (!mountedRef.current) return;
           const msg = err instanceof Error ? err.message : 'Metadata lookup failed';
-          setQueue((prev) =>
+          commitQueueUpdate((prev) =>
             prev.map((it) => (it.id === nextId ? applyBatchLookupFailure(it, msg) : it))
           );
         })
@@ -289,30 +242,27 @@ export function BatchScannerWorkspace({
   ) => {
     if (entries.length === 0) return;
 
+    const runningQueue = [...queueRef.current];
     const newlyAdded: BatchQueueItem[] = [];
-    setQueue((prev) => {
-      const runningQueue = [...prev];
-      for (const entry of entries) {
-        const item = createBatchQueueItem({
-          rawInput: entry.rawInput,
-          formatLabel: entry.formatLabel,
-          source: entry.source,
-          defaultCurrency,
-          defaultShelfPosition: batchShelfTarget,
-          existingQueue: runningQueue,
-          existingBooks,
-        });
-        runningQueue.push(item);
-        newlyAdded.push(item);
-      }
-      return runningQueue;
-    });
+    for (const entry of entries) {
+      const item = createBatchQueueItem({
+        rawInput: entry.rawInput,
+        formatLabel: entry.formatLabel,
+        source: entry.source,
+        defaultCurrency,
+        defaultShelfPosition: batchShelfTarget,
+        existingQueue: runningQueue,
+        existingBooks,
+      });
+      runningQueue.push(item);
+      newlyAdded.push(item);
+    }
+
+    commitQueueUpdate(() => runningQueue);
 
     const validIds = newlyAdded.filter((i) => i.isValid).map((i) => i.id);
     if (validIds.length > 0) {
-      window.setTimeout(() => {
-        if (mountedRef.current) enqueueLookups(validIds);
-      }, 0);
+      enqueueLookups(validIds);
     }
 
     const latest = newlyAdded[newlyAdded.length - 1];
@@ -343,142 +293,56 @@ export function BatchScannerWorkspace({
     }
   };
 
-  const startOrResumeCamera = async (overrideDeviceId?: string) => {
-    setCameraError(null);
-    stopCameraStream();
-    try {
-      const targetDevice = overrideDeviceId ?? (selectedDeviceId || undefined);
-      const { stream } = await openCameraStreamWithFallback(targetDevice);
-      if (!mountedRef.current) {
-        stream.getTracks().forEach((tr) => tr.stop());
-        return;
-      }
-      streamRef.current = stream;
-      setTorchSupported(getCameraTrackTorchSupport(stream));
-      setTorchEnabled(false);
-
-      const devices = await listVideoInputDevices();
-      if (mountedRef.current && devices.length > 0) {
-        setCameraDevices(devices);
-        const activeTrackDeviceId = stream.getVideoTracks()[0]?.getSettings?.().deviceId;
-        if (activeTrackDeviceId) setSelectedDeviceId(activeTrackDeviceId);
-      }
-
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
-      setCameraStatus('active');
-    } catch (err) {
-      setCameraError(mapCameraErrorMessage(err));
-      setCameraStatus('idle');
-    }
-  };
+  const {
+    videoRef,
+    cameraStatus,
+    cameraError,
+    cameraDevices,
+    selectedDeviceId,
+    setSelectedDeviceId,
+    cameraResolution,
+    torchSupported,
+    torchEnabled,
+    lastInvalidFrame,
+    startCamera: startOrResumeCamera,
+    stopCamera,
+    switchCamera,
+    toggleTorch,
+    decodeMultiImageFile,
+    resetSuppressionHistory,
+  } = useUnifiedBarcodeScanner({
+    mode: 'multi',
+    active: active && step === 'capture' && inputMethod === 'camera',
+    duplicateCooldownMs: 2200,
+    onMultiCaptured: (captured) => {
+      appendCapturedBarcodes(
+        captured.map((item) => ({
+          rawInput: item.rawInput,
+          formatLabel: item.formatLabel,
+          source: 'live_camera' as const,
+        }))
+      );
+    },
+  });
 
   const pauseCamera = () => {
-    stopCameraStream();
-    setCameraStatus('paused');
+    stopCamera('paused');
   };
 
   const handleFinishScanning = () => {
-    stopCameraStream();
-    setCameraStatus('idle');
+    stopCamera('idle');
     setStep('review');
   };
 
   const handleClearQueue = () => {
     lookupPendingIdsRef.current = [];
-    recentFramesRef.current.clear();
-    lastFrameCodeRef.current = null;
-    setQueue([]);
+    resetSuppressionHistory();
+    setEditingCaptureItemId(null);
+    commitQueueUpdate(() => []);
     setLastPhotoReport(null);
     setCaptureBanner(null);
     setBatchSaveSummary(null);
   };
-
-  // Continuous live multi-frame barcode scan loop
-  useEffect(() => {
-    if (!active || step !== 'capture' || inputMethod !== 'camera' || cameraStatus !== 'active') {
-      return;
-    }
-
-    let cancelled = false;
-    let frameIndex = 0;
-    let lastCompletedAt = 0;
-
-    if (!scratchCanvasRef.current) {
-      scratchCanvasRef.current = document.createElement('canvas');
-    }
-
-    const tick = () => {
-      if (cancelled) return;
-      const video = videoRef.current;
-      const now = performance.now();
-
-      if (
-        video &&
-        video.readyState >= 2 &&
-        video.videoWidth > 0 &&
-        video.videoHeight > 0 &&
-        !decodeRunnerRef.current.isBusy() &&
-        now - lastCompletedAt >= 120
-      ) {
-        const currentFrame = frameIndex++;
-        void decodeRunnerRef.current
-          .run(async () =>
-            scanVideoFrameForMultipleBarcodes(video, scratchCanvasRef.current!, {
-              frameIndex: currentFrame,
-            })
-          )
-          .then((attempt) => {
-            lastCompletedAt = performance.now();
-            if (!attempt || cancelled) return;
-            const nowWall = Date.now();
-            const toCapture: Array<{
-              rawInput: string;
-              formatLabel?: string | null;
-              source: BatchSourceKind;
-            }> = [];
-
-            for (const item of attempt.validItems) {
-              if (!item.normalizedId) continue;
-              const suppress = shouldSuppressConsecutiveFrame(
-                recentFramesRef.current,
-                item.normalizedId,
-                nowWall,
-                { lastBarcodeId: lastFrameCodeRef.current, cooldownMs: 2200 }
-              );
-              lastFrameCodeRef.current = item.normalizedId;
-              if (!suppress) {
-                toCapture.push({
-                  rawInput: item.rawValue,
-                  formatLabel: item.format,
-                  source: 'live_camera',
-                });
-              }
-            }
-
-            if (toCapture.length > 0) {
-              appendCapturedBarcodes(toCapture);
-            }
-          });
-      }
-
-      if (!cancelled) {
-        rafIdRef.current = window.requestAnimationFrame(tick);
-      }
-    };
-
-    rafIdRef.current = window.requestAnimationFrame(tick);
-
-    return () => {
-      cancelled = true;
-      if (rafIdRef.current !== null) {
-        window.cancelAnimationFrame(rafIdRef.current);
-        rafIdRef.current = null;
-      }
-    };
-  }, [active, step, inputMethod, cameraStatus]);
 
   const handleMultiBarcodePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -489,7 +353,7 @@ export function BatchScannerWorkspace({
     setCaptureBanner(null);
     try {
       for (const file of files) {
-        const report = await detectAllBarcodesFromImageFileDetailed(file);
+        const report = await decodeMultiImageFile(file);
         if (!mountedRef.current) return;
         setLastPhotoReport(report);
         const toAdd = report.allItems.map((sym) => ({
@@ -528,7 +392,7 @@ export function BatchScannerWorkspace({
       existingQueue: queueRef.current.filter((it) => it.id !== id),
       existingBooks,
     });
-    setQueue((prev) => prev.map((it) => (it.id === id ? { ...created, id } : it)));
+    commitQueueUpdate((prev) => prev.map((it) => (it.id === id ? { ...created, id } : it)));
     if (created.isValid) {
       enqueueLookups([id]);
     }
@@ -537,7 +401,7 @@ export function BatchScannerWorkspace({
   const handleRetryLookup = (itemId: string) => {
     const item = queueRef.current.find((it) => it.id === itemId);
     if (!item || !item.isValid || !item.normalizedId) return;
-    setQueue((prev) =>
+    commitQueueUpdate((prev) =>
       prev.map((it) =>
         it.id === itemId ? { ...it, status: 'searching', lookupError: null } : it
       )
@@ -545,21 +409,21 @@ export function BatchScannerWorkspace({
     void lookupMetadataWithReportByIsbn(item.normalizedId, { bypassCache: true })
       .then((res) => {
         if (!mountedRef.current) return;
-        setQueue((prev) =>
+        commitQueueUpdate((prev) =>
           prev.map((it) => (it.id === itemId ? applyBatchLookupSuccess(it, res) : it))
         );
       })
       .catch((err) => {
         if (!mountedRef.current) return;
         const msg = err instanceof Error ? err.message : 'Lookup failed';
-        setQueue((prev) =>
+        commitQueueUpdate((prev) =>
           prev.map((it) => (it.id === itemId ? applyBatchLookupFailure(it, msg) : it))
         );
       });
   };
 
   const updateItemDraft = (itemId: string, patch: Partial<BatchQueueItem['draft']>) => {
-    setQueue((prev) =>
+    commitQueueUpdate((prev) =>
       prev.map((it) => (it.id === itemId ? { ...it, draft: { ...it.draft, ...patch } } : it))
     );
   };
@@ -568,7 +432,7 @@ export function BatchScannerWorkspace({
     if (!file) return;
     const url = URL.createObjectURL(file);
     createdObjectUrlsRef.current.push(url);
-    setQueue((prev) =>
+    commitQueueUpdate((prev) =>
       prev.map((it) =>
         it.id === itemId ? { ...it, coverFile: file, coverPreviewUrl: url } : it
       )
@@ -591,7 +455,7 @@ export function BatchScannerWorkspace({
         continue;
       }
 
-      setQueue((prev) =>
+      commitQueueUpdate((prev) =>
         prev.map((it) =>
           it.id === item.id ? { ...it, savingState: 'saving', saveError: null } : it
         )
@@ -639,7 +503,7 @@ export function BatchScannerWorkspace({
             edition: matchedEdition,
             targetShelf: item.draft.shelfPosition,
           });
-          setQueue((prev) =>
+          commitQueueUpdate((prev) =>
             prev.map((it) =>
               it.id === item.id
                 ? {
@@ -756,7 +620,7 @@ export function BatchScannerWorkspace({
           edition: bundle.edition,
           targetShelf: item.draft.shelfPosition,
         });
-        setQueue((prev) =>
+        commitQueueUpdate((prev) =>
           prev.map((it) =>
             it.id === item.id
               ? {
@@ -772,7 +636,7 @@ export function BatchScannerWorkspace({
       } catch (err) {
         failedCount++;
         const msg = err instanceof Error ? err.message : 'Failed to register book';
-        setQueue((prev) =>
+        commitQueueUpdate((prev) =>
           prev.map((it) =>
             it.id === item.id ? { ...it, savingState: 'failed', saveError: msg } : it
           )
@@ -872,21 +736,18 @@ export function BatchScannerWorkspace({
                       </span>
                     </div>
 
+                    {cameraResolution && (
+                      <div className="pointer-events-none absolute bottom-2 left-2 rounded bg-[#0B1120]/80 px-2 py-0.5 text-[10px] font-mono text-[#ECE6D8] border border-[#B49A67]/30">
+                        {cameraResolution} · ISBN / EAN-13
+                      </div>
+                    )}
+
                     <div className="absolute top-2.5 right-2.5 flex flex-wrap items-center gap-1.5">
                       {cameraDevices.length > 1 && (
                         <button
                           type="button"
-                          onClick={() => {
-                            const curIdx = cameraDevices.findIndex(
-                              (d) => d.deviceId === selectedDeviceId
-                            );
-                            const nextDev = cameraDevices[(curIdx + 1) % cameraDevices.length];
-                            if (nextDev) {
-                              setSelectedDeviceId(nextDev.deviceId);
-                              void startOrResumeCamera(nextDev.deviceId);
-                            }
-                          }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#0B1120]/80 border border-[#B49A67]/40 px-2.5 py-1.5 text-xs font-semibold text-[#ECE6D8]"
+                          onClick={() => void switchCamera()}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#0B1120]/80 border border-[#B49A67]/40 px-2.5 py-1.5 text-xs font-semibold text-[#ECE6D8] cursor-pointer"
                         >
                           <SwitchCamera className="h-3.5 w-3.5" />
                           Switch Camera
@@ -895,13 +756,8 @@ export function BatchScannerWorkspace({
                       {torchSupported && (
                         <button
                           type="button"
-                          onClick={async () => {
-                            const next = !torchEnabled;
-                            if (await setCameraTrackTorch(streamRef.current, next)) {
-                              setTorchEnabled(next);
-                            }
-                          }}
-                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold ${
+                          onClick={() => void toggleTorch()}
+                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
                             torchEnabled
                               ? 'bg-[#B49A67] text-[#0B1120]'
                               : 'bg-[#0B1120]/80 text-[#ECE6D8] border border-[#B49A67]/40'
@@ -914,7 +770,7 @@ export function BatchScannerWorkspace({
                       <button
                         type="button"
                         onClick={pauseCamera}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#0B1120]/85 border border-[#B49A67]/40 px-2.5 py-1.5 text-xs font-semibold text-[#ECE6D8]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#0B1120]/85 border border-[#B49A67]/40 px-2.5 py-1.5 text-xs font-semibold text-[#ECE6D8] cursor-pointer"
                       >
                         <Pause className="h-3.5 w-3.5" />
                         Pause
@@ -929,16 +785,25 @@ export function BatchScannerWorkspace({
                     <p className="text-xs sm:text-sm text-[#ECE6D8] max-w-md">
                       {cameraStatus === 'paused'
                         ? `Scanner paused (${queue.length} item(s) in queue). Resume scanning or proceed to review.`
-                        : 'Scan a whole stack of books back-to-back. Camera stays open while online metadata resolves in the background.'}
+                        : 'Scan a whole stack of books back-to-back. Camera stays open while book cover, title, and author details resolve live below.'}
                     </p>
                     <div className="flex flex-wrap items-center justify-center gap-2">
                       <button
                         type="button"
+                        disabled={cameraStatus === 'starting'}
                         onClick={() => void startOrResumeCamera()}
-                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#B49A67] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0B1120] hover:bg-[#C6AD7B]"
+                        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-[#B49A67] px-4 py-2 text-xs sm:text-sm font-semibold text-[#0B1120] hover:bg-[#C6AD7B] cursor-pointer disabled:opacity-50"
                       >
-                        <Play className="h-4 w-4" />
-                        {cameraStatus === 'paused' ? 'Resume Camera' : 'Start Continuous Scan'}
+                        {cameraStatus === 'starting' ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Play className="h-4 w-4" />
+                        )}
+                        {cameraStatus === 'starting'
+                          ? 'Starting Camera...'
+                          : cameraStatus === 'paused'
+                            ? 'Resume Camera'
+                            : 'Start Continuous Scan'}
                       </button>
                       {cameraDevices.length > 1 && (
                         <select
@@ -957,6 +822,13 @@ export function BatchScannerWorkspace({
                   </div>
                 )}
               </div>
+
+              {cameraStatus === 'active' && lastInvalidFrame && (
+                <p className="rounded-lg border border-amber-500/40 bg-[var(--bt-warning-soft)] px-3 py-2 text-xs text-[var(--bt-warning)]">
+                  Candidate symbol <code>{lastInvalidFrame.rawValue}</code> failed validation:{' '}
+                  {lastInvalidFrame.checksumError} (camera remains active)
+                </p>
+              )}
 
               {cameraError && (
                 <p className="rounded-lg border border-amber-500/40 bg-[var(--bt-warning-soft)] px-3 py-2 text-xs text-[var(--bt-warning)]">
@@ -1113,63 +985,231 @@ export function BatchScannerWorkspace({
                 No books captured yet. Scan barcodes with the camera, upload a multi-book photo, or paste ISBNs above.
               </p>
             ) : (
-              <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+              <div className="max-h-96 overflow-y-auto space-y-2.5 pr-1">
                 {queue.map((item) => {
-                  const badge = statusBadgeMeta(item.status, item.savingState);
+                  const badge = statusBadgeMeta(item);
+                  const allCandidates = [...item.candidates, ...item.approximateMatches];
+                  const isResolving = item.status === 'captured' || item.status === 'searching';
+                  const coverSrc =
+                    item.coverPreviewUrl ||
+                    sanitizeCoverUrl(item.draft.coverUrl) ||
+                    (item.duplicateInCollection
+                      ? sanitizeCoverUrl(item.duplicateInCollection.coverUrl)
+                      : null);
+                  const displayTitle =
+                    item.draft.title.trim() ||
+                    item.duplicateInCollection?.title ||
+                    '';
+                  const displayAuthors =
+                    item.draft.authorsText.trim() ||
+                    item.duplicateInCollection?.authors.join(', ') ||
+                    '';
+                  const editionBits = [
+                    item.draft.publishersText.trim(),
+                    item.draft.publishedYear.trim(),
+                    item.draft.pageCount.trim() ? `${item.draft.pageCount.trim()} pp.` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ');
+                  const isInlineEditing = editingCaptureItemId === item.id;
+
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] px-3 py-2 text-xs"
+                      className="rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-2.5 text-xs space-y-2"
                     >
-                      <div className="min-w-0 flex-1 space-y-0.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}>
-                            {badge.label}
-                          </span>
-                          <span className="font-mono font-semibold text-[var(--bt-ink-strong)]">
-                            {item.normalizedId
-                              ? formatBookIdentifier(item.normalizedId)
-                              : item.rawInput}
-                          </span>
-                          <span className="text-[10px] uppercase font-mono text-[var(--bt-ink-muted)]">
-                            {item.identifierType}
-                          </span>
+                      <div className="flex items-start gap-3">
+                        {/* Live Cover Thumbnail */}
+                        <div className="h-16 w-11 shrink-0 overflow-hidden rounded-lg border border-[var(--bt-border)] bg-[var(--bt-surface)] flex items-center justify-center">
+                          {coverSrc ? (
+                            <img
+                              src={coverSrc}
+                              alt={displayTitle || 'Book cover'}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : isResolving ? (
+                            <Loader2 className="h-4 w-4 animate-spin text-[var(--bt-info)]" />
+                          ) : (
+                            <BookOpen className="h-4 w-4 text-[var(--bt-ink-muted)]" />
+                          )}
                         </div>
-                        <p className="truncate text-[11px] text-[var(--bt-ink-muted)]">
-                          {item.isValid
-                            ? item.draft.title ||
-                              (item.duplicateInCollection
-                                ? `Matches library book: ${item.duplicateInCollection.title}`
-                                : item.status === 'searching'
-                                  ? 'Resolving metadata across catalogs...'
-                                  : item.status === 'no_match'
-                                    ? 'No online catalog match — manual metadata editable in Review'
-                                    : 'Ready for review')
-                            : item.checksumError}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        {item.isValid && (item.status === 'no_match' || item.status === 'error') && (
+
+                        {/* Live Metadata & Identifier Summary */}
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${badge.cls}`}
+                            >
+                              {isResolving && <Loader2 className="h-2.5 w-2.5 animate-spin" />}
+                              {badge.label}
+                            </span>
+                            <span className="font-mono font-semibold text-[var(--bt-ink-strong)]">
+                              {item.normalizedId
+                                ? formatBookIdentifier(item.normalizedId)
+                                : item.rawInput}
+                            </span>
+                            <span className="rounded bg-[var(--bt-surface)] px-1.5 py-0.5 text-[10px] uppercase font-mono text-[var(--bt-ink-muted)]">
+                              {item.identifierType}
+                            </span>
+                          </div>
+
+                          <div className="space-y-0.5">
+                            <p className="font-semibold text-[var(--bt-ink-strong)] truncate">
+                              {!item.isValid
+                                ? `Unreadable / invalid barcode (${item.rawInput})`
+                                : displayTitle ||
+                                  (isResolving
+                                    ? 'Looking up title & edition metadata...'
+                                    : item.status === 'error'
+                                      ? 'Metadata lookup failed — retry or enter title'
+                                      : 'Title not found — click Edit to enter manually')}
+                            </p>
+                            {item.isValid && (
+                              <p className="text-[11px] text-[var(--bt-ink-muted)] truncate">
+                                {displayAuthors
+                                  ? `by ${displayAuthors}${editionBits ? ` · ${editionBits}` : ''}`
+                                  : isResolving
+                                    ? 'Querying book metadata catalogs...'
+                                    : editionBits || badge.detail || 'Author not listed yet'}
+                              </p>
+                            )}
+                            {(!item.isValid ||
+                              item.status === 'error' ||
+                              item.status === 'duplicate') &&
+                              badge.detail && (
+                                <p className="text-[11px] text-[var(--bt-warning)] truncate">
+                                  {badge.detail}
+                                </p>
+                              )}
+                          </div>
+                        </div>
+
+                        {/* Quick Actions */}
+                        <div className="flex shrink-0 items-center gap-1">
+                          {item.isValid && (item.status === 'no_match' || item.status === 'error') && (
+                            <button
+                              type="button"
+                              onClick={() => handleRetryLookup(item.id)}
+                              title="Retry lookup"
+                              className="rounded-lg border border-[var(--bt-border)] bg-[var(--bt-surface)] p-1.5 text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)] cursor-pointer"
+                            >
+                              <RotateCcw className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                          {item.isValid && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setEditingCaptureItemId((cur) => (cur === item.id ? null : item.id))
+                              }
+                              title="Edit title / author"
+                              className={`rounded-lg border p-1.5 cursor-pointer ${
+                                isInlineEditing
+                                  ? 'border-[var(--bt-accent)] bg-[var(--bt-accent-soft)] text-[var(--bt-accent)]'
+                                  : 'border-[var(--bt-border)] bg-[var(--bt-surface)] text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
+                              }`}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => handleRetryLookup(item.id)}
-                            title="Retry lookup"
-                            className="rounded-lg border border-[var(--bt-border)] p-1.5 text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]"
+                            onClick={() =>
+                              commitQueueUpdate((prev) => prev.filter((it) => it.id !== item.id))
+                            }
+                            title="Remove from queue"
+                            className="rounded-lg p-1.5 text-[var(--bt-danger)] hover:bg-[var(--bt-danger-soft)] cursor-pointer"
                           >
-                            <RotateCcw className="h-3.5 w-3.5" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setQueue((prev) => prev.filter((it) => it.id !== item.id))
-                          }
-                          title="Remove from queue"
-                          className="rounded-lg p-1.5 text-[var(--bt-danger)] hover:bg-[var(--bt-danger-soft)]"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        </div>
                       </div>
+
+                      {/* Candidate switcher directly on Capture card when multiple matches found */}
+                      {item.isValid && allCandidates.length > 1 && (
+                        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--bt-border)] pt-2">
+                          <span className="text-[10px] font-semibold text-[var(--bt-ink-muted)]">
+                            Match ({allCandidates.length}):
+                          </span>
+                          <select
+                            value={item.selectedCandidate?.externalId ?? ''}
+                            onChange={(e) => {
+                              const nextCand = allCandidates.find(
+                                (c) => c.externalId === e.target.value
+                              );
+                              if (!nextCand) return;
+                              commitQueueUpdate((prev) =>
+                                prev.map((it) =>
+                                  it.id === item.id
+                                    ? {
+                                        ...it,
+                                        selectedCandidate: nextCand,
+                                        draft: candidateToBatchDraft(nextCand, it.draft),
+                                      }
+                                    : it
+                                )
+                              );
+                            }}
+                            className="archive-input flex-1 min-w-0 rounded-lg px-2 py-1 text-[11px]"
+                          >
+                            {allCandidates.map((c) => (
+                              <option
+                                key={`${c.provider}-${c.externalId}`}
+                                value={c.externalId}
+                              >
+                                [{c.provider}] {c.title}
+                                {c.authors[0] ? ` — ${c.authors[0]}` : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
+                      {/* Inline Quick Edit on Capture card (keeps camera open!) */}
+                      {item.isValid && isInlineEditing && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-[var(--bt-border)] pt-2">
+                          <input
+                            value={item.draft.title}
+                            onChange={(e) =>
+                              updateItemDraft(item.id, { title: e.target.value })
+                            }
+                            placeholder="Book title"
+                            className="archive-input rounded-lg px-2.5 py-1 text-xs"
+                          />
+                          <input
+                            value={item.draft.authorsText}
+                            onChange={(e) =>
+                              updateItemDraft(item.id, { authorsText: e.target.value })
+                            }
+                            placeholder="Author(s)"
+                            className="archive-input rounded-lg px-2.5 py-1 text-xs"
+                          />
+                        </div>
+                      )}
+
+                      {/* Inline Barcode Correction for invalid captures */}
+                      {!item.isValid && (
+                        <div className="flex gap-2 border-t border-[var(--bt-border)] pt-2">
+                          <input
+                            defaultValue={item.rawInput}
+                            id={`capture-fix-${item.id}`}
+                            placeholder="Fix 10- or 13-digit ISBN / EAN-13..."
+                            className="archive-input flex-1 rounded-lg px-2.5 py-1 font-mono text-[11px]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const el = document.getElementById(
+                                `capture-fix-${item.id}`
+                              ) as HTMLInputElement | null;
+                              if (el?.value) handleFixInvalidItem(item.id, el.value);
+                            }}
+                            className="rounded-lg bg-[var(--bt-accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--bt-accent-ink)] cursor-pointer"
+                          >
+                            Fix &amp; Lookup
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -1195,7 +1235,7 @@ export function BatchScannerWorkspace({
                 <button
                   type="button"
                   onClick={() =>
-                    setQueue((prev) => {
+                    commitQueueUpdate((prev) => {
                       const allChecked = prev
                         .filter((it) => it.savingState !== 'saved')
                         .every((it) => it.selected);
@@ -1212,7 +1252,7 @@ export function BatchScannerWorkspace({
                   <button
                     type="button"
                     onClick={() =>
-                      setQueue((prev) =>
+                      commitQueueUpdate((prev) =>
                         prev.filter((it) => !(it.selected && it.savingState !== 'saved'))
                       )
                     }
@@ -1252,7 +1292,7 @@ export function BatchScannerWorkspace({
                 type="button"
                 onClick={() => {
                   setBatchShelfTarget(undefined);
-                  setQueue((prev) =>
+                  commitQueueUpdate((prev) =>
                     prev.map((it) =>
                       it.savingState === 'saved'
                         ? it
@@ -1274,7 +1314,7 @@ export function BatchScannerWorkspace({
                   type="button"
                   onClick={() => {
                     setBatchShelfTarget(pos);
-                    setQueue((prev) =>
+                    commitQueueUpdate((prev) =>
                       prev.map((it) =>
                         it.savingState === 'saved'
                           ? it
@@ -1321,7 +1361,7 @@ export function BatchScannerWorkspace({
           {/* Review Item Cards */}
           <div className="space-y-3">
             {queue.map((item) => {
-              const badge = statusBadgeMeta(item.status, item.savingState);
+              const badge = statusBadgeMeta(item);
               const allCandidates = [...item.candidates, ...item.approximateMatches];
               const previewCover =
                 item.coverPreviewUrl || sanitizeCoverUrl(item.draft.coverUrl);
@@ -1338,7 +1378,7 @@ export function BatchScannerWorkspace({
                         checked={item.selected}
                         disabled={item.savingState === 'saved'}
                         onChange={(e) =>
-                          setQueue((prev) =>
+                          commitQueueUpdate((prev) =>
                             prev.map((it) =>
                               it.id === item.id ? { ...it, selected: e.target.checked } : it
                             )
@@ -1371,7 +1411,7 @@ export function BatchScannerWorkspace({
                       <button
                         type="button"
                         onClick={() =>
-                          setQueue((prev) => prev.filter((it) => it.id !== item.id))
+                          commitQueueUpdate((prev) => prev.filter((it) => it.id !== item.id))
                         }
                         className="rounded-lg p-1 text-[var(--bt-danger)] hover:bg-[var(--bt-danger-soft)]"
                       >
@@ -1431,7 +1471,7 @@ export function BatchScannerWorkspace({
                           <button
                             type="button"
                             onClick={() =>
-                              setQueue((prev) =>
+                              commitQueueUpdate((prev) =>
                                 prev.map((it) =>
                                   it.id === item.id
                                     ? {
@@ -1455,7 +1495,7 @@ export function BatchScannerWorkspace({
                         <button
                           type="button"
                           onClick={() =>
-                            setQueue((prev) =>
+                            commitQueueUpdate((prev) =>
                               prev.map((it) =>
                                 it.id === item.id
                                   ? {
@@ -1478,7 +1518,7 @@ export function BatchScannerWorkspace({
                         <button
                           type="button"
                           onClick={() =>
-                            setQueue((prev) =>
+                            commitQueueUpdate((prev) =>
                               prev.map((it) =>
                                 it.id === item.id
                                   ? {
@@ -1586,7 +1626,7 @@ export function BatchScannerWorkspace({
                                     (c) => c.externalId === e.target.value
                                   );
                                   if (!nextCand) return;
-                                  setQueue((prev) =>
+                                  commitQueueUpdate((prev) =>
                                     prev.map((it) =>
                                       it.id === item.id
                                         ? {

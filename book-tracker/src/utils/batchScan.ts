@@ -55,6 +55,7 @@ export interface BatchDuplicateCollectionMatch {
   editionId: string;
   title: string;
   authors: string[];
+  coverUrl?: string;
   ownedCopiesCount: number;
   wishlistCopiesCount: number;
 }
@@ -205,6 +206,7 @@ export function findExistingBookByIdentifier(
         editionId: book.primaryEdition.id,
         title: book.work.title,
         authors: book.work.authors,
+        coverUrl: book.primaryEdition.coverUrl,
         ownedCopiesCount: book.ownedCopiesCount,
         wishlistCopiesCount: book.wishlistCopiesCount,
       };
@@ -480,6 +482,91 @@ export function applyBatchLookupFailure(item: BatchQueueItem, message: string): 
     status: item.duplicateInBatch || item.duplicateInCollection ? 'duplicate' : 'error',
     lookupError: message,
   };
+}
+
+export interface BatchQueueStatusDescriptor {
+  label: string;
+  tone: 'searching' | 'success' | 'info' | 'warning' | 'danger' | 'neutral';
+  detail?: string;
+}
+
+export function getBatchQueueStatusDescriptor(
+  item: Pick<
+    BatchQueueItem,
+    | 'status'
+    | 'savingState'
+    | 'saveError'
+    | 'candidates'
+    | 'approximateMatches'
+    | 'duplicateInBatch'
+    | 'duplicateInCollection'
+    | 'lookupError'
+    | 'checksumError'
+  >
+): BatchQueueStatusDescriptor {
+  if (item.savingState === 'saved') {
+    return { label: 'Saved to Library', tone: 'success' };
+  }
+  if (item.savingState === 'failed') {
+    return {
+      label: 'Save Failed',
+      tone: 'danger',
+      detail: item.saveError ?? undefined,
+    };
+  }
+  switch (item.status) {
+    case 'captured':
+    case 'searching':
+      return {
+        label: 'Scanning / resolving metadata',
+        tone: 'searching',
+      };
+    case 'duplicate':
+      if (item.duplicateInCollection) {
+        return {
+          label: 'Duplicate already in library',
+          tone: 'warning',
+          detail: `"${item.duplicateInCollection.title}" (${item.duplicateInCollection.ownedCopiesCount} owned)`,
+        };
+      }
+      return {
+        label: 'Duplicate in batch',
+        tone: 'warning',
+        detail: 'Scanned earlier in this batch session',
+      };
+    case 'match_found': {
+      const totalMatches = item.candidates.length + item.approximateMatches.length;
+      if (totalMatches > 1) {
+        return {
+          label: 'Multiple metadata matches available',
+          tone: 'info',
+          detail: `${totalMatches} catalog matches found`,
+        };
+      }
+      return {
+        label: 'Metadata found',
+        tone: 'success',
+      };
+    }
+    case 'no_match':
+      return {
+        label: 'No catalog match found',
+        tone: 'warning',
+        detail: 'Enter details manually or retry lookup',
+      };
+    case 'error':
+      return {
+        label: 'Lookup failed',
+        tone: 'danger',
+        detail: item.lookupError ?? 'Metadata service request failed',
+      };
+    case 'invalid':
+      return {
+        label: 'Invalid barcode',
+        tone: 'danger',
+        detail: item.checksumError ?? 'Invalid ISBN-10, ISBN-13, or EAN-13 check digit',
+      };
+  }
 }
 
 export function canRegisterBatchItem(item: BatchQueueItem): boolean {

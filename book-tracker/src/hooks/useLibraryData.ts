@@ -31,6 +31,7 @@ export interface EnrichedBookRecord {
   reviews: Review[];
   journalEntries: JournalEntry[];
   shelfIds: string[];
+  shelfItems: ShelfItem[];
   latestRating: number | null;
 }
 
@@ -101,9 +102,8 @@ export function useLibrarySnapshot() {
     const workJournal = journalEntries
       .filter((j) => j.workId === work.id)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const workShelfIds = shelfItems
-      .filter((si) => si.workId === work.id)
-      .map((si) => si.shelfId);
+    const workShelfItems = shelfItems.filter((si) => si.workId === work.id);
+    const workShelfIds = workShelfItems.map((si) => si.shelfId);
 
     const latestRated = workReviews.find((r) => r.rating != null);
 
@@ -120,6 +120,7 @@ export function useLibrarySnapshot() {
       reviews: workReviews,
       journalEntries: workJournal,
       shelfIds: workShelfIds,
+      shelfItems: workShelfItems,
       latestRating: latestRated?.rating ?? null,
     };
   });

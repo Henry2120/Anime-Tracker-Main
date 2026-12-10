@@ -1,6 +1,8 @@
 import type { AppMode } from '../components/WorldSwitcher';
 
 export const ACTIVE_WORLD_STORAGE_KEY = 'aniverse_active_world';
+export const ACTIVE_WORLD_SESSION_KEY = 'aniverse_session_world';
+export const WORLD_PREFERENCE_LOCKED_KEY = 'aniverse_world_preference_locked';
 
 const VALID_MODES: readonly AppMode[] = ['anime', 'music', 'books'];
 
@@ -11,18 +13,31 @@ export function isValidAppMode(value: unknown): value is AppMode {
 /**
  * Resolves the initial AniVerse world mode on startup:
  * 1. Explicit URL handoff (`?world=books|anime|music`) or legacy `/book-tracker` path
- *    (persists the mode and cleans the URL back to `/` so the main app stays on `/`).
- * 2. Persisted `localStorage` value under `aniverse_active_world`.
- * 3. Default `'anime'`.
+ *    (persists the session mode and cleans the URL back to `/` so the main app stays on `/`).
+ * 2. Active session storage (`sessionStorage`) for in-tab reload continuity, or explicit
+ *    custom `options.storage` when an intentional preference lock exists.
+ * 3. Default `'anime'` (Anime Tracker).
+ *
+ * Passive navigation into Book Tracker never permanently overrides the default landing page
+ * across fresh app launches; any legacy unlocked `localStorage['aniverse_active_world']`
+ * value is ignored and cleared on startup so the default landing page stays Anime Tracker.
  */
 export function resolveInitialAppMode(options?: {
   location?: Pick<Location, 'pathname' | 'search' | 'hash'>;
   history?: Pick<History, 'replaceState'>;
-  storage?: Pick<Storage, 'getItem' | 'setItem'>;
+  storage?: Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>;
+  sessionStorage?: Pick<Storage, 'getItem' | 'setItem'> & Partial<Pick<Storage, 'removeItem'>>;
 }): AppMode {
   const loc = options?.location ?? (typeof window !== 'undefined' ? window.location : undefined);
   const hist = options?.history ?? (typeof window !== 'undefined' ? window.history : undefined);
-  const store = options?.storage ?? (typeof localStorage !== 'undefined' ? localStorage : undefined);
+  const localStore = options?.storage ?? (typeof localStorage !== 'undefined' ? localStorage : undefined);
+  const sessionStore =
+    options?.sessionStorage ??
+    (options?.storage
+      ? options.storage
+      : typeof sessionStorage !== 'undefined'
+        ? sessionStorage
+        : undefined);
 
   if (loc) {
     const params = new URLSearchParams(loc.search);
@@ -38,7 +53,7 @@ export function resolveInitialAppMode(options?: {
 
     if (handoffMode) {
       try {
-        store?.setItem(ACTIVE_WORLD_STORAGE_KEY, handoffMode);
+        sessionStore?.setItem(ACTIVE_WORLD_SESSION_KEY, handoffMode);
       } catch {
         // Ignore storage restrictions
       }
@@ -59,10 +74,27 @@ export function resolveInitialAppMode(options?: {
     }
   }
 
+  // Only honor persistent localStorage if an explicit user startup preference lock is set,
+  // or if a test explicitly supplied a custom `storage` mock without `sessionStorage`.
   try {
-    const saved = store?.getItem(ACTIVE_WORLD_STORAGE_KEY);
-    if (isValidAppMode(saved)) {
-      return saved;
+    const isPreferenceLocked = localStore?.getItem(WORLD_PREFERENCE_LOCKED_KEY) === '1';
+    if (isPreferenceLocked) {
+      const savedLocked = localStore?.getItem(ACTIVE_WORLD_STORAGE_KEY);
+      if (isValidAppMode(savedLocked)) {
+        return savedLocked;
+      }
+    } else if (localStore?.getItem(ACTIVE_WORLD_STORAGE_KEY)) {
+      // Clean up legacy passive localStorage state from earlier builds that hijacked default startup
+      localStore.removeItem?.(ACTIVE_WORLD_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+
+  try {
+    const sessionSaved = sessionStore?.getItem(ACTIVE_WORLD_SESSION_KEY);
+    if (isValidAppMode(sessionSaved)) {
+      return sessionSaved;
     }
   } catch {
     // Ignore storage restrictions
@@ -73,14 +105,26 @@ export function resolveInitialAppMode(options?: {
 
 export function persistAppMode(
   mode: AppMode,
-  storage?: Pick<Storage, 'setItem'>
+  storage?: Pick<Storage, 'setItem'> & Partial<Pick<Storage, 'getItem' | 'removeItem'>>
 ): void {
-  const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : undefined);
-  if (!store) return;
+  const sessionStore =
+    storage ?? (typeof sessionStorage !== 'undefined' ? sessionStorage : undefined);
   try {
-    store.setItem(ACTIVE_WORLD_STORAGE_KEY, mode);
+    sessionStore?.setItem(ACTIVE_WORLD_SESSION_KEY, mode);
   } catch {
     // Ignore storage restrictions
+  }
+
+  if (!storage && typeof localStorage !== 'undefined') {
+    try {
+      if (localStorage.getItem(WORLD_PREFERENCE_LOCKED_KEY) === '1') {
+        localStorage.setItem(ACTIVE_WORLD_STORAGE_KEY, mode);
+      } else if (localStorage.getItem(ACTIVE_WORLD_STORAGE_KEY)) {
+        localStorage.removeItem(ACTIVE_WORLD_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage restrictions
+    }
   }
 }
 

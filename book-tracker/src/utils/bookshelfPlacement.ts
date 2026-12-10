@@ -1,8 +1,8 @@
+import type { EnrichedBookRecord } from '../hooks/useLibraryData';
 import type {
   BookStorageLocation,
   BookshelfPosition,
   CabinetDrawerPosition,
-  EnrichedBookRecord,
   PhysicalCopy,
   Shelf,
 } from '../types/domain';
@@ -146,10 +146,10 @@ export function isLegacyShelfPosition(raw?: string | null): boolean {
 export function normalizeBookshelfPosition(raw?: string | null): BookshelfPosition | null {
   if (!raw) return null;
   const val = raw.trim().toLowerCase().replace(/[\s-]+/g, '_');
-  if (val === 'top_left' || val === 'top_left_shelf' || val === 'upper_left') return 'top_left';
-  if (val === 'top_right' || val === 'top_right_shelf' || val === 'upper_right') return 'top_right';
-  if (val === 'bottom_left' || val === 'bottom_left_shelf' || val === 'lower_left') return 'bottom_left';
-  if (val === 'bottom_right' || val === 'bottom_right_shelf' || val === 'lower_right') return 'bottom_right';
+  if (val === 'top_left' || val === 'top_left_shelf' || val === 'top_left_bookshelf' || val === 'upper_left') return 'top_left';
+  if (val === 'top_right' || val === 'top_right_shelf' || val === 'top_right_bookshelf' || val === 'upper_right') return 'top_right';
+  if (val === 'bottom_left' || val === 'bottom_left_shelf' || val === 'bottom_left_bookshelf' || val === 'lower_left') return 'bottom_left';
+  if (val === 'bottom_right' || val === 'bottom_right_shelf' || val === 'bottom_right_bookshelf' || val === 'lower_right') return 'bottom_right';
   // Legacy ambiguous values ('left' | 'middle' | 'right') are intentionally NOT guessed
   return null;
 }
@@ -226,13 +226,13 @@ export function getBookStorageLocations(
     if (!s.deletedAt) shelfById.set(s.id, s);
   }
 
-  for (const copy of book.copies) {
+  for (const copy of book.copies ?? []) {
     if (copy.deletedAt) continue;
     const loc = getCopyStorageLocation(copy);
     if (loc) locations.add(loc);
   }
 
-  for (const item of book.shelfItems) {
+  for (const item of book.shelfItems ?? []) {
     if (item.deletedAt) continue;
     const shelf = shelfById.get(item.shelfId);
     if (!shelf) continue;
