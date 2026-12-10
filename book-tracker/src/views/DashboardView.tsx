@@ -34,7 +34,6 @@ import type {
   Shelf,
   Work,
 } from '../types/domain';
-import { getDeterministicBookSpineStyle } from '../utils/bookSpine';
 import { formatCurrency } from '../utils/currency';
 import { computeLibraryStatistics } from '../utils/statsCalculator';
 import type { ShelfBucketKey } from './LibraryView';
@@ -133,7 +132,7 @@ export function DashboardView({
   );
 
   const floatingBook = currentlyReading[0] ?? sortedRecent[0] ?? null;
-  const archwaySpines = sortedRecent.slice(0, 11);
+  const recentHighlights = sortedRecent.slice(0, 6);
   const totalSpendEntries = Object.entries(stats.collectionSpendByCurrency);
 
   const deskMatches = useMemo(() => {
@@ -303,7 +302,7 @@ export function DashboardView({
                 onClick={() => onOpenBook(floatingBook.work.id)}
                 className="group mx-auto flex flex-col items-center gap-2.5 focus:outline-none"
               >
-                <div className="animate-archive-float w-24 sm:w-28 rounded-lg border border-[#D6BD8A]/55 p-1 bg-[#141E30]/90 shadow-[0_18px_36px_rgba(119,151,201,0.28)] group-hover:scale-105 transition-transform">
+                <div className="animate-archive-float w-24 sm:w-28 rounded-lg border border-[#D6BD8A]/55 p-1 bg-[#141E30]/90 shadow-[0_18px_36px_rgba(119,151,201,0.28)] group-hover:scale-105 transition-transform empty:hidden">
                   <CoverImage
                     title={floatingBook.work.title}
                     author={floatingBook.work.authors[0]}
@@ -354,55 +353,30 @@ export function DashboardView({
               </p>
             </div>
 
-            {/* Interactive Miniature Real Book Spines Seated on Hall Arch Ledge */}
+            {/* Recent Volumes Displayed Without Artificial Spines */}
             <div className="my-4">
-              {archwaySpines.length > 0 ? (
-                <div className="rounded-xl border border-[#B49A67]/30 bg-[#0B1120]/75 px-3 pt-4 pb-0">
-                  <div className="flex items-end justify-center gap-1 overflow-hidden h-[118px]">
-                    {archwaySpines.map((b) => {
-                      const spine = getDeterministicBookSpineStyle({
-                        workId: b.work.id,
-                        pageCount: b.primaryEdition.pageCount,
-                        format: b.primaryEdition.format,
-                      });
-                      const scaledH = Math.round(spine.heightPx * 0.5);
-                      return (
-                        <button
-                          key={b.work.id}
-                          type="button"
-                          onClick={() => onOpenBook(b.work.id)}
-                          title={`${b.work.title} — Open Folio`}
-                          aria-label={`Pull ${b.work.title}`}
-                          className="archive-spine-item rounded-t-sm px-0.5 py-1.5 flex flex-col items-center justify-between shrink-0"
-                          style={{
-                            background: spine.leatherBg,
-                            width: `${Math.max(20, Math.round(spine.widthPx * 0.55))}px`,
-                            height: `${scaledH}px`,
-                          }}
-                        >
-                          <span
-                            className="h-0.5 w-full rounded-full opacity-80"
-                            style={{ backgroundColor: spine.accentBand }}
-                          />
-                          <span
-                            className="text-[8px] font-semibold leading-none overflow-hidden"
-                            style={{
-                              color: spine.foilColor,
-                              writingMode: 'vertical-rl',
-                              maxHeight: `${scaledH - 22}px`,
-                            }}
-                          >
-                            {b.work.title}
-                          </span>
-                          <span
-                            className="h-0.5 w-full rounded-full opacity-70"
-                            style={{ backgroundColor: spine.accentBand }}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <div className="archive-shelf-ledge rounded-b" />
+              {recentHighlights.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 rounded-xl border border-[#B49A67]/30 bg-[#0B1120]/75 p-3">
+                  {recentHighlights.map((b) => (
+                    <button
+                      key={b.work.id}
+                      type="button"
+                      onClick={() => onOpenBook(b.work.id)}
+                      title={`${b.work.title} — Open Folio`}
+                      className="flex items-center gap-2 rounded-lg border border-[#B49A67]/25 bg-[#141E30]/85 p-2 text-left hover:border-[#D6BD8A]"
+                    >
+                      <div className="w-8 shrink-0 empty:hidden">
+                        <CoverImage
+                          title={b.work.title}
+                          author={b.work.authors[0]}
+                          edition={b.primaryEdition}
+                        />
+                      </div>
+                      <span className="font-editorial text-xs font-semibold text-[#F4EFE6] line-clamp-2">
+                        {b.work.title}
+                      </span>
+                    </button>
+                  ))}
                 </div>
               ) : (
                 <div className="rounded-xl border border-dashed border-[#B49A67]/35 bg-[#0B1120]/60 p-6 text-center text-xs text-[#AEB9C9]">
@@ -612,7 +586,7 @@ export function DashboardView({
                   onClick={() => onOpenBook(b.work.id)}
                   className="flex items-center gap-3 rounded-xl border border-[#B49A67]/25 bg-[#0B1120]/75 p-2.5 text-left hover:border-[#D6BD8A]/65 transition-colors"
                 >
-                  <div className="w-10 shrink-0">
+                  <div className="w-10 shrink-0 empty:hidden">
                     <CoverImage
                       title={b.work.title}
                       author={b.work.authors[0]}
@@ -686,7 +660,7 @@ export function DashboardView({
                     <button
                       type="button"
                       onClick={() => onOpenBook(b.work.id)}
-                      className="w-14 shrink-0 text-left"
+                      className="w-14 shrink-0 text-left empty:hidden"
                     >
                       <CoverImage
                         title={b.work.title}

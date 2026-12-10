@@ -235,7 +235,7 @@ export const BedroomHomeScene: React.FC<BedroomHomeSceneProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <button
             type="button"
-            onClick={() => onOpenComputer('library')}
+            onClick={() => onOpenComputer('desktop')}
             style={{
               backgroundColor: 'var(--bt-surface-soft)',
               borderColor: 'var(--bt-border)',

@@ -160,7 +160,7 @@ function AppShell({
   const [journalOpen, setJournalOpen] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
 
-  const [computerTab, setComputerTab] = useState<ComputerTab>('library');
+  const [computerTab, setComputerTab] = useState<ComputerTab>('desktop');
   const [libraryViewMode, setLibraryViewMode] = useState<'shelves' | 'catalog'>(
     'shelves'
   );
@@ -665,7 +665,7 @@ function AppShell({
           onFocusTargetChange={setBedroomFocus}
           onOpenComputer={(tab, opts) =>
             navigateViewpoint('computer', {
-              computerTab: tab ?? 'library',
+              computerTab: tab ?? 'desktop',
               shelfKey: opts?.shelfKey,
             })
           }
@@ -735,7 +735,10 @@ function AppShell({
           >
             <DedicatedScannerInterface
               existingBooks={snapshot.books}
+              existingWorks={snapshot.works}
+              shelves={snapshot.shelves}
               defaultCurrency={settings.defaultCurrency}
+              aiCoverAssistOptIn={settings.aiCoverAssistOptIn}
               onBackToRoom={closeOverlayToRoom}
               onRegisteredBook={(workId) => {
                 closeOverlayToRoom();

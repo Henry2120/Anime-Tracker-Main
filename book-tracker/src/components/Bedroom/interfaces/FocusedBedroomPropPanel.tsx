@@ -180,7 +180,7 @@ export const FocusedBedroomPropPanel: React.FC<FocusedBedroomPropPanelProps> = (
           <button
             id="monitor-open-computer-btn"
             type="button"
-            onClick={() => onOpenComputer('library')}
+            onClick={() => onOpenComputer('desktop')}
             style={primaryButtonStyle}
             className="w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
           >

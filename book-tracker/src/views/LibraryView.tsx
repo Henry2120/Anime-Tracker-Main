@@ -1,16 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Check,
   Edit3,
-  FolderPlus,
   LampDesk,
   Layers,
   Library,
   Plus,
   ScanBarcode,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -29,7 +27,6 @@ import {
   normalizeStorageLocation,
   STORAGE_LOCATION_META,
 } from '../utils/bookshelfPlacement';
-import { getDeterministicBookSpineStyle } from '../utils/bookSpine';
 
 export type ShelfBucketKey = '__all__' | '__unshelved__' | '__unassigned__' | `__loc:${BookStorageLocation}` | string;
 
@@ -66,14 +63,9 @@ export function LibraryView({
   const [shelfFilter, setShelfFilter] = useState<string>('all');
 
   // Visual Bookshelves aisle state
-  const [aisleDisplay, setAisleDisplay] = useState<'spines' | 'covers'>('spines');
   const [inspectedWorkId, setInspectedWorkId] = useState<string | null>(null);
-  const [pullingWorkId, setPullingWorkId] = useState<string | null>(null);
-  const pullTimerRef = useRef<number | null>(null);
 
-  // Shelf CRUD UI state
-  const [showShelfInput, setShowShelfInput] = useState(false);
-  const [newShelfName, setNewShelfName] = useState('');
+  // Existing custom shelf rename/delete state
   const [renamingShelfId, setRenamingShelfId] = useState<string | null>(null);
   const [renameShelfText, setRenameShelfText] = useState('');
   const [confirmDeleteShelfId, setConfirmDeleteShelfId] = useState<string | null>(null);
@@ -83,14 +75,6 @@ export function LibraryView({
       setQuery(initialQuery);
     }
   }, [initialQuery]);
-
-  useEffect(() => {
-    return () => {
-      if (pullTimerRef.current !== null) {
-        window.clearTimeout(pullTimerRef.current);
-      }
-    };
-  }, []);
 
   const languages = useMemo(() => {
     const set = new Set<string>();
@@ -180,13 +164,13 @@ export function LibraryView({
   }, [filtered, shelves, selectedShelfKey]);
 
   const shelfRows = useMemo(() => {
-    const chunkSize = aisleDisplay === 'spines' ? 11 : 6;
+    const chunkSize = 6;
     const rows: EnrichedBookRecord[][] = [];
     for (let i = 0; i < aisleBooks.length; i += chunkSize) {
       rows.push(aisleBooks.slice(i, i + chunkSize));
     }
     return rows;
-  }, [aisleBooks, aisleDisplay]);
+  }, [aisleBooks]);
 
   const inspectedBook =
     aisleBooks.find((b) => b.work.id === inspectedWorkId) ?? aisleBooks[0] ?? null;
@@ -198,32 +182,7 @@ export function LibraryView({
 
   const handlePullAndOpenBook = (workId: string) => {
     setInspectedWorkId(workId);
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
-      onOpenBook(workId);
-      return;
-    }
-
-    if (pullTimerRef.current !== null) {
-      window.clearTimeout(pullTimerRef.current);
-    }
-    setPullingWorkId(workId);
-    pullTimerRef.current = window.setTimeout(() => {
-      setPullingWorkId(null);
-      pullTimerRef.current = null;
-      onOpenBook(workId);
-    }, 170);
-  };
-
-  const handleCreateShelf = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newShelfName.trim()) return;
-    const created = await saveShelf({ name: newShelfName.trim() });
-    setNewShelfName('');
-    setShowShelfInput(false);
-    onChangeShelfKey(created.id);
+    onOpenBook(workId);
   };
 
   const handleRenameShelf = async (e: React.FormEvent) => {
@@ -287,15 +246,6 @@ export function LibraryView({
 
             <button
               type="button"
-              onClick={() => setShowShelfInput((v) => !v)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 text-xs font-semibold text-[var(--bt-ink-strong)] hover:border-[var(--bt-accent)]"
-            >
-              <FolderPlus className="h-4 w-4 text-[var(--bt-gold)]" />
-              New Shelf
-            </button>
-
-            <button
-              type="button"
               onClick={onOpenBatchScan}
               className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 text-xs font-semibold text-[var(--bt-ink-strong)] hover:border-[var(--bt-sage)]"
             >
@@ -313,23 +263,6 @@ export function LibraryView({
             </button>
           </div>
         </div>
-
-        {showShelfInput && (
-          <form onSubmit={handleCreateShelf} className="flex flex-wrap gap-2 pt-1">
-            <input
-              value={newShelfName}
-              onChange={(e) => setNewShelfName(e.target.value)}
-              placeholder="Shelf name (e.g. Japanese Literature, Classics, Light Novels)..."
-              className="archive-input flex-1 min-w-[200px] min-h-[42px] rounded-xl border px-3 py-2 text-xs"
-            />
-            <button
-              type="submit"
-              className="min-h-[42px] rounded-xl bg-[var(--bt-accent)] px-4 py-2 text-xs font-semibold text-[var(--bt-accent-ink)]"
-            >
-              Create Shelf
-            </button>
-          </form>
-        )}
 
         {/* Facet Filters */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -426,7 +359,6 @@ export function LibraryView({
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {bookcaseBays.map((bay) => {
               const active = selectedShelfKey === bay.key;
-              const previewSpines = bay.bayBooks.slice(0, 7);
               return (
                 <button
                   key={bay.key}
@@ -436,7 +368,7 @@ export function LibraryView({
                     setRenamingShelfId(null);
                     setConfirmDeleteShelfId(null);
                   }}
-                  className={`archive-bookcase-frame rounded-2xl p-2.5 text-left transition-all flex flex-col justify-between min-h-[112px] ${
+                  className={`archive-bookcase-frame rounded-2xl p-3 text-left transition-all flex flex-col justify-between min-h-[84px] ${
                     active
                       ? 'ring-2 ring-[var(--bt-accent)] border-[var(--bt-accent)] shadow-md'
                       : 'opacity-85 hover:opacity-100 hover:border-[var(--bt-border-strong)]'
@@ -451,35 +383,10 @@ export function LibraryView({
                     </span>
                   </div>
 
-                  {/* Miniature Spine Silhouette Preview on Bay Shelf */}
-                  <div className="mt-2 pt-2">
-                    <div className="flex items-end gap-0.5 h-10 overflow-hidden px-1">
-                      {previewSpines.length === 0 ? (
-                        <span className="text-[10px] text-[var(--bt-ink-muted)] italic">
-                          Empty shelf
-                        </span>
-                      ) : (
-                        previewSpines.map((pb) => {
-                          const s = getDeterministicBookSpineStyle({
-                            workId: pb.work.id,
-                            pageCount: pb.primaryEdition.pageCount,
-                            format: pb.primaryEdition.format,
-                          });
-                          return (
-                            <span
-                              key={pb.work.id}
-                              aria-hidden="true"
-                              className="inline-block w-2.5 rounded-t-[2px] border-t border-white/25"
-                              style={{
-                                background: s.leatherBg,
-                                height: `${Math.round((s.heightPx / 228) * 36)}px`,
-                              }}
-                            />
-                          );
-                        })
-                      )}
-                    </div>
-                    <div className="h-1.5 w-full rounded-b bg-[var(--bt-wood-deep)] border-t border-[var(--bt-border)]" />
+                  <div className="mt-2 pt-1.5 border-t border-[var(--bt-border)] text-[11px] text-[var(--bt-ink-muted)] truncate">
+                    {bay.bayBooks.length === 0
+                      ? 'Empty shelf'
+                      : `${bay.bayBooks.length} volume${bay.bayBooks.length === 1 ? '' : 's'}`}
                   </div>
                 </button>
               );
@@ -531,30 +438,6 @@ export function LibraryView({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex rounded-lg border border-[var(--bt-border)] bg-[var(--bt-surface-soft)] p-0.5 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setAisleDisplay('spines')}
-                      className={`min-h-[32px] rounded-md px-3 font-semibold ${
-                        aisleDisplay === 'spines'
-                          ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
-                          : 'text-[var(--bt-ink-muted)]'
-                      }`}
-                    >
-                      Spines
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAisleDisplay('covers')}
-                      className={`min-h-[32px] rounded-md px-3 font-semibold ${
-                        aisleDisplay === 'covers'
-                          ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
-                          : 'text-[var(--bt-ink-muted)]'
-                      }`}
-                    >
-                      Covers
-                    </button>
-                  </div>
 
                   {activeShelfObj && (
                     <>
@@ -618,124 +501,39 @@ export function LibraryView({
                 <div className="space-y-6">
                   {shelfRows.map((row, rowIdx) => (
                     <div key={rowIdx} className="archive-shelf-alcove rounded-xl pt-3">
-                      {aisleDisplay === 'spines' ? (
-                        <div className="flex flex-wrap items-end gap-1.5 sm:gap-2 px-3 sm:px-4 pt-3 min-h-[228px]">
-                          {/* Left Bookend */}
-                          <div
-                            aria-hidden="true"
-                            className="hidden sm:block h-28 w-2.5 rounded-t-sm bg-[var(--bt-wood-deep)] opacity-75 shadow"
-                          />
-                          {row.map((b) => {
-                            const spine = getDeterministicBookSpineStyle({
-                              workId: b.work.id,
-                              pageCount: b.primaryEdition.pageCount,
-                              format: b.primaryEdition.format,
-                            });
-                            const isSelected = inspectedBook?.work.id === b.work.id;
-                            const isPulling = pullingWorkId === b.work.id;
-                            const isReading = b.activeCycle?.status === 'currently_reading';
-
-                            return (
-                              <button
-                                key={b.work.id}
-                                type="button"
-                                onMouseEnter={() => setInspectedWorkId(b.work.id)}
-                                onFocus={() => setInspectedWorkId(b.work.id)}
-                                onClick={() => handlePullAndOpenBook(b.work.id)}
-                                title={`${b.work.title} — ${b.work.authors[0] || 'Unknown Author'}`}
-                                aria-label={`Pull ${b.work.title} by ${b.work.authors[0] || 'Unknown Author'} from shelf`}
-                                className={`archive-spine-item group relative flex flex-col items-center justify-between rounded-t-sm px-1 py-2.5 text-center select-none ${
-                                  isPulling
-                                    ? 'archive-spine-pulling ring-2 ring-[var(--bt-gold)]'
-                                    : isSelected
-                                      ? 'ring-2 ring-[var(--bt-accent)] -translate-y-1.5'
-                                      : ''
-                                }`}
-                                style={{
-                                  background: spine.leatherBg,
-                                  width: `${spine.widthPx}px`,
-                                  height: `${spine.heightPx}px`,
-                                }}
-                              >
-                                <div className="w-full space-y-1.5">
-                                  <div
-                                    className="h-1 w-full rounded-full opacity-85"
-                                    style={{ backgroundColor: spine.accentBand }}
-                                  />
-                                  <div
-                                    className="h-[3px] w-full rounded-full"
-                                    style={{
-                                      backgroundColor: spine.ribShadow,
-                                      boxShadow: '0 1px 0 rgba(255,255,255,0.16)',
-                                    }}
-                                  />
-                                  {spine.bandingVariant !== 'classic' && (
-                                    <div
-                                      className="mx-auto h-1.5 w-1.5 rounded-full"
-                                      style={{ backgroundColor: spine.foilColor }}
-                                    />
-                                  )}
-                                </div>
-
-                                <span
-                                  className="font-editorial text-[11px] font-semibold leading-tight tracking-wide line-clamp-2 overflow-hidden"
-                                  style={{
-                                    color: spine.foilColor,
-                                    writingMode: 'vertical-rl',
-                                    textOrientation: 'mixed',
-                                    maxHeight: `${spine.heightPx - 68}px`,
-                                  }}
-                                >
-                                  {b.work.title}
-                                </span>
-
-                                <div className="w-full space-y-1.5 flex flex-col items-center">
-                                  {isReading && (
-                                    <Sparkles className="h-3 w-3 text-[#FCE7F3]" />
-                                  )}
-                                  <div
-                                    className="h-[3px] w-full rounded-full"
-                                    style={{
-                                      backgroundColor: spine.ribShadow,
-                                      boxShadow: '0 1px 0 rgba(255,255,255,0.16)',
-                                    }}
-                                  />
-                                  <div
-                                    className="h-1 w-full rounded-full opacity-80"
-                                    style={{ backgroundColor: spine.accentBand }}
-                                  />
-                                </div>
-                              </button>
-                            );
-                          })}
-                          {/* Right Bookend */}
-                          <div
-                            aria-hidden="true"
-                            className="hidden sm:block h-24 w-2.5 rounded-t-sm bg-[var(--bt-wood-deep)] opacity-75 shadow"
-                          />
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 px-3 sm:px-4 pt-3 pb-2">
-                          {row.map((b) => (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 px-3 sm:px-4 pt-3 pb-3 items-stretch">
+                        {row.map((b) => {
+                          const isSelected = inspectedBook?.work.id === b.work.id;
+                          return (
                             <button
                               key={b.work.id}
                               type="button"
                               onMouseEnter={() => setInspectedWorkId(b.work.id)}
+                              onFocus={() => setInspectedWorkId(b.work.id)}
                               onClick={() => handlePullAndOpenBook(b.work.id)}
-                              className="group text-left space-y-1.5 transition-transform hover:-translate-y-1.5"
+                              className={`group flex flex-col justify-between rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-2.5 text-left gap-2 transition-transform hover:-translate-y-1 cursor-pointer ${
+                                isSelected ? 'ring-2 ring-[var(--bt-accent)] border-[var(--bt-accent)]' : ''
+                              }`}
                             >
-                              <CoverImage
-                                title={b.work.title}
-                                author={b.work.authors[0]}
-                                edition={b.primaryEdition}
-                              />
-                              <p className="font-editorial text-xs font-semibold text-[var(--bt-ink-strong)] line-clamp-1 group-hover:text-[var(--bt-accent)]">
-                                {b.work.title}
-                              </p>
+                              <div className="w-full empty:hidden">
+                                <CoverImage
+                                  title={b.work.title}
+                                  author={b.work.authors[0]}
+                                  edition={b.primaryEdition}
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <p className="font-editorial text-xs font-semibold text-[var(--bt-ink-strong)] line-clamp-2 group-hover:text-[var(--bt-accent)]">
+                                  {b.work.title}
+                                </p>
+                                <p className="text-[11px] text-[var(--bt-ink-muted)] truncate">
+                                  {b.work.authors[0] || 'Unknown Author'}
+                                </p>
+                              </div>
                             </button>
-                          ))}
-                        </div>
-                      )}
+                          );
+                        })}
+                      </div>
 
                       {/* Wooden Shelf Ledge */}
                       <div className="archive-shelf-ledge rounded-b-md" />
@@ -748,7 +546,7 @@ export function LibraryView({
               {inspectedBook && (
                 <div className="archive-panel rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-[var(--bt-border-strong)]">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <div className="w-14 shrink-0">
+                    <div className="w-14 shrink-0 empty:hidden">
                       <CoverImage
                         title={inspectedBook.work.title}
                         author={inspectedBook.work.authors[0]}
@@ -757,7 +555,7 @@ export function LibraryView({
                     </div>
                     <div className="min-w-0 space-y-1">
                       <p className="text-[10px] font-mono uppercase tracking-widest text-[var(--bt-gold)]">
-                        Selected Book · Tap any spine to open
+                        Selected Book · Tap any book to open
                       </p>
                       <h3 className="font-editorial text-base font-bold text-[var(--bt-ink-strong)] truncate">
                         {inspectedBook.work.title}
@@ -795,7 +593,7 @@ export function LibraryView({
                       className="inline-flex min-h-[42px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl bg-[var(--bt-accent)] px-4 text-xs font-semibold text-[var(--bt-accent-ink)] hover:opacity-90 shrink-0"
                     >
                       <BookOpen className="h-3.5 w-3.5" />
-                      Pull &amp; Open Book
+                      Open Book
                     </button>
                   </div>
                 </div>

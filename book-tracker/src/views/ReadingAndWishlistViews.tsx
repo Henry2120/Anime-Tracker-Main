@@ -135,7 +135,7 @@ export function CurrentlyReadingView({
                 <button
                   type="button"
                   onClick={() => onOpenBook(b.work.id)}
-                  className="w-24 shrink-0 text-left"
+                  className="w-24 shrink-0 text-left empty:hidden"
                 >
                   <CoverImage
                     title={b.work.title}
@@ -858,7 +858,7 @@ export function WantToReadView({
                   <button
                     type="button"
                     onClick={() => onOpenBook(b.work.id)}
-                    className="w-16 shrink-0 text-left"
+                    className="w-16 shrink-0 text-left empty:hidden"
                   >
                     <CoverImage
                       title={b.work.title}

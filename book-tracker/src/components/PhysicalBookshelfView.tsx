@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
@@ -8,7 +8,6 @@ import {
   Monitor,
   Plus,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import type { EnrichedBookRecord } from '../hooks/useLibraryData';
 import { useI18n } from '../i18n/useI18n';
@@ -22,7 +21,6 @@ import {
   getCopyStorageLocation,
   getUnassignedBooks,
 } from '../utils/bookshelfPlacement';
-import { getDeterministicBookSpineStyle } from '../utils/bookSpine';
 import { CoverImage } from './CoverImage';
 import { StorageMoveControl } from './Bedroom/interfaces/StorageMoveControl';
 
@@ -50,14 +48,11 @@ export function PhysicalBookshelfView({
   onOpenBook,
 }: PhysicalBookshelfViewProps) {
   const { t } = useI18n();
-  const [displayMode, setDisplayMode] = useState<'spines' | 'covers'>('spines');
   const [query, setQuery] = useState('');
   const [showPlacePicker, setShowPlacePicker] = useState(false);
   const [pickerSearch, setPickerSearch] = useState('');
   const [placingId, setPlacingId] = useState<string | null>(null);
   const [inspectedWorkId, setInspectedWorkId] = useState<string | null>(null);
-  const [pullingWorkId, setPullingWorkId] = useState<string | null>(null);
-  const pullTimerRef = useRef<number | null>(null);
 
   const meta = BOOKSHELF_META[position];
 
@@ -67,14 +62,6 @@ export function PhysicalBookshelfView({
     setShowPlacePicker(false);
     setPickerSearch('');
   }, [position]);
-
-  useEffect(() => {
-    return () => {
-      if (pullTimerRef.current !== null) {
-        window.clearTimeout(pullTimerRef.current);
-      }
-    };
-  }, []);
 
   const shelfBooks = useMemo(
     () => getBooksForShelfPosition(books, shelves, position),
@@ -123,13 +110,13 @@ export function PhysicalBookshelfView({
   }, [books, shelves, shelfBooks, pickerSearch]);
 
   const rows = useMemo(() => {
-    const perRow = displayMode === 'spines' ? 11 : 6;
+    const perRow = 6;
     const chunks: EnrichedBookRecord[][] = [];
     for (let i = 0; i < filteredBooks.length; i += perRow) {
       chunks.push(filteredBooks.slice(i, i + perRow));
     }
     return chunks;
-  }, [filteredBooks, displayMode]);
+  }, [filteredBooks]);
 
   const inspectedBook =
     filteredBooks.find((b) => b.work.id === inspectedWorkId) ??
@@ -138,23 +125,7 @@ export function PhysicalBookshelfView({
 
   const handlePullAndOpen = (workId: string) => {
     setInspectedWorkId(workId);
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
-      onOpenBook(workId);
-      return;
-    }
-
-    if (pullTimerRef.current !== null) {
-      window.clearTimeout(pullTimerRef.current);
-    }
-    setPullingWorkId(workId);
-    pullTimerRef.current = window.setTimeout(() => {
-      setPullingWorkId(null);
-      pullTimerRef.current = null;
-      onOpenBook(workId);
-    }, 170);
+    onOpenBook(workId);
   };
 
   return (
@@ -393,45 +364,6 @@ export function PhysicalBookshelfView({
                 className="archive-input w-full min-h-[36px] rounded-lg border pl-8 pr-3 text-xs"
               />
             </div>
-
-            <div
-              style={{
-                backgroundColor: 'var(--bt-surface)',
-                borderColor: 'var(--bt-border)',
-              }}
-              className="inline-flex rounded-lg border p-0.5 text-[11px]"
-            >
-              <button
-                type="button"
-                onClick={() => setDisplayMode('spines')}
-                style={
-                  displayMode === 'spines'
-                    ? {
-                        backgroundColor: 'var(--bt-accent)',
-                        color: 'var(--bt-accent-ink)',
-                      }
-                    : { color: 'var(--bt-ink-muted)' }
-                }
-                className="min-h-[32px] rounded-md px-3 font-semibold cursor-pointer"
-              >
-                Spines
-              </button>
-              <button
-                type="button"
-                onClick={() => setDisplayMode('covers')}
-                style={
-                  displayMode === 'covers'
-                    ? {
-                        backgroundColor: 'var(--bt-accent)',
-                        color: 'var(--bt-accent-ink)',
-                      }
-                    : { color: 'var(--bt-ink-muted)' }
-                }
-                className="min-h-[32px] rounded-md px-3 font-semibold cursor-pointer"
-              >
-                Covers
-              </button>
-            </div>
           </div>
         </div>
 
@@ -466,136 +398,64 @@ export function PhysicalBookshelfView({
           <div className="space-y-6">
             {rows.map((row, rowIdx) => (
               <div key={rowIdx} className="archive-shelf-alcove rounded-xl pt-3">
-                {displayMode === 'spines' ? (
-                  <div className="flex flex-wrap items-end gap-1.5 sm:gap-2 px-3 sm:px-4 pt-3 min-h-[224px]">
-                    <div
-                      aria-hidden="true"
-                      className="hidden sm:block h-28 w-2.5 rounded-t-sm opacity-75 shadow"
-                      style={{ backgroundColor: 'var(--bt-gold)' }}
-                    />
-                    {row.map((b) => {
-                      const spine = getDeterministicBookSpineStyle({
-                        workId: b.work.id,
-                        pageCount: b.primaryEdition.pageCount,
-                        format: b.primaryEdition.format,
-                      });
-                      const isSelected = inspectedBook?.work.id === b.work.id;
-                      const isPulling = pullingWorkId === b.work.id;
-                      const isReading =
-                        b.activeCycle?.status === 'currently_reading';
-
-                      return (
-                        <button
-                          key={b.work.id}
-                          type="button"
-                          onMouseEnter={() => setInspectedWorkId(b.work.id)}
-                          onFocus={() => setInspectedWorkId(b.work.id)}
-                          onClick={() => handlePullAndOpen(b.work.id)}
-                          title={`${b.work.title} — ${b.work.authors[0] || 'Unknown Author'}`}
-                          aria-label={`Open ${b.work.title} from ${meta.label}`}
-                          className={`archive-spine-item group relative flex flex-col items-center justify-between rounded-t-sm px-1 py-2.5 text-center select-none cursor-pointer ${
-                            isPulling
-                              ? 'archive-spine-pulling'
-                              : isSelected
-                                ? '-translate-y-1.5 ring-2'
-                                : ''
-                          }`}
-                          style={{
-                            background: spine.leatherBg,
-                            width: `${spine.widthPx}px`,
-                            height: `${spine.heightPx}px`,
-                            ...(isSelected
-                              ? ({
-                                  '--tw-ring-color': 'var(--bt-accent)',
-                                } as React.CSSProperties)
-                              : {}),
-                          }}
-                        >
-                          <div className="w-full space-y-1.5">
-                            <div
-                              className="h-1 w-full rounded-full opacity-85"
-                              style={{ backgroundColor: spine.accentBand }}
-                            />
-                            <div
-                              className="h-[3px] w-full rounded-full"
-                              style={{
-                                backgroundColor: spine.ribShadow,
-                                boxShadow: '0 1px 0 rgba(255,255,255,0.16)',
-                              }}
-                            />
-                            {spine.bandingVariant !== 'classic' && (
-                              <div
-                                className="mx-auto h-1.5 w-1.5 rounded-full"
-                                style={{ backgroundColor: spine.foilColor }}
-                              />
-                            )}
-                          </div>
-
-                          <span
-                            className="font-editorial text-[11px] font-semibold leading-tight tracking-wide line-clamp-2 overflow-hidden"
-                            style={{
-                              color: spine.foilColor,
-                              writingMode: 'vertical-rl',
-                              textOrientation: 'mixed',
-                              maxHeight: `${spine.heightPx - 68}px`,
-                            }}
-                          >
-                            {b.work.title}
-                          </span>
-
-                          <div className="w-full space-y-1.5 flex flex-col items-center">
-                            {isReading && (
-                              <Sparkles
-                                className="h-3 w-3"
-                                style={{ color: '#FDE68A' }}
-                              />
-                            )}
-                            <div
-                              className="h-[3px] w-full rounded-full"
-                              style={{
-                                backgroundColor: spine.ribShadow,
-                                boxShadow: '0 1px 0 rgba(255,255,255,0.16)',
-                              }}
-                            />
-                            <div
-                              className="h-1 w-full rounded-full opacity-80"
-                              style={{ backgroundColor: spine.accentBand }}
-                            />
-                          </div>
-                        </button>
-                      );
-                    })}
-                    <div
-                      aria-hidden="true"
-                      className="hidden sm:block h-24 w-2.5 rounded-t-sm opacity-75 shadow"
-                      style={{ backgroundColor: 'var(--bt-gold)' }}
-                    />
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 px-3 sm:px-4 pt-3 pb-2">
-                    {row.map((b) => (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 px-3 sm:px-4 pt-3 pb-3 items-stretch">
+                  {row.map((b) => {
+                    const isSelected = inspectedBook?.work.id === b.work.id;
+                    const isReading = b.activeCycle?.status === 'currently_reading';
+                    return (
                       <button
                         key={b.work.id}
                         type="button"
                         onMouseEnter={() => setInspectedWorkId(b.work.id)}
+                        onFocus={() => setInspectedWorkId(b.work.id)}
                         onClick={() => handlePullAndOpen(b.work.id)}
-                        className="group text-left space-y-1.5 transition-transform hover:-translate-y-1.5 cursor-pointer"
+                        aria-label={`Open ${b.work.title} from ${meta.label}`}
+                        style={{
+                          backgroundColor: 'var(--bt-surface)',
+                          borderColor: isSelected
+                            ? 'var(--bt-accent)'
+                            : 'var(--bt-border)',
+                        }}
+                        className={`group flex flex-col justify-between rounded-xl border p-2.5 text-left gap-2 transition-transform hover:-translate-y-1 cursor-pointer ${
+                          isSelected ? 'ring-2 ring-[var(--bt-accent)]' : ''
+                        }`}
                       >
-                        <CoverImage
-                          title={b.work.title}
-                          author={b.work.authors[0]}
-                          edition={b.primaryEdition}
-                        />
-                        <p
-                          className="font-editorial text-xs font-semibold line-clamp-1"
-                          style={{ color: 'var(--bt-ink-strong)' }}
-                        >
-                          {b.work.title}
-                        </p>
+                        <div className="w-full empty:hidden">
+                          <CoverImage
+                            title={b.work.title}
+                            author={b.work.authors[0]}
+                            edition={b.primaryEdition}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <p
+                            className="font-editorial text-xs font-semibold line-clamp-2"
+                            style={{ color: 'var(--bt-ink-strong)' }}
+                          >
+                            {b.work.title}
+                          </p>
+                          <p
+                            className="text-[11px] truncate"
+                            style={{ color: 'var(--bt-ink-muted)' }}
+                          >
+                            {b.work.authors[0] || 'Unknown Author'}
+                          </p>
+                          {isReading && (
+                            <span
+                              className="inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold"
+                              style={{
+                                backgroundColor: 'var(--bt-sage-soft)',
+                                color: 'var(--bt-sage)',
+                              }}
+                            >
+                              Reading
+                            </span>
+                          )}
+                        </div>
                       </button>
-                    ))}
-                  </div>
-                )}
+                    );
+                  })}
+                </div>
 
                 <div className="archive-shelf-ledge rounded-b-md" />
               </div>
@@ -607,7 +467,7 @@ export function PhysicalBookshelfView({
         {inspectedBook && (
           <div className="archive-panel rounded-2xl p-4 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              <div className="w-14 shrink-0">
+              <div className="w-14 shrink-0 empty:hidden">
                 <CoverImage
                   title={inspectedBook.work.title}
                   author={inspectedBook.work.authors[0]}

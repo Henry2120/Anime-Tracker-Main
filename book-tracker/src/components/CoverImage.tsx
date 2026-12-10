@@ -18,7 +18,7 @@ interface CoverImageProps {
 
 export function CoverImage({
   title,
-  author,
+  author: _author,
   edition,
   className = 'w-full aspect-[2/3]',
 }: CoverImageProps) {
@@ -80,34 +80,5 @@ export function CoverImage({
     );
   }
 
-  return (
-    <div
-      style={{
-        backgroundColor: 'var(--bt-surface-soft)',
-        borderColor: 'var(--bt-border-strong)',
-      }}
-      className={`relative flex flex-col justify-between overflow-hidden rounded-lg border p-2.5 ${className}`}
-    >
-      <div
-        className="absolute inset-y-0 left-0 w-1.5"
-        style={{ backgroundColor: 'var(--bt-accent)' }}
-      />
-      <div className="pl-1.5">
-        <p
-          className="font-editorial text-xs font-semibold leading-snug line-clamp-3"
-          style={{ color: 'var(--bt-ink-strong)' }}
-        >
-          {title}
-        </p>
-      </div>
-      {author && (
-        <p
-          className="pl-1.5 text-[10px] font-medium truncate"
-          style={{ color: 'var(--bt-ink-muted)' }}
-        >
-          {author}
-        </p>
-      )}
-    </div>
-  );
+  return null;
 }

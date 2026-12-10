@@ -346,7 +346,7 @@ export function FirstPersonLibraryRoom({
                 {hoveredBookInfo.book.work.title}
               </p>
               <p className="text-[11px] text-[#AEB9C9]">
-                {hoveredBookInfo.book.work.authors.join(', ') || 'Unknown Author'} · Click spine to inspect
+                {hoveredBookInfo.book.work.authors.join(', ') || 'Unknown Author'} · Click book to inspect
               </p>
             </div>
           )}

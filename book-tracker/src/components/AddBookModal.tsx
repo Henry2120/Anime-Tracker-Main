@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   Camera,
   Check,
   CheckCircle2,
@@ -87,8 +88,12 @@ export interface RegisteredBookPlacementEvent {
   targetShelf?: BookStorageLocation;
 }
 
-interface AddBookModalProps {
-  open: boolean;
+export interface BookRegistrationWorkspaceProps {
+  active: boolean;
+  layout?: 'modal' | 'embedded';
+  headerTitle?: string;
+  backLabel?: string;
+  closeOnCreated?: boolean;
   onClose: () => void;
   existingWorks: Work[];
   existingBooks?: EnrichedBookRecord[];
@@ -96,6 +101,7 @@ interface AddBookModalProps {
   defaultCurrency: CurrencyCode;
   aiCoverAssistOptIn: boolean;
   initialMode?: 'single' | 'batch';
+  initialTab?: AddBookModalTab;
   defaultShelfPosition?: BookStorageLocation;
   onCreated?: (workId: string, placement?: RegisteredBookPlacementEvent) => void;
   onCreatedBatch?: (
@@ -104,8 +110,19 @@ interface AddBookModalProps {
   ) => void;
 }
 
-export function AddBookModal({
-  open,
+export type AddBookModalProps = Omit<
+  BookRegistrationWorkspaceProps,
+  'active' | 'layout'
+> & {
+  open: boolean;
+};
+
+export function BookRegistrationWorkspace({
+  active,
+  layout = 'modal',
+  headerTitle,
+  backLabel,
+  closeOnCreated = true,
   onClose,
   existingWorks,
   existingBooks = [],
@@ -113,10 +130,11 @@ export function AddBookModal({
   defaultCurrency,
   aiCoverAssistOptIn,
   initialMode = 'single',
+  initialTab = 'isbn',
   defaultShelfPosition,
   onCreated,
   onCreatedBatch,
-}: AddBookModalProps) {
+}: BookRegistrationWorkspaceProps) {
   const { t } = useI18n();
   const [modalMode, setModalMode] = useState<'single' | 'batch'>(initialMode);
 
@@ -124,7 +142,7 @@ export function AddBookModal({
   const lastSubmittedIsbnRef = useRef<string | null>(null);
   const lookupSeqRef = useRef(0);
   const coverPreviewRef = useRef<string | null>(null);
-  const [scanUi, setScanUi] = useState<ScanLookupUiState>(() => createInitialScanLookupState('isbn'));
+  const [scanUi, setScanUi] = useState<ScanLookupUiState>(() => createInitialScanLookupState(initialTab));
   const [searchQuery, setSearchQuery] = useState('');
   const [scanModeLabel, setScanModeLabel] = useState<'camera' | 'upload'>('camera');
   const [copiedIsbn, setCopiedIsbn] = useState(false);
@@ -216,7 +234,7 @@ export function AddBookModal({
     setCurrency(defaultCurrency);
   }, [defaultCurrency]);
 
-  const resetDraftState = () => {
+  const resetDraftState = (nextTab: AddBookModalTab = initialTab) => {
     lookupSeqRef.current += 1;
     lastSubmittedIsbnRef.current = null;
 
@@ -225,7 +243,7 @@ export function AddBookModal({
     }
     coverPreviewRef.current = null;
 
-    setScanUi(createInitialScanLookupState('isbn'));
+    setScanUi(createInitialScanLookupState(nextTab));
     setSearchQuery('');
     setScanModeLabel('camera');
     setCopiedIsbn(false);
@@ -277,13 +295,14 @@ export function AddBookModal({
   };
 
   useEffect(() => {
-    if (open) {
+    if (active) {
       setModalMode(initialMode);
+      setScanUi((prev) => ({ ...prev, tab: initialTab }));
       setTargetShelfPosition(defaultShelfPosition);
     } else {
-      resetDraftState();
+      resetDraftState(initialTab);
     }
-  }, [open, initialMode, defaultShelfPosition]);
+  }, [active, initialMode, initialTab, defaultShelfPosition]);
 
   const markUserEdited = (
     field: Exclude<keyof ManualDraftFields, 'fieldProvenance'>,
@@ -343,7 +362,7 @@ export function AddBookModal({
     decodeSingleImageFile,
   } = useUnifiedBarcodeScanner({
     mode: 'single',
-    active: open && modalMode === 'single' && tab === 'scan',
+    active: active && modalMode === 'single' && tab === 'scan',
     stopOnSingleDetect: true,
     onSingleDecoded: (attempt) => {
       const decodedId = attempt.validIdentifier ?? attempt.validIsbn13;
@@ -372,12 +391,12 @@ export function AddBookModal({
   const cameraError = scanUiCameraError || unifiedCameraError;
 
   useEffect(() => {
-    if (!open) {
+    if (!active) {
       stopCamera('idle');
     }
-  }, [open, stopCamera]);
+  }, [active, stopCamera]);
 
-  if (!open) return null;
+  if (!active) return null;
 
   const startCamera = async () => {
     setScanUi((prev) => ({
@@ -707,8 +726,10 @@ export function AddBookModal({
         targetShelf: targetShelfPosition,
       };
       onCreated?.(bundle.work.id, placement);
-      resetDraftState();
-      onClose();
+      resetDraftState(initialTab);
+      if (closeOnCreated) {
+        onClose();
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to save book');
     } finally {
@@ -717,95 +738,114 @@ export function AddBookModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--bt-scrim)] backdrop-blur-sm p-0 sm:p-4">
-      <div
-        className={`archive-modal flex max-h-[94vh] w-full ${
-          modalMode === 'batch' ? 'max-w-4xl' : 'max-w-3xl'
-        } flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl border border-[var(--bt-border-strong)] bg-[var(--bt-bg)] text-[var(--bt-ink)] shadow-2xl`}
-      >
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bt-border)] bg-[var(--bt-bg-elevated)] px-5 py-3.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2 className="font-editorial text-lg font-semibold text-[var(--bt-ink-strong)]">
-              {modalMode === 'batch' ? 'Batch Barcode Scanner' : t('action.addBook')}
-            </h2>
-            <div className="inline-flex rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-0.5 text-xs">
-              <button
-                type="button"
-                onClick={() => setModalMode('single')}
-                className={`rounded-lg px-3 py-1 font-semibold transition-colors ${
-                  modalMode === 'single'
-                    ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
-                    : 'text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
-                }`}
-              >
-                Single Book
-              </button>
-              <button
-                type="button"
-                onClick={() => setModalMode('batch')}
-                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1 font-semibold transition-colors ${
-                  modalMode === 'batch'
-                    ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
-                    : 'text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
-                }`}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                Batch Scan
-              </button>
-            </div>
+    <div
+      className={`archive-modal flex w-full flex-col overflow-hidden border border-[var(--bt-border-strong)] bg-[var(--bt-bg)] text-[var(--bt-ink)] ${
+        layout === 'modal'
+          ? `max-h-[94vh] ${
+              modalMode === 'batch' ? 'max-w-4xl' : 'max-w-3xl'
+            } rounded-t-3xl sm:rounded-2xl shadow-2xl`
+          : `${
+              modalMode === 'batch' ? 'max-w-5xl' : 'max-w-4xl'
+            } mx-auto rounded-2xl shadow-xl`
+      }`}
+    >
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bt-border)] bg-[var(--bt-bg-elevated)] px-5 py-3.5">
+        <div className="flex flex-wrap items-center gap-3">
+          {backLabel && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface-soft)] px-3 text-xs font-semibold text-[var(--bt-ink-strong)] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ArrowLeft className="h-4 w-4 text-[var(--bt-accent)]" />
+              <span>{backLabel}</span>
+            </button>
+          )}
+          <h2 className="font-editorial text-lg font-semibold text-[var(--bt-ink-strong)]">
+            {modalMode === 'batch'
+              ? 'Batch Barcode Scanner'
+              : (headerTitle ?? t('action.addBook'))}
+          </h2>
+          <div className="inline-flex rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setModalMode('single')}
+              className={`rounded-lg px-3 py-1 font-semibold transition-colors cursor-pointer ${
+                modalMode === 'single'
+                  ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
+                  : 'text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
+              }`}
+            >
+              Single Book
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalMode('batch')}
+              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1 font-semibold transition-colors cursor-pointer ${
+                modalMode === 'batch'
+                  ? 'bg-[var(--bt-accent)] text-[var(--bt-accent-ink)]'
+                  : 'text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              Batch Scan
+            </button>
           </div>
+        </div>
+        {layout === 'modal' && (
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[var(--bt-ink-muted)] hover:bg-[var(--bt-surface-soft)] hover:text-[var(--bt-ink-strong)]"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-[var(--bt-ink-muted)] hover:bg-[var(--bt-surface-soft)] hover:text-[var(--bt-ink-strong)] cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
-        </div>
-
-        {/* Single Book Mode Tabs */}
-        {modalMode === 'single' && (
-          <div className="grid grid-cols-4 border-b border-[var(--bt-border)] bg-[var(--bt-surface-soft)] px-2 pt-2 gap-1">
-            {(
-              [
-                ['scan', t('addBook.tabScan'), Camera],
-                ['isbn', t('addBook.tabIsbn'), FileSearch],
-                ['search', t('addBook.tabSearch'), Search],
-                ['manual', t('addBook.tabManual'), Sparkles],
-              ] as const
-            ).map(([id, label, Icon]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTab(id)}
-                className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-t-lg border-b-2 px-2 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${
-                  tab === id
-                    ? 'border-[var(--bt-accent)] text-[var(--bt-ink-strong)] bg-[var(--bt-bg)]'
-                    : 'border-transparent text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{label}</span>
-              </button>
-            ))}
-          </div>
         )}
+      </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
-          {modalMode === 'batch' ? (
-            <BatchScannerWorkspace
-              active={open && modalMode === 'batch'}
-              existingBooks={existingBooks}
-              shelves={shelves}
-              defaultCurrency={defaultCurrency}
-              defaultShelfPosition={defaultShelfPosition}
-              onRegisteredBatch={onCreatedBatch}
-              onClose={onClose}
-            />
-          ) : (
-            <>
+      {/* Single Book Mode Tabs */}
+      {modalMode === 'single' && (
+        <div className="grid grid-cols-4 border-b border-[var(--bt-border)] bg-[var(--bt-surface-soft)] px-2 pt-2 gap-1">
+          {(
+            [
+              ['scan', t('addBook.tabScan'), Camera],
+              ['isbn', t('addBook.tabIsbn'), FileSearch],
+              ['search', t('addBook.tabSearch'), Search],
+              ['manual', t('addBook.tabManual'), Sparkles],
+            ] as const
+          ).map(([id, label, Icon]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-t-lg border-b-2 px-2 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                tab === id
+                  ? 'border-[var(--bt-accent)] text-[var(--bt-ink-strong)] bg-[var(--bt-bg)]'
+                  : 'border-transparent text-[var(--bt-ink-muted)] hover:text-[var(--bt-ink-strong)]'
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{label}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Body */}
+      <div className="flex-1 overflow-y-auto p-5 space-y-5">
+        {modalMode === 'batch' ? (
+          <BatchScannerWorkspace
+            active={active && modalMode === 'batch'}
+            existingBooks={existingBooks}
+            shelves={shelves}
+            defaultCurrency={defaultCurrency}
+            defaultShelfPosition={defaultShelfPosition}
+            onRegisteredBatch={onCreatedBatch}
+            onClose={onClose}
+          />
+        ) : (
+          <>
               {tab === 'scan' && (
             <div className="space-y-4">
               <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-[var(--bt-border)] bg-[#050811] flex items-center justify-center">
@@ -1754,37 +1794,45 @@ export function AddBookModal({
           )}
         </div>
 
-        {/* Footer (Single Book Mode) */}
-        {modalMode === 'single' && (
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--bt-border)] bg-[var(--bt-bg-elevated)] px-5 py-3 pb-safe">
+      {/* Footer (Single Book Mode) */}
+      {modalMode === 'single' && (
+        <div className="flex items-center justify-end gap-2 border-t border-[var(--bt-border)] bg-[var(--bt-bg-elevated)] px-5 py-3 pb-safe">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] px-4 py-2 text-sm font-medium text-[var(--bt-ink)] hover:bg-[var(--bt-surface-soft)] cursor-pointer"
+          >
+            {backLabel ?? t('action.cancel')}
+          </button>
+          {tab === 'manual' ? (
+            <button
+              type="submit"
+              form="add-book-form"
+              disabled={saving}
+              className="min-h-[44px] rounded-xl bg-[var(--bt-accent)] px-5 py-2 text-sm font-semibold text-[var(--bt-accent-ink)] hover:brightness-110 transition disabled:opacity-50 cursor-pointer"
+            >
+              {saving ? 'Saving...' : 'Save Book to Library'}
+            </button>
+          ) : (
             <button
               type="button"
-              onClick={onClose}
-              className="min-h-[44px] rounded-xl border border-[var(--bt-border)] bg-[var(--bt-surface)] px-4 py-2 text-sm font-medium text-[var(--bt-ink)] hover:bg-[var(--bt-surface-soft)]"
+              onClick={() => setTab('manual')}
+              className="min-h-[44px] rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface)] px-4 py-2 text-sm font-semibold text-[var(--bt-ink-strong)] hover:bg-[var(--bt-surface-soft)] cursor-pointer"
             >
-              {t('action.cancel')}
+              Continue to Editor
             </button>
-            {tab === 'manual' ? (
-              <button
-                type="submit"
-                form="add-book-form"
-                disabled={saving}
-                className="min-h-[44px] rounded-xl bg-[var(--bt-accent)] px-5 py-2 text-sm font-semibold text-[var(--bt-accent-ink)] hover:brightness-110 transition disabled:opacity-50"
-              >
-                {saving ? 'Saving...' : 'Save Book to Library'}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setTab('manual')}
-                className="min-h-[44px] rounded-xl border border-[var(--bt-border-strong)] bg-[var(--bt-surface)] px-4 py-2 text-sm font-semibold text-[var(--bt-ink-strong)] hover:bg-[var(--bt-surface-soft)]"
-              >
-                Continue to Editor
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AddBookModal({ open, ...rest }: AddBookModalProps) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[var(--bt-scrim)] backdrop-blur-sm p-0 sm:p-4">
+      <BookRegistrationWorkspace active={open} layout="modal" {...rest} />
     </div>
   );
 }

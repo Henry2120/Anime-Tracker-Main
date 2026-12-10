@@ -3,7 +3,6 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EnrichedBookRecord } from '../hooks/useLibraryData';
 import type { BookshelfPosition, Edition } from '../types/domain';
-import { getDeterministicBookSpineStyle } from '../utils/bookSpine';
 import {
   BOOKCASE_TRANSFORMS,
   computeLocalBookSlot,
@@ -24,55 +23,41 @@ function DetailedHeroBook({
   edition?: Edition;
   scale?: number;
 }) {
-  const spineStyle = useMemo(
-    () =>
-      getDeterministicBookSpineStyle({
-        workId,
-        pageCount: edition?.pageCount,
-        format: edition?.format,
-      }),
-    [workId, edition?.pageCount, edition?.format]
-  );
-
   const coverTexture = useMemo(
     () =>
-      getHeroBookCoverTexture({
-        key: `${workId}:${edition?.id ?? 'default'}:${edition?.coverUrl ?? ''}`,
-        title,
-        author,
-        coverHex: spineStyle.leatherHex,
-        foilHex: spineStyle.foilColor,
-        coverUrl: edition?.coverUrl,
-      }),
-    [workId, edition?.id, edition?.coverUrl, title, author, spineStyle]
+      edition?.coverUrl
+        ? getHeroBookCoverTexture({
+            key: `${workId}:${edition.id ?? 'default'}:${edition.coverUrl}`,
+            title,
+            author,
+            coverHex: '#5c493e',
+            foilHex: '#e6dac0',
+            coverUrl: edition.coverUrl,
+          })
+        : null,
+    [workId, edition?.id, edition?.coverUrl, title, author]
   );
 
-  const width = Math.max(0.028, Math.min(0.048, spineStyle.widthPx * 0.00076)) * scale;
-  const height = Math.max(0.21, Math.min(0.29, spineStyle.heightPx * 0.00125)) * scale;
+  const width = 0.034 * scale;
+  const height = 0.24 * scale;
   const depth = 0.21 * scale;
 
   return (
     <group>
-      {/* Back Cover & Spine Base */}
       <mesh position={[0, 0, 0]} castShadow>
         <boxGeometry args={[width, height, depth]} />
-        <meshStandardMaterial color={spineStyle.leatherHex} roughness={0.62} metalness={0.08} />
+        <meshStandardMaterial color="#5c493e" roughness={0.62} metalness={0.08} />
       </mesh>
-      {/* Ivory Page Block */}
       <mesh position={[0.001, 0, -0.002]}>
         <boxGeometry args={[width * 0.78, height * 0.95, depth * 0.95]} />
         <meshStandardMaterial color="#e6dac0" roughness={0.86} />
       </mesh>
-      {/* Detailed Front Cover Plane */}
-      <mesh position={[width * 0.504, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[depth * 0.97, height * 0.97]} />
-        <meshStandardMaterial map={coverTexture} roughness={0.5} metalness={0.06} />
-      </mesh>
-      {/* Gold Spine Band */}
-      <mesh position={[0, height * 0.28, depth * 0.503]}>
-        <boxGeometry args={[width * 0.96, 0.013 * scale, 0.004]} />
-        <meshStandardMaterial color={spineStyle.foilColor} roughness={0.28} metalness={0.82} />
-      </mesh>
+      {coverTexture && (
+        <mesh position={[width * 0.504, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <planeGeometry args={[depth * 0.97, height * 0.97]} />
+          <meshStandardMaterial map={coverTexture} roughness={0.5} metalness={0.06} />
+        </mesh>
+      )}
     </group>
   );
 }

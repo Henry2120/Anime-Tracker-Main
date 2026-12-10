@@ -10,7 +10,6 @@ import {
   resolveQualitySettings,
   SCENE_COMPLEXITY_BUDGET,
 } from '../src/scene/qualityConfig';
-import { getDeterministicBookSpineStyle } from '../src/utils/bookSpine';
 
 import { resolveSceneAtmosphere } from '../src/scene/themeAtmosphere';
 import { DEFAULT_CUSTOM_THEME, THEME_OPTIONS } from '../../src/types/theme';
@@ -79,22 +78,6 @@ describe('Book Tracker 3D layout, theme atmosphere & quality configuration', () 
     expect(mobilePerf.shadows).toBe(false);
     expect(mobilePerf.enablePointerParallax).toBe(false);
     expect(mobilePerf.dpr[1]).toBeLessThanOrEqual(1.25);
-  });
-
-  it('assigns valid deterministic leather hex colors for 3D instanced book meshes', () => {
-    const styleA = getDeterministicBookSpineStyle({
-      workId: 'work-alpha',
-      pageCount: 320,
-      format: 'hardcover',
-    });
-    const styleB = getDeterministicBookSpineStyle({
-      workId: 'work-alpha',
-      pageCount: 320,
-      format: 'hardcover',
-    });
-
-    expect(styleA.leatherHex).toMatch(/^#[0-9a-f]{6}$/i);
-    expect(styleA.leatherHex).toBe(styleB.leatherHex);
   });
 
   it('maps every shared AniVerse theme, custom config, and rain intensity into 3D scene atmosphere', () => {

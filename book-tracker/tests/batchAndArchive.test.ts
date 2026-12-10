@@ -18,7 +18,6 @@ import {
   runBoundedConcurrency,
   shouldSuppressConsecutiveFrame,
 } from '../src/utils/batchScan';
-import { getDeterministicBookSpineStyle, hashStringDeterministic } from '../src/utils/bookSpine';
 
 class NodeImageData {
   readonly data: Uint8ClampedArray;
@@ -169,7 +168,7 @@ function makeMockExistingBook(workId: string, title: string, ids: { isbn13?: str
   };
 }
 
-describe('Batch Barcode Scanner & Midnight Archive Spine Engine', () => {
+describe('Batch Barcode Scanner & Queue Deduplication', () => {
   beforeAll(async () => {
     const readerWasm = await readFile(
       resolve(__dirname, '../node_modules/zxing-wasm/dist/reader/zxing_reader.wasm')
@@ -343,32 +342,5 @@ describe('Batch Barcode Scanner & Midnight Archive Spine Engine', () => {
     });
     expect(peak).toBeLessThanOrEqual(3);
     expect(peak).toBeGreaterThan(1);
-  });
-
-  it('computes deterministic leather book spines per Work ID without random flicker', () => {
-    expect(hashStringDeterministic('work-alpha')).toBe(hashStringDeterministic('work-alpha'));
-
-    const spineA1 = getDeterministicBookSpineStyle({
-      workId: 'work-alpha',
-      pageCount: 380,
-      format: 'hardcover',
-    });
-    const spineA2 = getDeterministicBookSpineStyle({
-      workId: 'work-alpha',
-      pageCount: 380,
-      format: 'hardcover',
-    });
-    const spineBunko = getDeterministicBookSpineStyle({
-      workId: 'work-alpha',
-      pageCount: 160,
-      format: 'bunko',
-    });
-
-    expect(spineA1).toEqual(spineA2);
-    expect(spineA1.ribShadow).toBeTruthy();
-    expect(spineA1.heightPx).toBeGreaterThan(spineBunko.heightPx);
-    expect(spineA1.widthPx).toBeGreaterThan(spineBunko.widthPx);
-    expect(spineA1.heightPx).toBeGreaterThanOrEqual(168);
-    expect(spineA1.heightPx).toBeLessThanOrEqual(228);
   });
 });

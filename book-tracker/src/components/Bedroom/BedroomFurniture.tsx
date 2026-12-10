@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { ThreeEvent, useThree } from '@react-three/fiber';
 import type { BedroomAtmosphereProfile } from './bedroomAtmosphere';
@@ -19,19 +19,6 @@ interface BedroomFurnitureProps {
   onHoverTarget: (target: BedroomFocusTarget | null) => void;
   onSelectTarget: (target: Exclude<BedroomFocusTarget, 'overview'>) => void;
 }
-
-const BOOK_PALETTE = [
-  '#C75B78', // dusty sakura
-  '#6D8B74', // matcha sage
-  '#5D7C99', // slate indigo
-  '#C49855', // warm brass
-  '#B66E53', // terracotta
-  '#7D6B91', // muted plum
-  '#4A6058', // deep pine
-  '#D4A574', // linen tan
-  '#8C5863', // plum bark
-  '#81A18F', // celadon
-];
 
 export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
   atmosphere,
@@ -104,69 +91,6 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
 
   const isActive = (target: Exclude<BedroomFocusTarget, 'overview'>) =>
     hoveredTarget === target || focusTarget === target;
-
-  // Instanced books across the 4 Left-Wall independent shelves:
-  // (2 columns * 2 tiers * 6 compartments * 6 books = 144 instanced books in a single draw call)
-  const booksInstancedRef = useRef<THREE.InstancedMesh>(null);
-  const totalBookInstances = useMemo(() => 24 * 6, []);
-
-  useEffect(() => {
-    const mesh = booksInstancedRef.current;
-    if (!mesh) return;
-
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-
-    const { bookshelfLeftColumn, bookshelfRightColumn } = ROOM_LAYOUT;
-    let idx = 0;
-
-    // Populate Left Wall 2x2 Connected Bookshelf Installation
-    const leftColumns = [
-      { cfg: bookshelfLeftColumn, seed: 3 },
-      { cfg: bookshelfRightColumn, seed: 23 },
-    ];
-    const colOffsetsLeft = [-0.365, 0, 0.365];
-
-    leftColumns.forEach(({ cfg, seed }) => {
-      [cfg.lowerY, cfg.upperY].forEach((tierCenterY, tIdx) => {
-        const halfH = cfg.tierHeight / 2;
-        const innerRowSurfaceY = [
-          tierCenterY - halfH + 0.024,
-          tierCenterY + 0.011,
-        ];
-        innerRowSurfaceY.forEach((surfaceY, rIdx) => {
-          colOffsetsLeft.forEach((offsetZ, cIdx) => {
-            const count = 6;
-            for (let b = 0; b < count; b++) {
-              const h =
-                0.20 + ((b * 13 + seed + tIdx * 11 + rIdx * 5 + cIdx * 7) % 6) * 0.014;
-              const thick = 0.03;
-              const depth = 0.185 + ((b + cIdx) % 3) * 0.014;
-              const startZ = cfg.z + offsetZ - 0.095;
-              const posZ = startZ + b * 0.034;
-              const posX = cfg.x + 0.014;
-
-              dummy.position.set(posX, surfaceY + h / 2, posZ);
-              const lean =
-                b === count - 1 && (rIdx + cIdx + tIdx) % 2 === 0 ? -0.09 : 0;
-              dummy.rotation.set(lean, 0, 0);
-              dummy.scale.set(depth, h, thick);
-              dummy.updateMatrix();
-              mesh.setMatrixAt(idx, dummy.matrix);
-
-              color.set(BOOK_PALETTE[(idx * 3 + seed + tIdx) % BOOK_PALETTE.length]);
-              mesh.setColorAt(idx, color);
-              idx++;
-            }
-          });
-        });
-      });
-    });
-
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    invalidate();
-  }, [invalidate]);
 
   const {
     desk,
@@ -789,17 +713,6 @@ export const BedroomFurniture: React.FC<BedroomFurnitureProps> = ({
         'bookshelf_bottom_right',
         'left-wall-bookshelf-right-col'
       )}
-
-      {/* INSTANCED BOOKS ACROSS ALL 4 PHYSICAL BOOKSHELVES */}
-      <instancedMesh
-        ref={booksInstancedRef}
-        args={[undefined, undefined, totalBookInstances]}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial roughness={0.74} metalness={0.04} />
-      </instancedMesh>
 
       {/* =====================================================================
           BACK-RIGHT WALL WISHLIST DISPLAY LEDGE -> WISHLIST & LOOKUP

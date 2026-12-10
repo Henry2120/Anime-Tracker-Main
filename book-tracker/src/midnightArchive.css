@@ -155,35 +155,6 @@
   box-shadow: 0 10px 18px -8px rgba(54, 41, 35, 0.34);
 }
 
-/* Book spine 2.5D depth, ribbing, and pull-out animation */
-.archive-spine-item {
-  position: relative;
-  transform-origin: bottom center;
-  box-shadow:
-    inset 3px 0 6px rgba(255, 255, 255, 0.18),
-    inset -4px 0 8px rgba(0, 0, 0, 0.36),
-    2px 5px 10px rgba(34, 22, 14, 0.28);
-  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease, filter 200ms ease;
-}
-
-.archive-spine-item:hover,
-.archive-spine-item:focus-visible {
-  transform: translateY(-9px) scale(1.03);
-  box-shadow:
-    inset 3px 0 8px rgba(255, 255, 255, 0.22),
-    inset -4px 0 8px rgba(0, 0, 0, 0.34),
-    0 14px 22px -8px rgba(34, 22, 14, 0.38),
-    0 0 0 2px var(--bt-accent, #c75b78);
-}
-
-.archive-spine-pulling {
-  transform: translateY(-20px) scale(1.08) rotate(-2deg) !important;
-  box-shadow:
-    0 20px 30px -8px rgba(34, 22, 14, 0.42),
-    0 0 0 2px var(--bt-gold, #c49855) !important;
-  z-index: 20;
-}
-
 /* Open Folio Spread Animations */
 .archive-folio-spread {
   animation: archiveFolioOpen 240ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -250,8 +221,7 @@
 @media (prefers-reduced-motion: reduce) {
   .archive-transition-zoom-shelf,
   .archive-folio-spread,
-  .animate-folio-page-turn,
-  .archive-spine-item {
+  .animate-folio-page-turn {
     animation: none !important;
     transition: none !important;
     transform: none !important;

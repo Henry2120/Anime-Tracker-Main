@@ -448,7 +448,7 @@ export function BookDetailModal({
           <aside className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-[var(--bt-border)] bg-[var(--bt-bg-elevated)] p-5 space-y-4">
             <div className="flex lg:flex-col items-start lg:items-center gap-4 lg:text-center">
               <div className="relative w-24 sm:w-28 lg:w-36 shrink-0">
-                <div className="overflow-hidden rounded-lg border border-[var(--bt-border-strong)] shadow-md">
+                <div className="overflow-hidden rounded-lg border border-[var(--bt-border-strong)] shadow-md empty:hidden">
                   <CoverImage
                     title={book.work.title}
                     author={book.work.authors[0]}
